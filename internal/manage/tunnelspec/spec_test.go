@@ -166,10 +166,10 @@ func TestNaiveIncompatibleEditPreservesExistingConfig(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.Save(); err == nil || !strings.Contains(err.Error(), "Naive configuration") {
+			if _, err := s.Save(); err == nil || !strings.Contains(err.Error(), "Native configuration") {
 				t.Fatalf("incompatible edit reached config/service mutation: %v", err)
 			}
-			if err := Apply(s); err == nil || !strings.Contains(err.Error(), "Naive configuration") {
+			if err := Apply(s); err == nil || !strings.Contains(err.Error(), "Native configuration") {
 				t.Fatalf("incompatible apply reached config/service mutation: %v", err)
 			}
 			after, err := os.Stat(path)
