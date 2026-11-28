@@ -77,7 +77,7 @@ const connTestKind = "test"
 // ConnTestOptions.SpoofSrc); pck, on either side, and the reverse xdi
 // (xDiRvs) need root on both servers.
 var (
-	connTestReverse = []string{"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp", "xdi", "naive", "xhttp", "vision"}
+	connTestReverse = []string{"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp", "xdi", "naive", "xhttp", "vision", "sudoku"}
 	// The direct tunnel's carriers, all raw since v2.0.0 took udp and quic
 	// out, and kernel GRE — over IPv4 or IPv6, whichever the two servers
 	// reach each other on. Spoof joins them as above.
@@ -560,6 +560,9 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 			BindAddr: net.JoinHostPort(ctBindHost(host), strconv.Itoa(port)),
 			Ports:    []string{fmt.Sprintf("127.0.0.1:%d=127.0.0.1:%d", c.entry, target)},
 			Token:    ctCaseToken(s.link.Tok, "reverse", tr),
+		}
+		if _, _, ok := experimentalBase(tr); ok {
+			_ = switchTransport(&spec, tr) // its engine transport and encryption
 		}
 		ApplyPreset(&spec, preset)
 		raw := pendingReverseLink(spec, host, linkExtras{})

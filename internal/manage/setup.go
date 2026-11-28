@@ -65,6 +65,30 @@ var icmpGroup = transportGroup{"ICMP", "rides inside ping — for a path that fi
 	{"xDiRvs", "reverse xDi: KCP + FEC inside ICMP echo — experimental; Linux, needs root", "xdi"},
 }}
 
+// experimentalGroup is the shapes whose wire may still change between
+// versions. Each runs on an engine transport with a setting of its own; see
+// experimentalBase.
+var experimentalGroup = transportGroup{"Experimental", "new shapes — the same build on both servers; the wire may change between versions", []transportEntry{
+	{"Sudoku", "Stealth written as plain text: the stream looks like text, not random bytes", "sudoku"},
+}}
+
+// experimentalBase is what an Experimental transport runs on: the engine
+// transport and the encryption that make it.
+func experimentalBase(value string) (transport, encryption string, ok bool) {
+	if value == "sudoku" {
+		return "tcpmux", config.EncSudoku, true
+	}
+	return "", "", false
+}
+
+// linkTransport is the transport a setup link builds, as the menus name it.
+func linkTransport(l ShareLink) string {
+	if l.Tr == "tcpmux" && l.Enc == config.EncSudoku {
+		return "sudoku"
+	}
+	return l.Tr
+}
+
 // The engine's transports plus the managed HTTPS ones, then ICMP. The panel
 // offers the HTTPS ones on the Iran side only; see TransportFamilies.
 func cliTransportGroups() []transportGroup {
@@ -74,7 +98,7 @@ func cliTransportGroups() []transportGroup {
 			{"XHTTP", "HTTP/2 streaming over TLS — a private certificate is made for you", "xhttp"},
 			{"Vision", "shows a real site's TLS — no certificate or domain needed", "vision"},
 		},
-	}, icmpGroup)
+	}, icmpGroup, experimentalGroup)
 }
 
 func managedTransport(value string) bool {
@@ -90,6 +114,9 @@ func selectedTransport(s TunnelSpec) string {
 	}
 	if s.XrayClient.Enabled() {
 		return config.XrayMode(s.XrayClient.Mode)
+	}
+	if s.Transport == "tcpmux" && s.Encryption.EncryptionMode() == config.EncSudoku {
+		return "sudoku"
 	}
 	return s.Transport
 }

@@ -441,7 +441,7 @@ func changeTunnelTransport(name string, spec TunnelSpec) {
 		return
 	}
 	wasManaged := managedTransport(selectedTransport(spec))
-	if newTransport == spec.Transport && !wasManaged {
+	if newTransport == selectedTransport(spec) && !wasManaged {
 		tui.Info("Already In Use.")
 		tui.PressEnter()
 		return

@@ -21,6 +21,7 @@ var encryptionOptions = []struct {
 	{config.EncStealthPlus, tui.Option{Title: "Stealth+", Desc: "Stealth that also hides packet sizes and timing"}},
 	{config.EncShadow, tui.Option{Title: "Shadow", Desc: "looks like TLS to a real site"}},
 	{config.EncScrap, tui.Option{Title: "Scrap", Desc: "looks like plain HTTP"}},
+	{config.EncSudoku, tui.Option{Title: "Sudoku", Desc: "Stealth written as plain text — experimental"}},
 }
 
 // encryptionLabel names a mode for a summary line.
@@ -37,7 +38,15 @@ func encryptionLabel(mode string) string {
 // transport carries. It returns false when the operator went back. A
 // transport with no choice is not asked.
 func chooseEncryption(s *TunnelSpec, current string) bool {
-	modes := s.EncryptionModes()
+	if _, _, ok := experimentalBase(selectedTransport(*s)); ok {
+		return true // the transport is its encryption
+	}
+	var modes []string
+	for _, m := range s.EncryptionModes() {
+		if m != config.EncSudoku { // chosen as a transport, not here
+			modes = append(modes, m)
+		}
+	}
 	if len(modes) <= 1 {
 		return true
 	}

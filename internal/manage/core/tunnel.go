@@ -30,6 +30,9 @@ type Tunnel struct {
 	// where the far end really is, which Addr, the loopback target, is not.
 	Helper string
 	Public string
+	// Encryption is the stream encryption: the Experimental Sudoku transport
+	// is tcpmux with encryption = "sudoku", and is listed as Sudoku.
+	Encryption string
 
 	// Unrunnable says why this tunnel's config can no longer start, in the
 	// engine's own words; empty when it can. Set for the two kinds v2.0.0
@@ -71,6 +74,7 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 		t.Transport = string(cfg.Server.Transport)
 		t.Addr = cfg.Server.BindAddr
 		t.Ports = cfg.Server.Ports
+		t.Encryption = cfg.Server.EncryptionMode()
 		switch {
 		case cfg.Server.Naive.Enabled():
 			t.Helper, t.Public = "naive", cfg.Server.Naive.Listen
@@ -81,6 +85,7 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 		t.Role = "client"
 		t.Transport = string(cfg.Client.Transport)
 		t.Addr = cfg.Client.RemoteAddr
+		t.Encryption = cfg.Client.EncryptionMode()
 		switch {
 		case cfg.Client.Naive.Enabled():
 			t.Helper, t.Public = "naive", cfg.Client.Naive.Server

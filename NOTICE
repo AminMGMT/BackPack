@@ -226,3 +226,15 @@ gopacket — github.com/gopacket/gopacket, linked into every build
     THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+Sudoku layout — internal/plain/core/sudoku.go (a modified port)
+https://github.com/XTLS/Xray-core, transport/internet/finalmask/sudoku,
+Mozilla Public License 2.0
+--------------------------------------------------------------------------------
+
+The Experimental Sudoku transport's byte layout and its packed stream encoder
+and decoder are ported from Xray-core. That file remains under the Mozilla
+Public License, v. 2.0, as its header says; a copy of the licence is at
+https://mozilla.org/MPL/2.0/. The MPL is file-based and compatible with the
+AGPL-3.0 covering the rest of this distribution.

@@ -10,8 +10,9 @@ import "slices"
 // Off by default. Any mode but "none" changes the wire, so a tunnel that sets
 // one no longer speaks to an end without the same setting.
 type EncryptionConfig struct {
-	// Encryption is "none" (or empty), "stealth", "stealth+", "shadow" or
-	// "scrap". See EncryptionModes for which transport carries which.
+	// Encryption is "none" (or empty), "stealth", "stealth+", "shadow",
+	// "scrap" or "sudoku". See EncryptionModes for which transport carries
+	// which.
 	Encryption string `toml:"encryption"`
 	// Splash pads the first records of every connection to random sizes, so
 	// the handshake of whatever runs inside the tunnel cannot be read off the
@@ -30,6 +31,9 @@ const (
 	EncStealthPlus = "stealth+"
 	EncShadow      = "shadow"
 	EncScrap       = "scrap"
+	// EncSudoku is Stealth with the whole stream written as printable ASCII
+	// (internal/plain/core/sudoku.go): experimental.
+	EncSudoku = "sudoku"
 )
 
 // EncryptionMode is the mode in effect; empty reads as none.
@@ -47,7 +51,7 @@ func (e EncryptionConfig) Encrypted() bool { return e.EncryptionMode() != EncNon
 // transport.
 func ValidEncryption(v string) bool {
 	switch v {
-	case "", EncNone, EncStealth, EncStealthPlus, EncShadow, EncScrap:
+	case "", EncNone, EncStealth, EncStealthPlus, EncShadow, EncScrap, EncSudoku:
 		return true
 	}
 	return false
@@ -59,8 +63,11 @@ func ValidEncryption(v string) bool {
 // stream six has no choice to make: nil.
 func EncryptionModes(tr TransportType) []string {
 	switch tr {
-	case TCP, TCPMUX:
+	case TCP:
 		return []string{EncNone, EncStealth, EncStealthPlus, EncScrap}
+	case TCPMUX:
+		// Sudoku is the Experimental family's transport, which runs on tcpmux.
+		return []string{EncNone, EncStealth, EncStealthPlus, EncScrap, EncSudoku}
 	case WS, WSS, WSMUX, WSSMUX:
 		return []string{EncNone, EncStealth, EncStealthPlus}
 	}

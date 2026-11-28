@@ -582,6 +582,10 @@ func specFromNew(n NewTunnel) (TunnelSpec, error) {
 	}
 
 	s.Transport = config.XrayMode(strings.ToLower(strings.TrimSpace(n.Transport)))
+	_, experimentalEnc, experimental := experimentalBase(s.Transport)
+	if experimental {
+		_ = switchTransport(&s, s.Transport) // its engine transport and encryption
+	}
 	// The HTTPS transports are plain TCP inside a helper; managedFromPanel
 	// turns the plain tunnel built below into one, once it is complete.
 	managed := managedTransport(s.Transport)
@@ -674,6 +678,9 @@ func specFromNew(n NewTunnel) (TunnelSpec, error) {
 	ApplyPreset(&s, n.Preset)
 	if n.Tune != nil {
 		n.Tune.apply(&s)
+	}
+	if experimental {
+		s.SetEncryption(experimentalEnc) // the transport is its encryption
 	}
 
 	// A WSS server terminates TLS and cannot start without a certificate. The

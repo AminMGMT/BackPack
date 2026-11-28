@@ -35,6 +35,11 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Added
 
+- **Experimental family, with Sudoku:** Stealth written as printable text,
+  for paths that flag traffic for looking fully encrypted. A transport in
+  the menus, panel, cards and Connection Test; tcpmux with
+  `encryption = "sudoku"` underneath. Ported from Xray-core's
+  `finalmask/sudoku` (MPL-2.0).
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.

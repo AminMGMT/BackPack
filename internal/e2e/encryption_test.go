@@ -33,6 +33,8 @@ var encryptionCases = []struct{ transport, mode string }{
 	{"wssmux", "stealth+"},
 	{"tcp", "scrap"},
 	{"tcpmux", "scrap"},
+	// The Experimental Sudoku transport: tcpmux with encryption = "sudoku".
+	{"tcpmux", "sudoku"},
 }
 
 func TestEncryptedTunnelsCarryTraffic(t *testing.T) {

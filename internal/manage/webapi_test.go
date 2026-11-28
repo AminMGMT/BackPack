@@ -31,7 +31,8 @@ func TestTransportMenuIsTheCLIMenu(t *testing.T) {
 		for _, e := range f.Entries {
 			got = append(got, e.Value)
 			// The HTTPS ones are plain TCP behind a helper; managedFromPanel builds them.
-			if !validTransport(e.Value) && !managedTransport(e.Value) {
+			_, _, experimental := experimentalBase(e.Value)
+			if !validTransport(e.Value) && !managedTransport(e.Value) && !experimental {
 				t.Errorf("the panel offers %q, which the engine does not support", e.Value)
 			}
 			if e.IranOnly != managedTransport(e.Value) {

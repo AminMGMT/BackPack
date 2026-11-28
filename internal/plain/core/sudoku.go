@@ -1,0 +1,272 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// The packed Sudoku byte layout and its stream encoder and decoder are
+// ported from Xray-core's transport/internet/finalmask/sudoku (MPL-2.0),
+// https://github.com/XTLS/Xray-core. Changes: one layout (ASCII), packed in
+// both directions, and the wrapper below.
+
+package core
+
+import (
+	"bufio"
+	crand "crypto/rand"
+	"errors"
+	"io"
+	"math/rand/v2"
+	"net"
+	"slices"
+	"sync"
+)
+
+// Sudoku is an appearance, not a cipher: it rewrites every byte of a stream
+// as printable ASCII, six bits to a character, with random spaces and
+// punctuation between them. A classifier that flags traffic because it looks
+// fully encrypted — the bytes uniformly random, most of them unprintable —
+// sees text instead. It runs outside Stealth (encryption = "sudoku" is
+// Sudoku(Stealth(data))), which is what keeps the stream secret.
+//
+// Each character of data is 0x40–0x7e, or '\n' standing for 0x7f; anything
+// from 0x20 to 0x3e is padding, which the reader skips; and '?' (0x3f) ends a
+// write whose bits did not fill the last character, so the reader drops the
+// leftover bits. Four bytes of data take a little over five and a third on
+// the wire.
+
+const (
+	sudokuMarker   = 0x3f // ends a write: drop the bits held over
+	sudokuChunk    = 16 << 10
+	sudokuPadMin   = 2 // percent of characters followed by padding, per connection
+	sudokuPadMax   = 8
+	sudokuReadSize = 32 << 10
+)
+
+// sudokuGroup is the character for a six-bit group.
+func sudokuGroup(g byte) byte {
+	b := 0x40 | (g & 0x3f)
+	if b == 0x7f {
+		return '\n' // no DEL on the wire
+	}
+	return b
+}
+
+// sudokuValue is the six-bit group a character carries, and whether it
+// carries one at all.
+func sudokuValue(b byte) (byte, bool) {
+	if b == '\n' {
+		return 0x3f, true
+	}
+	if b&0x40 == 0 || b > 0x7e {
+		return 0, false
+	}
+	return b & 0x3f, true
+}
+
+// sudokuEncoder turns writes into characters. Not safe for concurrent use.
+type sudokuEncoder struct {
+	rng       *rand.Rand
+	padChance int
+	untilPad  int // characters before the next padding
+}
+
+func newSudokuEncoder() *sudokuEncoder {
+	var seed [32]byte
+	_, _ = crand.Read(seed[:])
+	rng := rand.New(rand.NewChaCha8(seed))
+	return &sudokuEncoder{rng: rng, padChance: sudokuPadMin + rng.IntN(sudokuPadMax-sudokuPadMin+1)}
+}
+
+// pad adds padding before about padChance percent of the characters. The gap
+// to the next one is drawn once, not a draw per character: the random source
+// is the encoder's cost, and a gap uniform on [0, 200/padChance) has the
+// same mean.
+func (e *sudokuEncoder) pad(out []byte) []byte {
+	if e.untilPad > 0 {
+		e.untilPad--
+		return out
+	}
+	e.untilPad = e.rng.IntN(200 / e.padChance)
+	// 0x20–0x3e: everything below the data range but the marker.
+	return append(out, byte(0x20+e.rng.IntN(0x1f)))
+}
+
+// sudokuChars is the character for each six-bit group, and sudokuBytes
+// what each byte on the wire is: a group (0–63), padding, the marker, or not
+// Sudoku at all.
+var sudokuChars, sudokuBytes = func() (chars [64]byte, kinds [256]int8) {
+	for g := range chars {
+		chars[g] = sudokuGroup(byte(g))
+	}
+	for b := range kinds {
+		switch v, ok := sudokuValue(byte(b)); {
+		case ok:
+			kinds[b] = int8(v)
+		case b == sudokuMarker:
+			kinds[b] = sudokuIsMarker
+		case b >= 0x20 && b <= 0x7e:
+			kinds[b] = sudokuIsPad
+		default:
+			kinds[b] = sudokuIsBad
+		}
+	}
+	return
+}()
+
+const (
+	sudokuIsPad    = -1
+	sudokuIsMarker = -2
+	sudokuIsBad    = -3
+)
+
+// encode appends p as characters to out: three bytes to four characters,
+// the last one or two bytes to two or three and the marker.
+func (e *sudokuEncoder) encode(out, p []byte) []byte {
+	out = slices.Grow(out, len(p)/3*4+8+len(p)*e.padChance/50)
+	put := func(g uint32) {
+		if e.untilPad > 0 {
+			e.untilPad--
+		} else {
+			out = e.pad(out)
+		}
+		out = append(out, sudokuChars[g&0x3f])
+	}
+	i := 0
+	for ; i+3 <= len(p); i += 3 {
+		v := uint32(p[i])<<16 | uint32(p[i+1])<<8 | uint32(p[i+2])
+		if e.untilPad >= 4 { // no padding among these four
+			e.untilPad -= 4
+			out = append(out, sudokuChars[v>>18&0x3f], sudokuChars[v>>12&0x3f], sudokuChars[v>>6&0x3f], sudokuChars[v&0x3f])
+			continue
+		}
+		put(v >> 18)
+		put(v >> 12)
+		put(v >> 6)
+		put(v)
+	}
+	switch len(p) - i {
+	case 1:
+		v := uint32(p[i])
+		put(v >> 2)
+		put(v << 4)
+		out = append(out, sudokuMarker)
+	case 2:
+		v := uint32(p[i])<<8 | uint32(p[i+1])
+		put(v >> 10)
+		put(v >> 4)
+		put(v << 2)
+		out = append(out, sudokuMarker)
+	}
+	return e.pad(out)
+}
+
+// sudokuDecoder turns characters back into bytes, across reads.
+type sudokuDecoder struct {
+	bitBuf   uint32
+	bitCount uint
+}
+
+var errSudokuByte = errors.New("sudoku: a byte that is neither data nor padding")
+
+// decode appends what in carries to out.
+func (d *sudokuDecoder) decode(out, in []byte) ([]byte, error) {
+	out = slices.Grow(out, len(in)*3/4+1)
+	buf, n := d.bitBuf, d.bitCount
+	for _, b := range in {
+		switch k := sudokuBytes[b]; {
+		case k >= 0:
+			buf = buf<<6 | uint32(k)
+			n += 6
+			if n >= 8 {
+				n -= 8
+				out = append(out, byte(buf>>n))
+				buf &= 1<<n - 1
+			}
+		case k == sudokuIsMarker:
+			buf, n = 0, 0
+		case k == sudokuIsBad:
+			d.bitBuf, d.bitCount = buf, n
+			return out, errSudokuByte
+		}
+	}
+	d.bitBuf, d.bitCount = buf, n
+	return out, nil
+}
+
+// sudokuConn is a connection whose bytes travel as Sudoku characters.
+type sudokuConn struct {
+	net.Conn
+
+	rmu     sync.Mutex
+	r       *bufio.Reader
+	in      []byte
+	pending []byte
+	dec     sudokuDecoder
+
+	wmu sync.Mutex
+	enc *sudokuEncoder
+	out []byte
+}
+
+func newSudokuConn(c net.Conn) *sudokuConn {
+	return &sudokuConn{Conn: c, r: bufio.NewReaderSize(c, sudokuReadSize),
+		in: make([]byte, sudokuReadSize), enc: newSudokuEncoder()}
+}
+
+func (s *sudokuConn) Read(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	s.rmu.Lock()
+	defer s.rmu.Unlock()
+	for len(s.pending) == 0 {
+		n, err := s.r.Read(s.in)
+		if n > 0 {
+			var derr error
+			if s.pending, derr = s.dec.decode(s.pending[:0], s.in[:n]); derr != nil {
+				return 0, derr
+			}
+		}
+		if err != nil {
+			if len(s.pending) > 0 {
+				break
+			}
+			return 0, err
+		}
+	}
+	n := copy(p, s.pending)
+	s.pending = s.pending[:copy(s.pending, s.pending[n:])]
+	return n, nil
+}
+
+func (s *sudokuConn) Write(p []byte) (int, error) {
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	written := 0
+	for len(p) > 0 {
+		chunk := p
+		if len(chunk) > sudokuChunk {
+			chunk = chunk[:sudokuChunk]
+		}
+		s.out = s.enc.encode(s.out[:0], chunk)
+		if _, err := s.Conn.Write(s.out); err != nil {
+			return written, err
+		}
+		written += len(chunk)
+		p = p[len(chunk):]
+	}
+	return written, nil
+}
+
+// NetConn is the connection under the characters, for the socket options the
+// engine sets (see Underlying).
+func (s *sudokuConn) NetConn() net.Conn { return s.Conn }
+
+// CloseWrite half-closes the connection under it, when that can.
+func (s *sudokuConn) CloseWrite() error {
+	if cw, ok := s.Conn.(interface{ CloseWrite() error }); ok {
+		return cw.CloseWrite()
+	}
+	return errors.ErrUnsupported
+}
+
+var _ io.ReadWriter = (*sudokuConn)(nil)

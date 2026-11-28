@@ -528,6 +528,28 @@ from **Edit → Certificate**.
 
 <div dir="rtl">
 
+## Experimental family
+
+New shapes, under **Setup → Reverse → Experimental**. Both servers need the
+same build, and the wire may change between versions; the Connection Test
+includes them.
+
+### Sudoku
+
+Stealth (Noise) with the whole stream written as printable ASCII: six bits to
+a character in `@`–`~`, with random spaces and punctuation between them. A
+classifier that flags traffic because it looks fully encrypted — uniformly
+random bytes, mostly unprintable — sees text. It is tcpmux with
+`encryption = "sudoku"` on both servers; the setup link carries it, and the
+menus, panel and cards name it Sudoku. The wire carries about 1.4 bytes per
+byte, so on a link that is full it gives about 70% of tcpmux's speed. The
+codec runs at about 400 MB/s a core each way; with both servers and the path
+on one machine it measured 1255 ↓ / 1028 ↑ Mbit/s against tcpmux's 1848 /
+1866.
+
+The layout is ported from Xray-core's `finalmask/sudoku` (MPL-2.0), packed in
+both directions.
+
 ## خلاصهٔ فارسی
 
 هر تونل روی **یک ترنسپورت** حمل می‌شود که موقع ساخت انتخاب می‌شود و بعداً از

@@ -92,6 +92,8 @@ func (l *Layer) Client(c net.Conn) (net.Conn, error) {
 		w, err = network.StealthPlusClientConn(c, l.token, layerHandshakeTimeout)
 	case config.EncScrap:
 		w, err = scrapClient(c, l.token, l.host)
+	case config.EncSudoku:
+		w, err = network.NoiseClientConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
 	default:
 		err = errUnknownMode
 	}
@@ -122,6 +124,8 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 		w, err = network.StealthPlusServerConn(c, l.token, layerHandshakeTimeout)
 	case config.EncScrap:
 		w, err = scrapServer(c, l.token)
+	case config.EncSudoku:
+		w, err = network.NoiseServerConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
 	default:
 		err = errUnknownMode
 	}

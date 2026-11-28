@@ -50,6 +50,9 @@ func SetupServer() {
 	if managedTransport(transport) {
 		s.Transport = "tcp"
 	}
+	if _, _, ok := experimentalBase(transport); ok {
+		_ = switchTransport(&s, transport) // its engine transport and encryption
+	}
 
 	// The address the kharej will dial, which the setup link carries to it.
 	// The machine's own public address is the default; a domain, or another
@@ -225,6 +228,9 @@ func SetupClient() {
 	if managedTransport(transport) {
 		s.Transport = "tcp"
 	}
+	if _, _, ok := experimentalBase(transport); ok {
+		_ = switchTransport(&s, transport) // its engine transport and encryption
+	}
 
 	remoteHost := strings.Trim(strings.TrimSpace(tui.Prompt("Iran IP Or Domain: ")), "[]")
 	remotePort := ""
@@ -372,9 +378,9 @@ func setupClientFromLink(chosen string) {
 		tui.PressEnter()
 		return
 	}
-	if link.Tr != chosen {
-		tui.Warn("This link is for a " + transportLabel(link.Tr) + " tunnel, not " + transportLabel(chosen) +
-			" — setting up " + transportLabel(link.Tr) + ", as the Iran server has it.")
+	if tr := linkTransport(link); tr != chosen {
+		tui.Warn("This link is for a " + transportLabel(tr) + " tunnel, not " + transportLabel(chosen) +
+			" — setting up " + transportLabel(tr) + ", as the Iran server has it.")
 	}
 
 	host := strings.Trim(strings.TrimSpace(link.Host), "[]")
@@ -448,6 +454,9 @@ func reverseClientFromLink(link ShareLink, host string) TunnelSpec {
 		s.MuxVersion = link.MuxVer
 	}
 	s.Encryption = link.encryptionOf()
+	if _, _, ok := experimentalBase(link.Tr); ok {
+		_ = switchTransport(&s, link.Tr) // its engine transport and encryption
+	}
 	if link.Tr == "kcp" {
 		s.KCPDataShards, s.KCPParityShards = link.FECData, link.FECParity
 	}

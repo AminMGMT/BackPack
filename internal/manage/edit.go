@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/backpack/backpack/config"
 	"github.com/backpack/backpack/internal/utils/network"
 )
 
@@ -174,7 +175,7 @@ func ChangeTransport(name, transport string) error {
 	if err != nil {
 		return err
 	}
-	if s.Transport == transport {
+	if selectedTransport(s) == transport {
 		return fmt.Errorf("this tunnel already uses %s", transport)
 	}
 	if err := switchTransport(&s, transport); err != nil {
@@ -188,6 +189,17 @@ func ChangeTransport(name, transport string) error {
 // decides when the spec is complete enough to save, which is what lets the
 // panel change the transport and the ports in a single restart.
 func switchTransport(s *TunnelSpec, transport string) error {
+	if base, enc, ok := experimentalBase(transport); ok {
+		if err := switchTransport(s, base); err != nil {
+			return err
+		}
+		s.SetEncryption(enc)
+		return nil
+	}
+	// An Experimental transport's setting stays with it.
+	if s.Encryption.EncryptionMode() == config.EncSudoku {
+		s.SetEncryption(config.EncNone)
+	}
 	if !validTransport(transport) {
 		return fmt.Errorf("unknown transport %q", transport)
 	}

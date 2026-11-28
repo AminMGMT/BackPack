@@ -16,6 +16,7 @@ tunnel that never comes up — never one that quietly runs in the clear.
 | `stealth` | all six, Native, XHTTP, Vision | Noise encryption: no fingerprint, the token never on the wire, and a probe on a TCP port is answered with nothing |
 | `stealth+` | all six, Native, XHTTP, Vision | Stealth, with the whole connection masked — handshake and record lengths included — and the sizes of small records shaped from the token, so packet sizes and timing say less |
 | `scrap` | TCP, TCP Mux | Stealth+ inside an ordinary HTTP/1.1 upload: a `POST` with a one-use cookie and a chunked body. Anything without the token is answered as nginx: `404` to a request, `400` to anything that is not HTTP, and a copied request is refused the second time |
+| `sudoku` | TCP Mux | Stealth written as printable text: the [Sudoku](transports.md#experimental-family) transport. Chosen as a transport, not here |
 
 On WS and WSS with an encryption, the upgrade's `Authorization` header carries
 a value derived from the token; the token itself is refused.
