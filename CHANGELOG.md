@@ -52,6 +52,13 @@ Not a release yet: the version and date are set when it is tagged.
   link, the Connection Test, and when a tunnel starts without its helper. It
   is the release `install.sh` pins, refused unless its checksum matches.
   Offline, it takes the archive copied into `/root/BackPack`.
+- **A failed Connection Test row says why:** the Iran engine's last error,
+  a kharej that reached Iran but never heard back, and, for a UDP, ICMP, GRE
+  or raw carrier, a firewall on either server that drops what it was not
+  told to let in, or an Iran server that answers from another address than
+  the one the kharej dials. The speed test's first stage gets a second try and more
+  time to open its connections, so one reset connection, or a path the
+  earlier speed tests loaded, does not fail the tunnel.
 - **The Connection Test no longer skips Native, XHTTP and Vision on an Iran
   server without their helpers.** It installs them, and when Iran cannot reach
   GitHub the kharej fetches the pinned releases and hands them over; Iran
@@ -69,7 +76,10 @@ Not a release yet: the version and date are set when it is tagged.
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
-  the loopback port behind it.
+  the loopback port behind it. On the kharej the ping is the RTT of the
+  helper's own connections to Iran, not a probe connection to its TLS port:
+  those showed up in Iran's log as failed handshakes, and when one was slow
+  the card showed a working tunnel as offline.
 - **A kharej could not get an HTTPS tunnel from the panel.** **Add a tunnel**
   now takes a setup link, which builds this end of any tunnel, as
   `backpack link apply` does. XHTTP made in the panel on an IP gets a TLS

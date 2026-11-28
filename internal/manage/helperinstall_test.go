@@ -20,6 +20,7 @@ func init() {
 	ctFetchHelper = func(string, string, []helpers.Source, string, func(string)) error {
 		return errors.New("tests do not fetch helpers")
 	}
+	ctFirewallNote = func() string { return "" } // not this machine's firewall
 }
 
 // A kharej applying a setup link gets the helper it runs before the tunnel

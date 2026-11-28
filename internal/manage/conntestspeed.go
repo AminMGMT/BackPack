@@ -19,6 +19,7 @@ const (
 	ctSpeedMagic    = "BP-SPEED/1\n"
 	ctSpeedAck      = "BP-SPEED/1 OK\n"
 	ctSpeedBlock    = 32 << 10
+	ctSpeedSetup    = 10 * time.Second
 	ctSpeedWarmup   = 2 * time.Second
 	ctSpeedMinimum  = 2 * time.Second
 	ctSpeedMaximum  = 4 * time.Second
@@ -140,14 +141,21 @@ type ctSpeedRun struct {
 // ctSpeedStaged measures one direction at each stage it climbs to and keeps
 // the best.
 //
-// The first stage has to succeed: it is the measurement the test has always
-// made, and a tunnel that cannot carry it has failed the speed test. A later
+// The first stage has to succeed, at the second try at most: it is the
+// measurement the test has always made, and a tunnel that cannot carry it has
+// failed the speed test. A later
 // stage may fail — a carrier whose pool will not open sixteen connections at
 // once is still a carrier that works — and then the earlier figures stand.
 func ctSpeedStaged(ctx context.Context, dial func() (net.Conn, error), direction byte) (ctSpeedRun, error) {
 	var best ctSpeedRun
 	for i, n := range ctSpeedStages {
 		run, err := ctSpeedDirection(ctx, dial, direction, n)
+		if err != nil && i == 0 && ctx.Err() == nil {
+			// Once more: one connection reset mid-transfer is not a tunnel
+			// that cannot carry it. A second failure is.
+			ctSleep(ctx, 2*time.Second)
+			run, err = ctSpeedDirection(ctx, dial, direction, n)
+		}
 		if err != nil {
 			if i == 0 {
 				return best, err
@@ -194,7 +202,9 @@ func ctSpeedDirection(parent context.Context, dial func() (net.Conn, error), dir
 			defer c.Close()
 			stop := context.AfterFunc(ctx, func() { c.Close() })
 			defer stop()
-			_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+			// Room for a tunnel that opens its stream slowly, on a path the
+			// earlier speed tests have just loaded.
+			_ = c.SetDeadline(time.Now().Add(ctSpeedSetup))
 			payload := make([]byte, ctSpeedBlock)
 			if _, err = rand.Read(payload); err == nil {
 				_, err = io.Copy(c, bytes.NewReader(append([]byte(ctSpeedMagic+string(direction)), payload...)))

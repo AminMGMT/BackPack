@@ -1228,7 +1228,7 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 		speed, err := ctSpeed(ctx, func() (net.Conn, error) { return ctDial(ctx, c, s.link.L3) })
 		r.Phase, r.Detail = "", ""
 		if err != nil {
-			r.Status, r.Detail = ctUnstable, "speed test failed ("+ctShortErr(err)+")"
+			r.Status, r.Detail = ctUnstable, "carried every echo, but the speed test did not finish ("+ctShortErr(err)+")"
 		} else {
 			speeds[i] = speed
 			ctPutSpeed(&r, speed)
@@ -1269,6 +1269,7 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 	case <-time.After(15 * time.Second):
 	case <-ctx.Done():
 	}
+	s.ctExplain(results)
 	s.best = ctComputeBest(results, s.cases, pmtu, s.dir)
 	s.best.Host, s.best.Family = s.link.Host, ctFamily(s.link.Host)
 	if s.best.Family == "IPv6" && s.best.MSS > 0 {
@@ -1835,12 +1836,14 @@ type ctCoordinator struct {
 	// nothing waits. See conntesthelpers.go.
 	helperNeeds func() []string
 	helperPut   func(tool, archive string) error
-	joined      chan struct{}
-	fetched     chan struct{}
-	joinOne     sync.Once
-	fetchOn     sync.Once
-	sockets     ctEchoes
-	slots       chan struct{}
+	// kharejFirewall is what the kharej reported its firewall drops.
+	kharejFirewall string
+	joined         chan struct{}
+	fetched        chan struct{}
+	joinOne        sync.Once
+	fetchOn        sync.Once
+	sockets        ctEchoes
+	slots          chan struct{}
 	// spoofArrived is the kharej's count of the Iran server's forged probes.
 	spoofArrived chan int
 	spoofOnce    sync.Once
@@ -2017,6 +2020,15 @@ func (c *ctCoordinator) answer(line, from string) string {
 		}
 		c.skipped[f[2]] = true
 		c.mu.Unlock()
+		return "ok"
+	}
+	if f[0] == "kharej-firewall" && len(f) == 3 {
+		// What the kharej's own firewall would drop, for Iran's failed rows.
+		if raw, err := base64.RawURLEncoding.DecodeString(f[2]); err == nil && len(raw) <= 400 {
+			c.mu.Lock()
+			c.kharejFirewall = string(raw)
+			c.mu.Unlock()
+		}
 		return "ok"
 	}
 	if f[0] == "carrier" && len(f) == 3 {
@@ -2285,6 +2297,13 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 	// Before the managed ends start: Iran may be waiting for a helper only
 	// this side can fetch.
 	ctSendHelpers(ctx, link, dir, out)
+	// A firewall here is the other half of why a carrier fails: Iran can see
+	// its own, and is told about this one, for its rows.
+	if note := ctFirewallNote(); note != "" {
+		fmt.Fprintf(out, "Note: %s\n", note)
+		_, _ = ctAskContext(ctx, link.Host, link.Coord,
+			"kharej-firewall "+link.Tok+" "+base64.RawURLEncoding.EncodeToString([]byte(note)))
+	}
 
 	var engines []*ctEngine
 	defer func() { ctStopAll(engines) }()

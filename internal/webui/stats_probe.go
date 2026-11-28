@@ -328,3 +328,54 @@ var (
 	resolveMu sync.Mutex
 	resolved  = map[string]*resolvedEntry{}
 )
+
+// dialedRTT is the kernel's round trip on a connection this server already
+// holds to host:port, in milliseconds, or -1 when it holds none. An HTTPS
+// carrier's helper keeps such connections to the Iran server open: reading
+// their RTT measures the tunnel without opening a probe connection to its
+// TLS port, which the Iran side logs as a failed handshake, a path may treat
+// more harshly than the tunnel's own traffic, and which failed now and then
+// and showed a working tunnel as offline.
+func dialedRTT(host, port string) int {
+	key := "dst|" + host + ":" + port
+	dialedCache.mu.Lock()
+	defer dialedCache.mu.Unlock()
+	if c, ok := dialedCache.byKey[key]; ok && time.Since(c.at) < peerCacheTTL {
+		return c.rtt
+	}
+	rtt := -1
+	out, err := exec.Command("ss", "-Htin", "state", "established", "dst", net.JoinHostPort(host, port)).Output()
+	if err == nil {
+		rtt = bestRTT(string(out))
+	}
+	if dialedCache.byKey == nil {
+		dialedCache.byKey = map[string]dialedEntry{}
+	}
+	dialedCache.byKey[key] = dialedEntry{at: time.Now(), rtt: rtt}
+	return rtt
+}
+
+type dialedEntry struct {
+	at  time.Time
+	rtt int
+}
+
+var dialedCache struct {
+	mu    sync.Mutex
+	byKey map[string]dialedEntry
+}
+
+// bestRTT is the lowest RTT among the sockets in `ss -Htin` output, -1 for
+// none: the idle ones are the path's, a busy one carries its queue too.
+func bestRTT(out string) int {
+	best := -1
+	for _, line := range strings.Split(out, "\n") {
+		if line == "" || (line[0] != ' ' && line[0] != '\t') {
+			continue
+		}
+		if r := parseRTT(line); r >= 0 && (best < 0 || r < best) {
+			best = r
+		}
+	}
+	return best
+}

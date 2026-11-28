@@ -324,11 +324,18 @@ func observeOutbound(info *TunnelInfo, t manage.Tunnel, th manage.Health, pair m
 		// liveness) reports a working datagram tunnel as dead, with no
 		// ping. ICMP is the only probe left for those, and it is
 		// best-effort: many routes drop it while carrying the tunnel.
-		if datagram {
+		switch {
+		case datagram:
 			if ip != "" {
 				info.Ping = icmpPingCached(ip)
 			}
-		} else {
+		case t.Public != "" && ip != "":
+			// An HTTPS carrier: its helper's own connections to the server,
+			// and a probe connection only when it holds none.
+			if info.Ping = dialedRTT(ip, port); info.Ping < 0 {
+				info.Ping = tcpPingCached(h, port)
+			}
+		default:
 			info.Ping = tcpPingCached(h, port)
 		}
 		if ip != "" {
