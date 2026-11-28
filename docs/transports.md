@@ -550,6 +550,27 @@ on one machine it measured 1255 ↓ / 1028 ↑ Mbit/s against tcpmux's 1848 /
 The layout is ported from Xray-core's `finalmask/sudoku` (MPL-2.0), packed in
 both directions.
 
+### Ledger
+
+The kharej looks like a log agent (Fluent Bit, Vector) shipping logs to a
+collector on the Iran server. Each connection is HTTP/1.1 POSTs of NDJSON to
+a path such as `/api/v1/logs/bulk`, chunked, one log line after another; a
+POST ends after a random 1–8 MB and the next follows on the same keep-alive
+connection, and the collector answers each with a chunked 200 of its own
+lines. A steady, heavy upload from the side that connects is what a log
+shipper does, and in a reverse tunnel that is the heavy direction.
+
+Stealth runs inside: the bytes are the `msg` of the lines, written in a
+Sudoku alphabet that needs no escaping in JSON, so every line is valid JSON
+with text in it. Each request proves the token in `Authorization: Bearer`
+(a nonce and an HMAC over it and the minute, accepted once); without it the
+port answers as an ingest API does: `404` or `401` in JSON, `400` for what is
+not HTTP. The wizard suggests port 8080. It is tcpmux with
+`encryption = "ledger"` on both servers.
+
+Plain HTTP can be read along the way: test it on the route before relying on
+it.
+
 ## خلاصهٔ فارسی
 
 هر تونل روی **یک ترنسپورت** حمل می‌شود که موقع ساخت انتخاب می‌شود و بعداً از

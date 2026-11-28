@@ -11,8 +11,8 @@ import "slices"
 // one no longer speaks to an end without the same setting.
 type EncryptionConfig struct {
 	// Encryption is "none" (or empty), "stealth", "stealth+", "shadow",
-	// "scrap" or "sudoku". See EncryptionModes for which transport carries
-	// which.
+	// "scrap", "sudoku" or "ledger". See EncryptionModes for which transport
+	// carries which.
 	Encryption string `toml:"encryption"`
 	// Splash pads the first records of every connection to random sizes, so
 	// the handshake of whatever runs inside the tunnel cannot be read off the
@@ -34,6 +34,9 @@ const (
 	// EncSudoku is Stealth with the whole stream written as printable ASCII
 	// (internal/plain/core/sudoku.go): experimental.
 	EncSudoku = "sudoku"
+	// EncLedger is Stealth inside the NDJSON of a log shipper's HTTP POSTs
+	// (internal/plain/core/ledger.go): experimental.
+	EncLedger = "ledger"
 )
 
 // EncryptionMode is the mode in effect; empty reads as none.
@@ -51,7 +54,7 @@ func (e EncryptionConfig) Encrypted() bool { return e.EncryptionMode() != EncNon
 // transport.
 func ValidEncryption(v string) bool {
 	switch v {
-	case "", EncNone, EncStealth, EncStealthPlus, EncShadow, EncScrap, EncSudoku:
+	case "", EncNone, EncStealth, EncStealthPlus, EncShadow, EncScrap, EncSudoku, EncLedger:
 		return true
 	}
 	return false
@@ -66,8 +69,9 @@ func EncryptionModes(tr TransportType) []string {
 	case TCP:
 		return []string{EncNone, EncStealth, EncStealthPlus, EncScrap}
 	case TCPMUX:
-		// Sudoku is the Experimental family's transport, which runs on tcpmux.
-		return []string{EncNone, EncStealth, EncStealthPlus, EncScrap, EncSudoku}
+		// Sudoku and Ledger are the Experimental family's transports, which
+		// run on tcpmux.
+		return []string{EncNone, EncStealth, EncStealthPlus, EncScrap, EncSudoku, EncLedger}
 	case WS, WSS, WSMUX, WSSMUX:
 		return []string{EncNone, EncStealth, EncStealthPlus}
 	}

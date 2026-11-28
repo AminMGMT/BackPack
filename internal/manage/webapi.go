@@ -795,7 +795,7 @@ func EditTunnelSettings(name string, e TunnelEdit) error {
 // editTransport switches the transport and drops what belonged to the old one.
 func (e TunnelEdit) editTransport(s *TunnelSpec) (bool, error) {
 	t := strings.ToLower(strings.TrimSpace(e.Transport))
-	if t == "" || t == s.Transport {
+	if t == "" || t == selectedTransport(*s) {
 		return false, nil
 	}
 	if err := switchTransport(s, t); err != nil {
@@ -1046,10 +1046,14 @@ func TunnelSettingsOf(name string) (TunnelSettings, error) {
 	if err != nil {
 		return TunnelSettings{}, err
 	}
+	transport := s.Transport
+	if name := experimentalOf(s.Transport, s.Encryption.EncryptionMode()); name != "" {
+		transport = name // the form selects the transport the menus name
+	}
 	out := TunnelSettings{
 		Name:          s.Name,
 		Role:          s.Role,
-		Transport:     s.Transport,
+		Transport:     transport,
 		Preset:        s.Preset,
 		PresetName:    presetLabel(s.Preset),
 		Tune:          tuneOf(s),

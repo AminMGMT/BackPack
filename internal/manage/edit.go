@@ -197,7 +197,7 @@ func switchTransport(s *TunnelSpec, transport string) error {
 		return nil
 	}
 	// An Experimental transport's setting stays with it.
-	if s.Encryption.EncryptionMode() == config.EncSudoku {
+	if experimentalOf("tcpmux", s.Encryption.EncryptionMode()) != "" {
 		s.SetEncryption(config.EncNone)
 	}
 	if !validTransport(transport) {

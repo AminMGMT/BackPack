@@ -25,7 +25,7 @@ them both ends have to agree on. This says what exists.
 
 | Key | Type | Description |
 |---|---|---|
-| `encryption` | `string` | Encryption is "none" (or empty), "stealth", "stealth+", "shadow", "scrap" or "sudoku". See EncryptionModes for which transport carries which. |
+| `encryption` | `string` | Encryption is "none" (or empty), "stealth", "stealth+", "shadow", "scrap", "sudoku" or "ledger". See EncryptionModes for which transport carries which. |
 | `shadow_sni` | `string` | ShadowSNI is the real site whose TLS handshake "shadow" borrows: the kharej names it in its ClientHello, the Iran server relays the handshake to it, so a probe sees that site's own certificate. |
 | `splash` | `bool` | Splash pads the first records of every connection to random sizes, so the handshake of whatever runs inside the tunnel cannot be read off the record lengths. Needs encrypted traffic: wss, wssmux, or an encryption. |
 

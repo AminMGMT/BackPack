@@ -35,6 +35,7 @@ var encryptionCases = []struct{ transport, mode string }{
 	{"tcpmux", "scrap"},
 	// The Experimental Sudoku transport: tcpmux with encryption = "sudoku".
 	{"tcpmux", "sudoku"},
+	{"tcpmux", "ledger"},
 }
 
 func TestEncryptedTunnelsCarryTraffic(t *testing.T) {
@@ -86,8 +87,8 @@ func TestEncryptedPortAnswersAProbeWithNothing(t *testing.T) {
 		if tc.transport != "tcp" && tc.transport != "tcpmux" {
 			continue // a websocket port is a web server; see the next test
 		}
-		if tc.mode == "scrap" {
-			continue // scrap answers as nginx; see TestScrapAnswersLikeNginx
+		if tc.mode == "scrap" || tc.mode == "ledger" {
+			continue // they answer as a web server does; see TestScrapAnswersLikeNginx, TestLedgerAnswersLikeAnIngestAPI
 		}
 		t.Run(tc.transport+"/"+tc.mode, func(t *testing.T) {
 			t.Parallel()
@@ -286,4 +287,36 @@ retry_interval = 1
 	time.Sleep(700 * time.Millisecond)
 	startEngine(t, bin, cli)
 	return net.JoinHostPort("127.0.0.1", fmt.Sprint(entryPort)), net.JoinHostPort("127.0.0.1", fmt.Sprint(tunnelPort))
+}
+
+// A Ledger port is an ingest API to anyone without the token: 404 in JSON
+// for a request elsewhere, 401 for a POST without this tunnel's bearer, 400
+// for anything that is not HTTP.
+func TestLedgerAnswersLikeAnIngestAPI(t *testing.T) {
+	bin := currentBinary(t)
+	enc := encLines("ledger")
+	_, tunnel := startEncryptedPair(t, bin, "tcpmux", enc, enc)
+	time.Sleep(time.Second)
+	ask := func(raw string) string {
+		c, err := net.DialTimeout("tcp", tunnel, 2*time.Second)
+		if err != nil {
+			t.Fatalf("cannot reach the tunnel port: %v", err)
+		}
+		defer c.Close()
+		_, _ = c.Write([]byte(raw))
+		_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+		b, _ := io.ReadAll(c)
+		return string(b)
+	}
+	if got := ask("GET / HTTP/1.1\r\nHost: example.com\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 404 Not Found") ||
+		!strings.Contains(got, `{"error":"not found"}`) {
+		t.Fatalf("a GET was answered with %q, want a JSON 404", got)
+	}
+	if got := ask("POST /api/v1/logs/bulk HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer AAAA\r\nContent-Length: 0\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 401 Unauthorized") ||
+		!strings.Contains(got, `{"error":"unauthorized"}`) {
+		t.Fatalf("a POST with a wrong bearer was answered with %q, want a JSON 401", got)
+	}
+	if got := ask("\x16\x03\x01\x02\x00garbage\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 400 Bad Request") {
+		t.Fatalf("garbage was answered with %q, want 400", got)
+	}
 }

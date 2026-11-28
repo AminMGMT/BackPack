@@ -753,8 +753,8 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 		l.Kind, l.From = "reverse", "iran" // the reverse server is the Iran side
 		l.Tok = cfg.Server.Token
 		l.Tr = string(cfg.Server.Transport)
-		if l.Tr == "tcpmux" && cfg.Server.EncryptionMode() == config.EncSudoku {
-			l.Tr = "sudoku" // named as the menus name it; the kharej builds it the same way
+		if name := experimentalOf(l.Tr, cfg.Server.EncryptionMode()); name != "" {
+			l.Tr = name // named as the menus name it; the kharej builds it the same way
 		}
 		l.Port = addrPort(cfg.Server.BindAddr)
 		l.Preset = cfg.Server.Preset

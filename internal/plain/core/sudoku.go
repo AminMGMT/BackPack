@@ -64,16 +64,19 @@ func sudokuValue(b byte) (byte, bool) {
 
 // sudokuEncoder turns writes into characters. Not safe for concurrent use.
 type sudokuEncoder struct {
+	a         *sudokuAlphabet
 	rng       *rand.Rand
 	padChance int
 	untilPad  int // characters before the next padding
 }
 
-func newSudokuEncoder() *sudokuEncoder {
+func newSudokuEncoder() *sudokuEncoder { return newSudokuEncoderFor(sudokuText) }
+
+func newSudokuEncoderFor(a *sudokuAlphabet) *sudokuEncoder {
 	var seed [32]byte
 	_, _ = crand.Read(seed[:])
 	rng := rand.New(rand.NewChaCha8(seed))
-	return &sudokuEncoder{rng: rng, padChance: sudokuPadMin + rng.IntN(sudokuPadMax-sudokuPadMin+1)}
+	return &sudokuEncoder{a: a, rng: rng, padChance: sudokuPadMin + rng.IntN(sudokuPadMax-sudokuPadMin+1)}
 }
 
 // pad adds padding before about padChance percent of the characters. The gap
@@ -86,30 +89,46 @@ func (e *sudokuEncoder) pad(out []byte) []byte {
 		return out
 	}
 	e.untilPad = e.rng.IntN(200 / e.padChance)
-	// 0x20–0x3e: everything below the data range but the marker.
-	return append(out, byte(0x20+e.rng.IntN(0x1f)))
+	return append(out, e.a.pad[e.rng.IntN(len(e.a.pad))])
 }
 
-// sudokuChars is the character for each six-bit group, and sudokuBytes
-// what each byte on the wire is: a group (0–63), padding, the marker, or not
-// Sudoku at all.
-var sudokuChars, sudokuBytes = func() (chars [64]byte, kinds [256]int8) {
+// sudokuAlphabet is what the characters are: the one for each six-bit
+// group, the padding, the marker, and what each byte on the wire is — a
+// group (0–63), padding, the marker, or not this alphabet at all.
+type sudokuAlphabet struct {
+	chars  [64]byte
+	pad    []byte
+	marker byte
+	kinds  [256]int8
+}
+
+func newSudokuAlphabet(chars [64]byte, pad []byte, marker byte) *sudokuAlphabet {
+	a := &sudokuAlphabet{chars: chars, pad: pad, marker: marker}
+	for b := range a.kinds {
+		a.kinds[b] = sudokuIsBad
+	}
+	for _, b := range pad {
+		a.kinds[b] = sudokuIsPad
+	}
+	a.kinds[marker] = sudokuIsMarker
+	for g, b := range chars {
+		a.kinds[b] = int8(g)
+	}
+	return a
+}
+
+// sudokuText is Sudoku's own: data in 0x40–0x7e with '\n' for 0x7f, padding
+// 0x20–0x3e, '?' the marker.
+var sudokuText = func() *sudokuAlphabet {
+	var chars [64]byte
 	for g := range chars {
 		chars[g] = sudokuGroup(byte(g))
 	}
-	for b := range kinds {
-		switch v, ok := sudokuValue(byte(b)); {
-		case ok:
-			kinds[b] = int8(v)
-		case b == sudokuMarker:
-			kinds[b] = sudokuIsMarker
-		case b >= 0x20 && b <= 0x7e:
-			kinds[b] = sudokuIsPad
-		default:
-			kinds[b] = sudokuIsBad
-		}
+	var pad []byte
+	for b := byte(0x20); b < sudokuMarker; b++ {
+		pad = append(pad, b)
 	}
-	return
+	return newSudokuAlphabet(chars, pad, sudokuMarker)
 }()
 
 const (
@@ -128,14 +147,15 @@ func (e *sudokuEncoder) encode(out, p []byte) []byte {
 		} else {
 			out = e.pad(out)
 		}
-		out = append(out, sudokuChars[g&0x3f])
+		out = append(out, e.a.chars[g&0x3f])
 	}
 	i := 0
 	for ; i+3 <= len(p); i += 3 {
 		v := uint32(p[i])<<16 | uint32(p[i+1])<<8 | uint32(p[i+2])
 		if e.untilPad >= 4 { // no padding among these four
 			e.untilPad -= 4
-			out = append(out, sudokuChars[v>>18&0x3f], sudokuChars[v>>12&0x3f], sudokuChars[v>>6&0x3f], sudokuChars[v&0x3f])
+			c := &e.a.chars
+			out = append(out, c[v>>18&0x3f], c[v>>12&0x3f], c[v>>6&0x3f], c[v&0x3f])
 			continue
 		}
 		put(v >> 18)
@@ -148,19 +168,20 @@ func (e *sudokuEncoder) encode(out, p []byte) []byte {
 		v := uint32(p[i])
 		put(v >> 2)
 		put(v << 4)
-		out = append(out, sudokuMarker)
+		out = append(out, e.a.marker)
 	case 2:
 		v := uint32(p[i])<<8 | uint32(p[i+1])
 		put(v >> 10)
 		put(v >> 4)
 		put(v << 2)
-		out = append(out, sudokuMarker)
+		out = append(out, e.a.marker)
 	}
 	return e.pad(out)
 }
 
 // sudokuDecoder turns characters back into bytes, across reads.
 type sudokuDecoder struct {
+	a        *sudokuAlphabet // nil is sudokuText
 	bitBuf   uint32
 	bitCount uint
 }
@@ -170,9 +191,13 @@ var errSudokuByte = errors.New("sudoku: a byte that is neither data nor padding"
 // decode appends what in carries to out.
 func (d *sudokuDecoder) decode(out, in []byte) ([]byte, error) {
 	out = slices.Grow(out, len(in)*3/4+1)
+	a := d.a
+	if a == nil {
+		a = sudokuText
+	}
 	buf, n := d.bitBuf, d.bitCount
 	for _, b := range in {
-		switch k := sudokuBytes[b]; {
+		switch k := a.kinds[b]; {
 		case k >= 0:
 			buf = buf<<6 | uint32(k)
 			n += 6

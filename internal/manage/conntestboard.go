@@ -30,7 +30,7 @@ var ctTransportNames = map[string]string{
 	"tcp": "TCP", "tcpmux": "TCP MUX", "stealth": "Stealth", "pck": "PCK",
 	"ws": "WS", "wss": "WSS", "wsmux": "WS MUX", "wssmux": "WSS MUX",
 	"kcp": "KCP FEC", "quic": "QUIC", "udp": "UDP", "xdi": "xDi", ctXdiFEC: "xDi + FEC", "sni": "SNI", "gre": "GRE",
-	"naive": "Native", "xhttp": "XHTTP", "vision": "Vision", "sudoku": "Sudoku",
+	"naive": "Native", "xhttp": "XHTTP", "vision": "Vision", "sudoku": "Sudoku", "ledger": "Ledger",
 	ctSpoofToKharej: "Iran→Kharej", ctSpoofToIran: "Kharej→Iran",
 }
 

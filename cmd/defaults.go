@@ -275,7 +275,7 @@ func checkEncryption(cfg *config.Config) error {
 		mode := side.enc.EncryptionMode()
 		if !config.ValidEncryption(side.enc.Encryption) {
 			return fmt.Errorf("[%s] encryption = %q: use one of %q", side.name, side.enc.Encryption,
-				[]string{config.EncNone, config.EncStealth, config.EncStealthPlus, config.EncShadow, config.EncScrap, config.EncSudoku})
+				[]string{config.EncNone, config.EncStealth, config.EncStealthPlus, config.EncShadow, config.EncScrap, config.EncSudoku, config.EncLedger})
 		}
 		if side.carrier != "" {
 			// A managed HTTPS helper carries stealth or stealth+ inside it.

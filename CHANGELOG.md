@@ -40,6 +40,10 @@ Not a release yet: the version and date are set when it is tagged.
   the menus, panel, cards and Connection Test; tcpmux with
   `encryption = "sudoku"` underneath. Ported from Xray-core's
   `finalmask/sudoku` (MPL-2.0).
+- **Ledger, in the Experimental family:** the kharej looks like a log agent
+  shipping NDJSON to a collector on Iran — HTTP POSTs in batches of 1–8 MB on
+  one keep-alive connection — with Stealth inside the log lines. Without the
+  token the port answers as an ingest API (JSON 404/401, 400).
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.

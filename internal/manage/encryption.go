@@ -22,6 +22,7 @@ var encryptionOptions = []struct {
 	{config.EncShadow, tui.Option{Title: "Shadow", Desc: "looks like TLS to a real site"}},
 	{config.EncScrap, tui.Option{Title: "Scrap", Desc: "looks like plain HTTP"}},
 	{config.EncSudoku, tui.Option{Title: "Sudoku", Desc: "Stealth written as plain text — experimental"}},
+	{config.EncLedger, tui.Option{Title: "Ledger", Desc: "a log agent's uploads — experimental"}},
 }
 
 // encryptionLabel names a mode for a summary line.
@@ -34,22 +35,37 @@ func encryptionLabel(mode string) string {
 	return "None"
 }
 
+// encryptionChoicesFor is what the encryption question offers s: what its
+// transport carries, without the Experimental transports' encryptions,
+// which are chosen as transports.
+func encryptionChoicesFor(s TunnelSpec) []string {
+	var modes []string
+	for _, m := range s.EncryptionModes() {
+		if experimentalOf("tcpmux", m) == "" {
+			modes = append(modes, m)
+		}
+	}
+	return modes
+}
+
+// encryptionEditable reports whether s has an encryption to choose: not an
+// Experimental transport, whose encryption is what it is, and more than none
+// on offer.
+func encryptionEditable(s TunnelSpec) bool {
+	if _, _, ok := experimentalBase(selectedTransport(s)); ok {
+		return false
+	}
+	return len(encryptionChoicesFor(s)) > 1
+}
+
 // chooseEncryption asks what wraps the tunnel's connections, among what the
 // transport carries. It returns false when the operator went back. A
 // transport with no choice is not asked.
 func chooseEncryption(s *TunnelSpec, current string) bool {
-	if _, _, ok := experimentalBase(selectedTransport(*s)); ok {
-		return true // the transport is its encryption
-	}
-	var modes []string
-	for _, m := range s.EncryptionModes() {
-		if m != config.EncSudoku { // chosen as a transport, not here
-			modes = append(modes, m)
-		}
-	}
-	if len(modes) <= 1 {
+	if !encryptionEditable(*s) {
 		return true
 	}
+	modes := encryptionChoicesFor(*s)
 	v, ok := askEncryption(modes, current)
 	if ok {
 		s.SetEncryption(v)
@@ -88,7 +104,7 @@ func changeEncryption(name string, spec TunnelSpec) {
 	fmt.Println()
 	tui.Info("Now: " + encryptionLabel(spec.Encryption.EncryptionMode()) + " (The Other Side Must Match)")
 	fmt.Println()
-	v, ok := askEncryption(spec.EncryptionModes(), spec.Encryption.EncryptionMode())
+	v, ok := askEncryption(encryptionChoicesFor(spec), spec.Encryption.EncryptionMode())
 	if !ok || v == spec.Encryption.EncryptionMode() {
 		return
 	}
@@ -123,7 +139,7 @@ func EncryptionChoices() []EncryptionChoice {
 func EncryptionByTransport() map[string][]string {
 	out := map[string][]string{}
 	for _, tr := range []config.TransportType{config.TCP, config.TCPMUX, config.WS, config.WSS, config.WSMUX, config.WSSMUX} {
-		out[string(tr)] = config.EncryptionModes(tr)
+		out[string(tr)] = encryptionChoicesFor(TunnelSpec{Transport: string(tr)})
 	}
 	// The managed HTTPS helpers run one inside them; see
 	// config.ManagedEncryptionModes.

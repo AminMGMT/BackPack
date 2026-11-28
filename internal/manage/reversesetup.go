@@ -68,6 +68,8 @@ func SetupServer() {
 	portAnswer := ""
 	if managedTransport(transport) {
 		portAnswer = tui.PromptDefault("Tunnel Port", managedPublicPort())
+	} else if transport == "ledger" {
+		portAnswer = tui.PromptDefault("Tunnel Port", "8080") // where a log collector listens
 	} else {
 		portAnswer = tui.Prompt("Tunnel Port: ")
 	}
@@ -536,7 +538,7 @@ func summariseReverse(s TunnelSpec, host, link string) {
 		ports := strings.Join(s.Ports, ", ") + "  (" + portProtocolLabel(s.PortProtocol()) + ")"
 		row("Forwarded Ports", ports)
 		row("Kharej Serves", strings.Join(forwardTargets(s.Ports), ", "))
-		if s.Encryption.Encrypted() {
+		if s.Encryption.Encrypted() && experimentalOf(s.Transport, s.Encryption.EncryptionMode()) == "" {
 			row("Encryption", encryptionLabel(s.Encryption.EncryptionMode()))
 		}
 		if needsTLS(s.Transport) {

@@ -2,10 +2,12 @@ package manage
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/backpack/backpack/config"
+	"github.com/backpack/backpack/internal/app"
 	"github.com/backpack/backpack/internal/tui"
 )
 
@@ -29,6 +31,14 @@ func TestSudokuIsATransportOverTcpmux(t *testing.T) {
 	}
 	if linkTransport(ShareLink{Tr: "tcpmux", Enc: config.EncSudoku}) != "sudoku" || linkTransport(ShareLink{Tr: "tcpmux"}) != "tcpmux" {
 		t.Fatal("a link for Sudoku does not read as Sudoku")
+	}
+	var g TunnelSpec
+	if err := switchTransport(&g, "ledger"); err != nil || g.Transport != "tcpmux" || g.Encryption.EncryptionMode() != config.EncLedger ||
+		selectedTransport(g) != "ledger" || transportLabel("ledger") != "Ledger" {
+		t.Fatalf("ledger became %q with %q: %v", g.Transport, g.Encryption.EncryptionMode(), err)
+	}
+	if TunnelCarrier(Tunnel{Transport: "tcpmux", Encryption: config.EncLedger}) != "ledger" {
+		t.Fatal("the card does not name Ledger")
 	}
 	if TunnelCarrier(Tunnel{Transport: "tcpmux", Encryption: config.EncSudoku}) != "sudoku" {
 		t.Fatal("the card does not name Sudoku")
@@ -61,8 +71,8 @@ func TestTheExperimentalFamilyOffersSudoku(t *testing.T) {
 		chooseEncryption(&plain, config.EncNone)
 		restore()
 	})
-	if strings.Contains(out, "Sudoku") {
-		t.Fatal("tcpmux's encryption question offers Sudoku, which is a transport")
+	if strings.Contains(out, "Sudoku") || strings.Contains(out, "Ledger") {
+		t.Fatal("tcpmux's encryption question offers an Experimental transport")
 	}
 }
 
@@ -76,5 +86,65 @@ func TestThePanelBuildsSudoku(t *testing.T) {
 	}
 	if s.Transport != "tcpmux" || s.Encryption.EncryptionMode() != config.EncSudoku {
 		t.Fatalf("the panel built %q with %q", s.Transport, s.Encryption.EncryptionMode())
+	}
+}
+
+// Editing an Experimental tunnel keeps it what it is: no encryption question
+// (choosing Stealth there would quietly make it TCP Mux), the panel's form
+// selects it by its own name, and saving that form unchanged changes nothing.
+// Picking TCP Mux on purpose does turn it back into one.
+func TestEditingAnExperimentalTunnelKeepsItsTransport(t *testing.T) {
+	for _, name := range []string{"sudoku", "ledger"} {
+		var s TunnelSpec
+		s.Role = "server"
+		if err := switchTransport(&s, name); err != nil {
+			t.Fatal(err)
+		}
+		if encryptionEditable(s) {
+			t.Errorf("%s offers an encryption to change", name)
+		}
+		changed, err := TunnelEdit{Transport: name}.editTransport(&s)
+		if err != nil || changed || selectedTransport(s) != name {
+			t.Errorf("%s: saving the form unchanged changed it (%v, %v)", name, changed, err)
+		}
+		changed, err = TunnelEdit{Transport: "tcpmux"}.editTransport(&s)
+		if err != nil || !changed || selectedTransport(s) != "tcpmux" || s.Encryption.Encrypted() {
+			t.Errorf("%s → tcpmux left %q with %q", name, selectedTransport(s), s.Encryption.EncryptionMode())
+		}
+	}
+	plain := TunnelSpec{Role: "server", Transport: "tcpmux"}
+	if !encryptionEditable(plain) {
+		t.Fatal("tcpmux lost its encryption question")
+	}
+	for _, m := range append(encryptionChoicesFor(plain), EncryptionByTransport()["tcpmux"]...) {
+		if m == config.EncSudoku || m == config.EncLedger {
+			t.Fatalf("tcpmux offers %q as an encryption; it is a transport", m)
+		}
+	}
+}
+
+// The panel's Edit form, filled from a saved Sudoku tunnel, names it Sudoku.
+func TestThePanelEditFormNamesAnExperimentalTunnel(t *testing.T) {
+	if err := os.MkdirAll(app.ConfigDir, 0755); err != nil {
+		t.Skipf("needs a writable %s: %v", app.ConfigDir, err)
+	}
+	name := "exp-edit-" + randomToken(6)
+	s := TunnelSpec{Name: name, Role: "server", BindAddr: "0.0.0.0:18443", Token: "a-long-enough-token-for-the-test",
+		Ports: []string{"18081=127.0.0.1:8081"}}
+	ApplyPreset(&s, PresetTurbo)
+	if err := switchTransport(&s, "ledger"); err != nil {
+		t.Fatal(err)
+	}
+	path := app.ConfigPath(name)
+	if err := os.WriteFile(path, []byte(s.Render()), 0600); err != nil {
+		t.Skipf("cannot write %s: %v", path, err)
+	}
+	defer os.Remove(path)
+	got, err := TunnelSettingsOf(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Transport != "ledger" {
+		t.Fatalf("the Edit form selects %q", got.Transport)
 	}
 }

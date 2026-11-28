@@ -70,21 +70,53 @@ var icmpGroup = transportGroup{"ICMP", "rides inside ping — for a path that fi
 // experimentalBase.
 var experimentalGroup = transportGroup{"Experimental", "new shapes — the same build on both servers; the wire may change between versions", []transportEntry{
 	{"Sudoku", "Stealth written as plain text: the stream looks like text, not random bytes", "sudoku"},
+	{"Ledger", "looks like a log agent uploading to a collector — HTTP POSTs of JSON lines", "ledger"},
 }}
+
+// experimentalEncryption is the encryption each Experimental transport is
+// tcpmux with; the transport's name is its encryption's.
+var experimentalEncryption = map[string]string{"sudoku": config.EncSudoku, "ledger": config.EncLedger}
 
 // experimentalBase is what an Experimental transport runs on: the engine
 // transport and the encryption that make it.
 func experimentalBase(value string) (transport, encryption string, ok bool) {
-	if value == "sudoku" {
-		return "tcpmux", config.EncSudoku, true
+	if enc, ok := experimentalEncryption[value]; ok {
+		return "tcpmux", enc, true
 	}
 	return "", "", false
 }
 
+// experimentalOf is the Experimental transport tcpmux with encryption enc
+// is, or "".
+func experimentalOf(transport, enc string) string {
+	if transport != "tcpmux" {
+		return ""
+	}
+	for name, e := range experimentalEncryption {
+		if e == enc {
+			return name
+		}
+	}
+	return ""
+}
+
+// listedTransport is a listed tunnel's transport as the menus name it: an
+// HTTPS carrier or an Experimental transport by its own name, not the tcp or
+// tcpmux under it.
+func listedTransport(t Tunnel) string {
+	if t.Helper != "" {
+		return t.Helper
+	}
+	if name := experimentalOf(t.Transport, t.Encryption); name != "" {
+		return name
+	}
+	return t.Transport
+}
+
 // linkTransport is the transport a setup link builds, as the menus name it.
 func linkTransport(l ShareLink) string {
-	if l.Tr == "tcpmux" && l.Enc == config.EncSudoku {
-		return "sudoku"
+	if name := experimentalOf(l.Tr, l.Enc); name != "" {
+		return name
 	}
 	return l.Tr
 }
@@ -115,8 +147,8 @@ func selectedTransport(s TunnelSpec) string {
 	if s.XrayClient.Enabled() {
 		return config.XrayMode(s.XrayClient.Mode)
 	}
-	if s.Transport == "tcpmux" && s.Encryption.EncryptionMode() == config.EncSudoku {
-		return "sudoku"
+	if name := experimentalOf(s.Transport, s.Encryption.EncryptionMode()); name != "" {
+		return name
 	}
 	return s.Transport
 }

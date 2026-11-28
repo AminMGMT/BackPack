@@ -94,6 +94,8 @@ func (l *Layer) Client(c net.Conn) (net.Conn, error) {
 		w, err = scrapClient(c, l.token, l.host)
 	case config.EncSudoku:
 		w, err = network.NoiseClientConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
+	case config.EncLedger:
+		w, err = ledgerClient(c, l.token, l.host)
 	default:
 		err = errUnknownMode
 	}
@@ -126,6 +128,8 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 		w, err = scrapServer(c, l.token)
 	case config.EncSudoku:
 		w, err = network.NoiseServerConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
+	case config.EncLedger:
+		w, err = ledgerServer(c, l.token)
 	default:
 		err = errUnknownMode
 	}

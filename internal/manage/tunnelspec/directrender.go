@@ -519,8 +519,12 @@ func TunnelCarrier(t Tunnel) string {
 	if t.Helper != "" {
 		return t.Helper // a managed HTTPS carrier, over its loopback tcp
 	}
-	if t.Transport == "tcpmux" && t.Encryption == config.EncSudoku {
-		return "sudoku" // the Experimental transport, over tcpmux
+	switch {
+	case t.Transport != "tcpmux":
+	case t.Encryption == config.EncSudoku:
+		return "sudoku" // the Experimental transports, over tcpmux
+	case t.Encryption == config.EncLedger:
+		return "ledger"
 	}
 	if _, rest, found := strings.Cut(t.Transport, "/"); found {
 		return rest

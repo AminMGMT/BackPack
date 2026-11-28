@@ -69,7 +69,7 @@ func manageOne(t Tunnel) {
 	for {
 		tui.Clear()
 		tui.Title(fmt.Sprintf("Tunnel: %s", t.Name))
-		fmt.Printf("  %s%s %s%s  %s\n\n", tui.Gray, t.Role, t.Transport, tui.Reset, stateLabel(t.Service))
+		fmt.Printf("  %s%s %s%s  %s\n\n", tui.Gray, t.Role, listedTransport(t), tui.Reset, stateLabel(t.Service))
 
 		// A tunnel whose other end is on a managed server is one tunnel in two
 		// places, and this menu can only change one of them: the channel to the
@@ -174,13 +174,13 @@ func editPortsMenu(name string) {
 			}
 			tui.Info("Tunnel Port     : " + shown)
 			tui.Info("Forwarded Ports : " + strings.Join(VisiblePorts(spec.Ports, spec.Token), ", "))
-			tui.Info("Transport       : " + transportLabel(spec.Transport))
+			tui.Info("Transport       : " + transportLabel(selectedTransport(spec)))
 			tui.Info("Preset          : " + presetLabel(spec.Preset))
 			if supportsProxyProtocol(spec.Transport) {
 				tui.Info("Real Client IP  : " + onOff(spec.ProxyProtocol))
 			}
 			tui.Info("Limits          : " + limitsSummary(spec))
-			if len(spec.EncryptionModes()) > 1 {
+			if encryptionEditable(spec) {
 				tui.Info("Encryption      : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 			}
 			if !isDatagram(spec.Transport) {
@@ -219,7 +219,7 @@ func editPortsMenu(name string) {
 				Desc:  "TCP, UDP or both",
 			})
 			actions = append(actions, func() { changePortProtocol(name, spec) })
-			if len(spec.EncryptionModes()) > 1 {
+			if encryptionEditable(spec) {
 				opts = append(opts, tui.Option{
 					Title: "Encryption: " + encryptionLabel(spec.Encryption.EncryptionMode()),
 					Desc:  "the other side must match",
@@ -266,12 +266,12 @@ func editPortsMenu(name string) {
 			actions[idx]()
 		} else {
 			tui.Info("Iran Address   : " + spec.RemoteAddr)
-			tui.Info("Transport      : " + transportLabel(spec.Transport))
+			tui.Info("Transport      : " + transportLabel(selectedTransport(spec)))
 			tui.Info("Backups        : " + fallbackSummary(spec.FallbackAddrs))
 			tui.Info("Fallbacks      : " + chainSummary(spec.Transport, spec.FallbackTransports))
 			tui.Info("Preset         : " + presetLabel(spec.Preset))
 			tui.Info("Load Balancing : " + onOff(spec.LoadBalance))
-			if len(spec.EncryptionModes()) > 1 {
+			if encryptionEditable(spec) {
 				tui.Info("Encryption     : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 			}
 			if !isDatagram(spec.Transport) {
@@ -299,7 +299,7 @@ func editPortsMenu(name string) {
 				func() { changeTunnelPreset(name, spec) },
 				func() { toggleLoadBalance(name, spec) },
 			}
-			if len(spec.EncryptionModes()) > 1 {
+			if encryptionEditable(spec) {
 				opts = append(opts, tui.Option{
 					Title: "Encryption: " + encryptionLabel(spec.Encryption.EncryptionMode()),
 					Desc:  "must match the Iran side",
@@ -543,7 +543,7 @@ func editManagedTunnelMenu(name string, spec TunnelSpec) bool {
 		func() { editMSS(name, spec) },
 	}
 	// The helper carries an encryption inside it.
-	if len(spec.EncryptionModes()) > 1 {
+	if encryptionEditable(spec) {
 		tui.Info("Encryption      : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 		opts = append(opts, tui.Option{
 			Title: "Encryption: " + encryptionLabel(spec.Encryption.EncryptionMode()),
