@@ -142,7 +142,9 @@ jobs:
   managed:
     name: Managed HTTPS carriers
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The live carriers with each encryption inside, and the helper hand-over,
+    # run here under the race detector.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -155,7 +157,7 @@ jobs:
       - name: Authenticate the Vision cover fallback and exercise the real reverse carriers
         env:
           BP_CONNTEST_HELPERS: '1'
-        run: go test ./internal/manage -run '^(TestVisionCoverSelectionAuthenticatesWithThePinnedHelper|TestAConnectionTestOverLoopbackPassesEveryReverseTransport|TestEachHTTPSHelperCarriesEachEncryptionInsideIt)$' -race -count=1 -v -timeout 20m
+        run: go test ./internal/manage -run '^(TestVisionCoverSelectionAuthenticatesWithThePinnedHelper|TestAConnectionTestOverLoopbackPassesEveryReverseTransport|TestEachHTTPSHelperCarriesEachEncryptionInsideIt|TestAnIranWithoutHelpersGetsThemFromTheKharej)$' -race -count=1 -v -timeout 25m
 
       - name: Authenticate the managed HTTPS carriers over IPv6
         env:

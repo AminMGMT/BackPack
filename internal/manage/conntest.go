@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/backpack/backpack/config"
+	"github.com/backpack/backpack/internal/helpers"
 	"github.com/backpack/backpack/internal/spooftest"
 	"github.com/backpack/backpack/internal/tunnel/l3"
 	"github.com/backpack/backpack/internal/tunnel/naive"
@@ -127,16 +128,23 @@ var errConnTestStopped = errors.New("the Iran server stopped this connection tes
 // skipped test, rather than evidence that the network blocked a protocol.
 var connTestHelperBinary = func(tool string) (string, error) {
 	path := managedHelperPath(tool)
-	if !executable(path) {
-		if installed, err := ensureHelper(tool, nil); err == nil {
-			path = installed
-		}
+	if executable(path) {
+		return path, nil
 	}
-	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
-		return "", fmt.Errorf("%s helper is not installed at %s; reinstall with BP_HELPERS=naive,xray", tool, path)
+	installed, err := connTestInstallHelper(tool)
+	if err != nil {
+		return "", fmt.Errorf("the %s helper is not installed, and this server could not install it: %v", helperName(tool), err)
 	}
-	return path, nil
+	return installed, nil
+}
+
+// connTestInstallHelper installs tool, giving GitHub connTestHelperWait.
+var connTestInstallHelper = func(tool string) (string, error) {
+	var via []helpers.Source
+	for _, s := range sources(connTestHelperWait) {
+		via = append(via, helpers.Source{Name: s.name, Client: s.client})
+	}
+	return helpers.Install(tool, via, nil)
 }
 
 // ConnTestLink is everything the kharej needs to build its end of every
@@ -419,6 +427,12 @@ type ConnTestIran struct {
 	best         ConnTestBest
 	visionTarget string
 	visionLog    string
+
+	// Managed cases waiting for a helper the kharej is to send; see
+	// conntesthelpers.go.
+	pendMu  sync.Mutex
+	pending map[string][]pendingManaged
+	pendWhy map[string]string
 }
 
 // ConnTestOptions are what the Iran operator answers.
@@ -850,6 +864,11 @@ func probeVisionTransport(ctx context.Context, target, host, binary string) erro
 
 var connTestCoverWait = 8 * time.Second
 
+// ctVisionCoverExtras are tried after the setup wizard's suggestions, so a
+// server that reaches none of those still tests Vision. The list is tried in
+// order and stops at the first that passes: they cost nothing otherwise.
+var ctVisionCoverExtras = []string{"www.speedtest.net:443", "www.yahoo.com:443", "www.amazon.com:443", "www.cloudflare.com:443"}
+
 func ctFindVisionCover(ctx context.Context, targets []string, probe func(context.Context, string) error) (string, error) {
 	var failures []string
 	for _, target := range targets {
@@ -874,73 +893,56 @@ func ctFindVisionCover(ctx context.Context, targets []string, probe func(context
 }
 
 func (s *ConnTestIran) startManagedCase(c *connTestCase, used map[int]bool, o ConnTestOptions) {
-	tool := "xray"
-	if c.tr == "naive" {
-		tool = "sing-box"
+	tool := ctIranHelper(c.tr)
+	finish := s.prepareManagedCase(c, used, o)
+	if finish == nil {
+		return
 	}
 	binary, err := connTestHelperBinary(tool)
 	if err != nil {
-		c.skip = err.Error()
+		// An Iran server often cannot reach GitHub; the kharej can, and
+		// hands the pinned release over before the test starts.
+		s.awaitHelper(tool, err, c, finish)
 		return
 	}
-	coverHost := ""
-	coverTarget := strings.TrimSpace(o.VisionTarget)
-	if c.tr == "vision" {
-		if coverTarget == "" {
-			ctx := o.Context
-			if ctx == nil {
-				ctx = context.Background()
-			}
-			// The temporary loopback helpers emit banners and generic deployment
-			// warnings. Keep them out of the menu without discarding diagnostics.
-			s.visionLog = filepath.Join(s.dir, "vision-cover.log")
-			output, openErr := os.OpenFile(s.visionLog, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
-			if openErr != nil {
-				c.skip = "creating Vision probe diagnostics: " + openErr.Error()
-				return
-			}
-			defer output.Close()
-			ctx = naive.WithHelperOutput(ctx, output)
-			coverTarget, err = ctFindVisionCover(ctx, []string{"www.microsoft.com:443", "www.bing.com:443", "www.apple.com:443"},
-				func(ctx context.Context, target string) error {
-					fmt.Fprintf(output, "\nVision cover probe: %s\n", target)
-					if err := ctProbeVisionCover(ctx, target, nil); err != nil {
-						return err
-					}
-					return ctProbeVisionTransport(ctx, target, binary)
-				})
-			if err != nil {
-				c.skip = err.Error()
-				return
-			}
-		}
-		coverHost, _, err = net.SplitHostPort(coverTarget)
-		if err != nil || coverHost == "" || net.ParseIP(coverHost) != nil {
-			c.skip = "set a Vision cover endpoint (reachable TLS 1.3/H2 hostname:port) on Iran"
-			return
-		}
+	if why := finish(binary); why != "" {
+		c.skip = why
 	}
+}
+
+// ctIranHelper is the helper the Iran end of a managed case runs.
+func ctIranHelper(tr string) string {
+	if tr == "naive" {
+		return "sing-box"
+	}
+	return "xray"
+}
+
+// prepareManagedCase does what a managed case needs no helper for — its
+// ports, link and certificate — and returns what finishes it once the helper
+// is there: the Vision cover, the helper's settings, and the engine. It
+// returns nil, with c.skip set, when the case cannot run at all.
+func (s *ConnTestIran) prepareManagedCase(c *connTestCase, used map[int]bool, o ConnTestOptions) func(binary string) string {
 	port, targetPort := ctPickPort(used, false), ctPickPort(used, false)
 	c.entry = ctPickPort(used, false)
 	if port == 0 || targetPort == 0 || c.entry == 0 {
 		c.skip = "no free ports for the managed test"
-		return
+		return nil
 	}
 	token := ctCaseToken(s.link.Tok, c.kind, c.tr)
 	spec := TunnelSpec{Role: "server", Transport: "tcp", Name: c.name, Token: token,
 		BindAddr: net.JoinHostPort("127.0.0.1", strconv.Itoa(targetPort)),
 		Ports:    []string{fmt.Sprintf("127.0.0.1:%d=127.0.0.1:%d", c.entry, s.link.TCP)}}
 	ApplyPreset(&spec, s.link.Preset)
-	if managedTransport(c.tr) {
-		// On the spec before its link is made, so the kharej gets it too.
-		spec.SetEncryption(ctManagedEncryption)
-	}
+	// On the spec before its link is made, so the kharej gets it too.
+	spec.SetEncryption(ctManagedEncryption)
 	// Reuse the existing reverse link's paired engine tuning; helper settings
 	// are exchanged only through the authenticated test coordinator.
+	var err error
 	c.link, err = DecodeShareLink(pendingReverseLink(spec, s.link.Host, linkExtras{}))
 	if err != nil {
 		c.skip = err.Error()
-		return
+		return nil
 	}
 	c.link.Tr, c.link.Port, c.link.Name = c.tr, strconv.Itoa(port), c.name
 	settings := ctCarrierSettings{TargetPort: targetPort, ServerName: "conntest.backpack.invalid"}
@@ -950,49 +952,98 @@ func (s *ConnTestIran) startManagedCase(c *connTestCase, used map[int]bool, o Co
 		cert, key, settings.CA, err = ctCertificate(s.dir, c.name, s.link.Host)
 		if err != nil {
 			c.skip = "creating the test certificate: " + err.Error()
-			return
+			return nil
 		}
 	}
-	switch c.tr {
-	case "naive":
-		spec.NaiveServer = config.NaiveServerConfig{Binary: binary, Listen: public,
-			Username: "backpack", Password: token, Certificate: cert, Key: key}
-	case "xhttp":
-		spec.XrayServer = config.XrayServerConfig{Binary: binary, Listen: public, Mode: c.tr,
-			UUID: ctUUID(token), ServerName: settings.ServerName, Path: "/" + token,
-			Certificate: cert, Key: key}
-	case "vision":
-		var private string
-		private, settings.PublicKey, err = managedVisionKey("")
+	return func(binary string) string {
+		coverHost, coverTarget := "", strings.TrimSpace(o.VisionTarget)
+		if c.tr == "vision" {
+			var why string
+			if coverHost, coverTarget, why = s.managedVisionCover(o, coverTarget, binary); why != "" {
+				return why
+			}
+		}
+		switch c.tr {
+		case "naive":
+			spec.NaiveServer = config.NaiveServerConfig{Binary: binary, Listen: public,
+				Username: "backpack", Password: token, Certificate: cert, Key: key}
+		case "xhttp":
+			spec.XrayServer = config.XrayServerConfig{Binary: binary, Listen: public, Mode: c.tr,
+				UUID: ctUUID(token), ServerName: settings.ServerName, Path: "/" + token,
+				Certificate: cert, Key: key}
+		case "vision":
+			private, public2, err := managedVisionKey("")
+			if err != nil {
+				return err.Error()
+			}
+			settings.PublicKey = public2
+			settings.ServerName, settings.ShortID = coverHost, token[:16]
+			spec.XrayServer = config.XrayServerConfig{Binary: binary, Listen: public, Mode: c.tr,
+				UUID: ctUUID(token), ServerName: coverHost, PrivateKey: private, ShortID: settings.ShortID,
+				Target: coverTarget}
+		}
+		if err := validateManagedSpec(spec); err != nil {
+			return "invalid helper settings: " + err.Error()
+		}
+		engine, err := startCTEngine(s.dir, c.name, ctQuiet(spec.Render()))
 		if err != nil {
-			c.skip = err.Error()
-			return
+			return "could not start here: " + err.Error()
 		}
-		settings.ServerName, settings.ShortID = coverHost, token[:16]
-		spec.XrayServer = config.XrayServerConfig{Binary: binary, Listen: public, Mode: c.tr,
-			UUID: ctUUID(token), ServerName: coverHost, PrivateKey: private, ShortID: settings.ShortID,
-			Target: coverTarget}
+		s.mu.Lock()
+		s.engines = append(s.engines, engine)
+		if c.tr == "vision" {
+			s.visionTarget = coverTarget
+		}
+		s.mu.Unlock()
+		body, _ := json.Marshal(settings)
+		s.coord.mu.Lock()
+		if s.coord.carriers == nil {
+			s.coord.carriers = make(map[string]string)
+		}
+		s.coord.carriers[c.tr] = gzipB64(body)
+		s.coord.mu.Unlock()
+		return ""
 	}
-	if err := validateManagedSpec(spec); err != nil {
-		c.skip = "invalid helper settings: " + err.Error()
-		return
+}
+
+// managedVisionCover is the cover the Vision case borrows: the one named,
+// or the first suggestion that passes from here through binary.
+func (s *ConnTestIran) managedVisionCover(o ConnTestOptions, coverTarget, binary string) (host, target, why string) {
+	if coverTarget == "" {
+		ctx := o.Context
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		// The temporary loopback helpers emit banners and generic deployment
+		// warnings. Keep them out of the menu without discarding diagnostics.
+		s.mu.Lock()
+		s.visionLog = filepath.Join(s.dir, "vision-cover.log")
+		log := s.visionLog
+		s.mu.Unlock()
+		output, openErr := os.OpenFile(log, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+		if openErr != nil {
+			return "", "", "creating Vision probe diagnostics: " + openErr.Error()
+		}
+		defer output.Close()
+		ctx = naive.WithHelperOutput(ctx, output)
+		var err error
+		coverTarget, err = ctFindVisionCover(ctx, append(append([]string(nil), visionCoverSuggestions...), ctVisionCoverExtras...),
+			func(ctx context.Context, target string) error {
+				fmt.Fprintf(output, "\nVision cover probe: %s\n", target)
+				if err := ctProbeVisionCover(ctx, target, nil); err != nil {
+					return err
+				}
+				return ctProbeVisionTransport(ctx, target, binary)
+			})
+		if err != nil {
+			return "", "", err.Error()
+		}
 	}
-	engine, err := startCTEngine(s.dir, c.name, ctQuiet(spec.Render()))
-	if err != nil {
-		c.skip = "could not start here: " + err.Error()
-		return
+	host, _, err := net.SplitHostPort(coverTarget)
+	if err != nil || host == "" || net.ParseIP(host) != nil {
+		return "", "", "set a Vision cover endpoint (reachable TLS 1.3/H2 hostname:port) on Iran"
 	}
-	s.engines = append(s.engines, engine)
-	if c.tr == "vision" {
-		s.visionTarget = coverTarget
-	}
-	body, _ := json.Marshal(settings)
-	s.coord.mu.Lock()
-	if s.coord.carriers == nil {
-		s.coord.carriers = make(map[string]string)
-	}
-	s.coord.carriers[c.tr] = gzipB64(body)
-	s.coord.mu.Unlock()
+	return host, coverTarget, ""
 }
 
 // ctManagedEncryption is what the HTTPS test tunnels (Naive, XHTTP, Vision)
@@ -1065,6 +1116,7 @@ func (s *ConnTestIran) Kharej() string { return s.coord.peerAddr() }
 // running one again after every echo, so a screen can show the test as it
 // goes. progress is called from several goroutines at once.
 func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResult)) []ConnTestResult {
+	s.settlePending()
 	kharej := s.Kharej()
 	s.coord.mu.Lock()
 	for _, c := range s.cases {
@@ -1779,6 +1831,10 @@ type ctCoordinator struct {
 	skipped     map[string]bool   // managed cases unavailable on kharej
 	directPorts map[string]string // direct listener ports selected on Kharej
 	live        func() []ConnTestResult
+	// What Iran waits for from the kharej, and how it takes it; nil when
+	// nothing waits. See conntesthelpers.go.
+	helperNeeds func() []string
+	helperPut   func(tool, archive string) error
 	joined      chan struct{}
 	fetched     chan struct{}
 	joinOne     sync.Once
@@ -1830,8 +1886,18 @@ func (c *ctCoordinator) serveTCP() {
 			defer func() { <-c.slots; c.sockets.remove(conn) }()
 			defer conn.Close()
 			_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-			line, err := bufio.NewReader(io.LimitReader(conn, 512)).ReadString('\n')
+			br := bufio.NewReader(io.LimitReader(conn, 512))
+			line, err := br.ReadString('\n')
 			if err != nil {
+				return
+			}
+			if strings.HasPrefix(line, "helper-put ") {
+				// The archive follows the line: what the reader holds, then
+				// the rest of the connection.
+				rest := io.MultiReader(io.LimitReader(br, int64(br.Buffered())), conn)
+				if reply := c.serveHelperPut(conn, line, rest); reply != "" {
+					_, _ = conn.Write([]byte(reply + "\n"))
+				}
 				return
 			}
 			host, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
@@ -1883,7 +1949,7 @@ func ctStopAcknowledged(line string) bool {
 //	pmtu <token> <n>   → ok      the path MTU the kharej measured
 func (c *ctCoordinator) answer(line, from string) string {
 	f := strings.Fields(line)
-	if len(f) < 2 || subtle.ConstantTimeCompare([]byte(f[1]), []byte(c.tok)) != 1 {
+	if len(f) < 2 || !c.tokenOK(f[1]) {
 		return ""
 	}
 	c.mu.Lock()
@@ -1983,6 +2049,14 @@ func (c *ctCoordinator) answer(line, from string) string {
 		return ""
 	}
 	switch f[0] {
+	case "helpers":
+		c.mu.Lock()
+		needs := c.helperNeeds
+		c.mu.Unlock()
+		if needs == nil {
+			return "helpers"
+		}
+		return strings.TrimSpace("helpers " + strings.Join(needs(), " "))
 	case "config":
 		c.mu.Lock()
 		cfg := c.config
@@ -2013,6 +2087,10 @@ func (c *ctCoordinator) answer(line, from string) string {
 		return "done " + v
 	}
 	return ""
+}
+
+func (c *ctCoordinator) tokenOK(tok string) bool {
+	return subtle.ConstantTimeCompare([]byte(tok), []byte(c.tok)) == 1
 }
 
 func (c *ctCoordinator) peerAddr() string {
@@ -2203,6 +2281,10 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 		return nil, ConnTestBest{}, err
 	}
 	defer echoes.close()
+
+	// Before the managed ends start: Iran may be waiting for a helper only
+	// this side can fetch.
+	ctSendHelpers(ctx, link, dir, out)
 
 	var engines []*ctEngine
 	defer func() { ctStopAll(engines) }()

@@ -1,8 +1,6 @@
 package manage
 
 import (
-	"time"
-
 	"github.com/backpack/backpack/internal/helpers"
 	"github.com/backpack/backpack/internal/tui"
 )
@@ -21,11 +19,7 @@ var ensureHelper = func(tool string, logf func(string)) (string, error) {
 	if executable(path) {
 		return path, nil
 	}
-	var via []helpers.Source
-	for _, s := range sources(3 * time.Minute) {
-		via = append(via, helpers.Source{Name: s.name, Client: s.client})
-	}
-	return helpers.Install(tool, via, logf)
+	return helpers.Install(tool, manageSources(), logf)
 }
 
 // helperFor is the helper binary a wizard suggests: current, an installed

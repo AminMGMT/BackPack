@@ -52,6 +52,11 @@ Not a release yet: the version and date are set when it is tagged.
   link, the Connection Test, and when a tunnel starts without its helper. It
   is the release `install.sh` pins, refused unless its checksum matches.
   Offline, it takes the archive copied into `/root/BackPack`.
+- **The Connection Test no longer skips Naive, XHTTP and Vision on an Iran
+  server without their helpers.** It installs them, and when Iran cannot reach
+  GitHub the kharej fetches the pinned releases and hands them over; Iran
+  installs one only if its checksum matches. Vision also tries more cover sites
+  before it gives up.
 - **Encryption inside Naive, XHTTP and Vision:** `encryption = "stealth"` or
   `"stealth+"` runs end to end inside the helper, so it relays only ciphertext. Asked at
   setup and in Edit, in the panel too, and carried by the setup link.

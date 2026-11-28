@@ -340,16 +340,30 @@ func TestAConnectionTestOverLoopbackPassesEveryReverseTransport(t *testing.T) {
 	t.Log("\n" + ConnTestTable(results))
 }
 
-func TestConnTestUnavailableHelpersAreSkipped(t *testing.T) {
+// A helper Iran could not install is waited for — the kharej may send it —
+// and only a case whose helper never came is skipped, saying why.
+func TestConnTestUnavailableHelpersWaitForTheKharejThenSkip(t *testing.T) {
 	previous := connTestHelperBinary
 	connTestHelperBinary = func(tool string) (string, error) { return "", fmt.Errorf("%s is unavailable", tool) }
 	defer func() { connTestHelperBinary = previous }()
-	s := &ConnTestIran{}
+	s := &ConnTestIran{dir: t.TempDir(), coord: &ctCoordinator{},
+		link: ConnTestLink{Host: "127.0.0.1", Tok: ctNewSecret(), TCP: 18081, Preset: PresetTurbo}}
+	var cases []*connTestCase
 	for _, tr := range []string{"naive", "xhttp", "vision"} {
-		c := &connTestCase{kind: "reverse", tr: tr}
+		c := &connTestCase{kind: "reverse", tr: tr, name: "ct-wait-" + tr}
 		s.startManagedCase(c, map[int]bool{}, ConnTestOptions{})
-		if !strings.Contains(c.skip, "unavailable") {
-			t.Errorf("%s did not explain the missing helper: %q", tr, c.skip)
+		if c.skip != "" {
+			t.Errorf("%s was skipped before the kharej could send its helper: %q", tr, c.skip)
+		}
+		cases = append(cases, c)
+	}
+	if needs := strings.Join(s.helperNeeds(), " "); !strings.Contains(needs, "sing-box/") || !strings.Contains(needs, "xray/") {
+		t.Fatalf("Iran asks the kharej for %q", needs)
+	}
+	s.settlePending()
+	for _, c := range cases {
+		if !strings.Contains(c.skip, "unavailable") || !strings.Contains(c.skip, "kharej did not send it") {
+			t.Errorf("%s did not explain the missing helper: %q", c.tr, c.skip)
 		}
 	}
 }

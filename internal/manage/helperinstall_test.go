@@ -12,6 +12,9 @@ func init() {
 	ensureHelper = func(string, func(string)) (string, error) {
 		return "", errors.New("tests do not install helpers")
 	}
+	connTestInstallHelper = func(string) (string, error) {
+		return "", errors.New("tests do not install helpers")
+	}
 }
 
 // A kharej applying a setup link gets the helper it runs before the tunnel

@@ -130,6 +130,45 @@ func Install(tool string, sources []Source, logf func(string)) (string, error) {
 	if logf == nil {
 		logf = func(string) {}
 	}
+	return install(tool, logf, func(p pin, f archFile, dest string) error {
+		return fetch(p, f, dest, sources, logf)
+	})
+}
+
+// InstallArchive installs tool from an archive another server handed over —
+// the Connection Test's kharej, for an Iran server that cannot reach GitHub.
+// It is refused unless it is the pinned release for this architecture.
+func InstallArchive(tool, archive string, logf func(string)) (string, error) {
+	return install(tool, logf, func(p pin, f archFile, dest string) error {
+		return copyVerified(archive, f.sha256, dest)
+	})
+}
+
+// Fetch puts tool's pinned release for goarch at dest, verified: for a
+// server that installs it on another machine, which may not share this
+// one's architecture.
+func Fetch(tool, goarch string, sources []Source, dest string, logf func(string)) error {
+	if logf == nil {
+		logf = func(string) {}
+	}
+	p, ok := pins[tool]
+	if !ok {
+		return fmt.Errorf("%s is not a helper Backpack installs", tool)
+	}
+	f := p.files[goarch]
+	if f.asset == "" {
+		return fmt.Errorf("the pinned %s helper is built for Linux amd64 and arm64 only", tool)
+	}
+	return fetch(p, f, dest, sources, logf)
+}
+
+// Arch is this machine's architecture as the pins name it.
+func Arch() string { return arch }
+
+func install(tool string, logf func(string), get func(pin, archFile, string) error) (string, error) {
+	if logf == nil {
+		logf = func(string) {}
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	p, ok := pins[tool]
@@ -160,7 +199,7 @@ func Install(tool string, sources []Source, logf func(string)) (string, error) {
 	defer os.RemoveAll(stage)
 
 	archive := filepath.Join(stage, f.asset)
-	if err := fetch(p, f, archive, sources, logf); err != nil {
+	if err := get(p, f, archive); err != nil {
 		return "", err
 	}
 	payload := filepath.Join(stage, "payload")

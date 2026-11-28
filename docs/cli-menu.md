@@ -30,11 +30,15 @@ long form. For *how to set a tunnel up*, use the
 
 Connection Test includes **Naive**, **XHTTP** and **Vision**.
 The pinned helpers are installed by the test itself when they are missing
-(see [Helpers without the installer](transports.md#helpers-without-the-installer));
-one that cannot be installed is shown as **SKIPPED** with its reason. Iran automatically
-selects a reachable Vision cover endpoint after verifying its certificate,
-TLS 1.3 and HTTP/2 support; no cover question is asked. If no candidate is
-reachable, only Vision is skipped with its reason. Naive and XHTTP use a temporary certificate verified
+(see [Helpers without the installer](transports.md#helpers-without-the-installer)).
+An Iran server that cannot reach GitHub gets them from the kharej: it fetches
+the pinned releases for Iran's architecture and hands them over, and Iran
+installs them only if their checksums match. Only a helper neither side could
+get is shown as **SKIPPED**, with the reason. Iran automatically selects a
+reachable Vision cover endpoint after verifying its certificate, TLS 1.3 and
+HTTP/2 support, trying more sites when the usual three fail; no cover
+question is asked. If none is reachable, only Vision is skipped with its
+reason. Naive and XHTTP use a temporary certificate verified
 by the peer; private keys remain on Iran and all temporary files are removed
 when the test ends. Use matching Backpack builds on both sides. An **OK** row
 requires every scheduled echo and the checked bulk transfer to complete;
