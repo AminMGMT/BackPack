@@ -104,6 +104,20 @@ func (s *ConnTestIran) helperPut(tool, archive string) error {
 	return nil
 }
 
+// waitingForHelper reports whether c waits for a helper from the kharej.
+func (s *ConnTestIran) waitingForHelper(c *connTestCase) bool {
+	s.pendMu.Lock()
+	defer s.pendMu.Unlock()
+	for _, cases := range s.pending {
+		for _, p := range cases {
+			if p.c == c {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // settlePending skips the cases whose helper never came, saying why.
 func (s *ConnTestIran) settlePending() {
 	s.pendMu.Lock()

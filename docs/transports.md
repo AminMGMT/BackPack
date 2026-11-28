@@ -1,13 +1,13 @@
 # Transports
 
-The optional managed Naive wrapper (HTTP/2) runs with the existing TCP Reverse
+The optional managed Native wrapper (HTTP/2) runs with the existing TCP Reverse
 engine, configured using `[server.naive]` and `[client.naive]`. Install its pinned
 official helpers with `BP_HELPERS=naive bash install.sh` on Linux glibc amd64 or
 arm64; the installer prints their versioned absolute paths. Certificate/key
 renewal remains external, and valid file replacements reload the tunnel without
 a TOML edit. Invalid or incomplete replacements keep the current generation.
 The terminal's Reverse setup and Edit → Transport menus offer an HTTPS family
-with Naive, XHTTP and Vision (up to v2.0.0 called Naive / HTTP2, XHTTP / TLS
+with Native, XHTTP and Vision (up to v2.0.0 called Naive / HTTP2, XHTTP / TLS
 and REALITY / Vision). See [HTTPS setup](#https-setup) for what the wizard
 asks; these remain outside automatic transport selection.
 Each side owns its helper under the tunnel context; TCP forwarding
@@ -22,7 +22,7 @@ require a Backpack build that implements the managed Xray wrapper.
 
 `BP_HELPERS` is optional. Backpack installs the same pinned helpers itself
 the first time something needs one: Xray for Vision and XHTTP, sing-box on
-the Iran end and NaiveProxy on the kharej end for Naive. That happens in the
+the Iran end and NaiveProxy on the kharej end for Native. That happens in the
 wizard, the panel, when a setup link is applied, in the Connection Test, and
 when a tunnel starts and finds its helper missing from its usual place. A
 helper path of your own is never replaced.
@@ -64,7 +64,7 @@ not collect managed-helper credentials.
 Set up Iran first, then choose the same HTTPS protocol on Kharej. The internal
 reverse port, security token and helper account must match; the Setup Link
 copies them. Existing PEM files
-can be used for Naive and XHTTP. The private-certificate option generates a
+can be used for Native and XHTTP. The private-certificate option generates a
 certificate for the chosen hostname or IP; its public PEM travels in the
 Setup Link. For manual setup, copy only the public PEM to Kharej and enter
 that file as the CA file. Vision generates its identity on Iran and copies the matching public settings
@@ -99,7 +99,7 @@ managed peers. Deploy the matching build to both sides together.
 ### HTTPS Connection Test
 
 Connection Test uses free temporary public ports, private certificates and a
-synthetic hostname for XHTTP; Naive connects by IP. Kharej also probes public TCP
+synthetic hostname for XHTTP; Native connects by IP. Kharej also probes public TCP
 and verified TLS/HTTP2 on a **separate connection** (TCP only for Vision).
 The final table shows these checks alongside the actual test port. They never
 count as tunnel success: authentication, all stability echoes and verified
@@ -110,7 +110,7 @@ or an application error caused that failure. A failed synthetic test cannot
 predict every deployment using a real site, certificate, port or CDN.
 
 Without an owned domain, Vision can connect to an IP using a verified cover
-hostname, and private IP certificates can be shared for Naive. Neither
+hostname, and private IP certificates can be shared for Native. Neither
 guarantees that a filtered route will carry sustained data. Do not disable
 certificate verification or select an unverified SNI as a purported fix.
 
@@ -119,11 +119,11 @@ certificate verification or select an unverified SNI as a purported fix.
 On Iran, the wizard asks what every reverse tunnel asks (address, tunnel
 port, forwarded ports, name), then only what each carrier cannot know:
 
-- **Naive:** the certificate. **Private Certificate** (the default) is made
+- **Native:** the certificate. **Private Certificate** (the default) is made
   here for the address the kharej dials, and the setup link takes its public
   half to the kharej; **Existing Certificate And Key** takes PEM files, such
   as Let's Encrypt.
-- **XHTTP:** the certificate as for Naive. XHTTP's TLS needs a name, so an
+- **XHTTP:** the certificate as for Native. XHTTP's TLS needs a name, so an
   Iran server reached by IP is offered one (any domain; it need not point
   anywhere, the certificate is made for it).
 - **Vision:** the cover site; see [Vision setup](vision-setup.md).
@@ -136,7 +136,7 @@ another, and is the place to change the encryption. On the kharej, the setup
 link fills everything in; set up by hand, the wizard asks for the values the
 link would carry.
 
-**Encryption inside the HTTPS carriers.** Naive, XHTTP and Vision can carry
+**Encryption inside the HTTPS carriers.** Native, XHTTP and Vision can carry
 `stealth` or `stealth+` (see [encryption](encryption.md)) inside them, set at
 setup or under **Edit → Encryption**; the setup link takes it to the kharej.
 Both ends then encrypt end to end, so the helpers relay only ciphertext, and
@@ -144,7 +144,7 @@ Both ends then encrypt end to end, so the helpers relay only ciphertext, and
 reads. `scrap`, `shadow` and `splash` are refused: the carriers already look
 like TLS.
 
-### Naive
+### Native
 
 Backpack installs these itself when missing ([above](#helpers-without-the-installer)), or install them with `BP_HELPERS=naive bash install.sh`. The pinned versions are
 NaiveProxy `v154.0.8037.49-5` and sing-box `v1.14.2`. On amd64, for example:
@@ -183,7 +183,7 @@ password = "REPLACE-WITH-A-RANDOM-PASSWORD"
 Use a valid certificate for the outer hostname. This sing-box inbound does not
 include a complete website frontend or an active-probe camouflage guarantee.
 
-`connections` (outside side, optional) is how many HTTP/2 connections the Naive
+`connections` (outside side, optional) is how many HTTP/2 connections the Native
 client spreads the tunnel over; unset is 4, `1` is a single connection. One
 HTTP/2 connection carries at most one flow-control window per round trip: on a
 70 ms path the tunnel moved 22 Mbit/s one way with one connection and 467 with
@@ -196,7 +196,7 @@ something an observer can count; NaiveProxy names the option
 
 Backpack installs Xray itself when missing, or install it with `BP_HELPERS=xray bash install.sh`; the tested contract uses official
 Xray `v26.3.27`. Keep the ordinary reverse tables from the example above and
-replace the Naive tables with these, using a fresh UUID (`xray uuid`) and a
+replace the Native tables with these, using a fresh UUID (`xray uuid`) and a
 random private path shared by both helpers:
 
 The wrapper fixes XHTTP to HTTP/2 `stream-up`, with a streaming upload and a
@@ -274,15 +274,15 @@ availability on every filtered network; validate your own Iran/outside route.
 
 All three carry the reverse engine over TCP, so on a path that loses packets
 their speed is TCP's: with CUBIC at 1% loss and 70 ms each connection holds
-about 2 Mbit/s, whatever the helper. More connections (Naive's `connections`,
+about 2 Mbit/s, whatever the helper. More connections (Native's `connections`,
 the reverse pool size) multiply it, and BBR — what **Optimize** sets on both
 servers — is the larger lever there.
 
-For XHTTP and Naive, certificate renewal is external. Valid changes to the
+For XHTTP and Native, certificate renewal is external. Valid changes to the
 certificate/key files or a configured CA file reload the tunnel without a TOML
 edit. Identical file rewrites do not restart it; missing files, invalid pairs,
 and expired certificates keep the running generation.
-Naive server and Xray configurations embed validated TLS material so a helper
+Native server and Xray configurations embed validated TLS material so a helper
 cannot reread those files after validation or install a rejected renewal.
 Protect both TOML files and the helper binaries from untrusted writes. The
 installer verifies pinned

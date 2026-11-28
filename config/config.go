@@ -275,7 +275,7 @@ type PckConfig struct {
 
 // ServerConfig represents the configuration for the server.
 type ServerConfig struct {
-	// Naive optionally wraps the loopback TCP reverse listener in HTTP/2 with a tunnel-owned sing-box helper; experimental and disabled when empty.
+	// Native ([server.naive]) optionally wraps the loopback TCP reverse listener in HTTP/2 with a tunnel-owned sing-box helper; experimental and disabled when empty.
 	Naive NaiveServerConfig `toml:"naive"`
 	// Xray optionally wraps the loopback reverse TCP listener in XHTTP or Vision using a tunnel-owned official helper.
 	Xray XrayServerConfig `toml:"xray"`
@@ -511,7 +511,7 @@ func ValidPortProtocol(v string) bool {
 
 // ClientConfig represents the configuration for the client.
 type ClientConfig struct {
-	// Naive optionally reaches the loopback reverse target through a tunnel-owned official Chromium Naive helper; experimental and disabled when empty.
+	// Native ([client.naive]) optionally reaches the loopback reverse target through a tunnel-owned official Chromium Naive helper; experimental and disabled when empty.
 	Naive NaiveClientConfig `toml:"naive"`
 	// Xray optionally reaches the loopback reverse target through a restricted tunnel-owned XHTTP or Vision helper.
 	Xray XrayClientConfig `toml:"xray"`

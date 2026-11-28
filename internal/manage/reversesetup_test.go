@@ -33,7 +33,7 @@ func TestManagedHTTPSChoicesReachBothReverseWizards(t *testing.T) {
 		if got != want {
 			t.Fatalf("HTTPS choice %d selected %q, want %s", i+1, got, want)
 		}
-		if label := map[string]string{"naive": "Naive", "xhttp": "XHTTP", "vision": "Vision"}[got]; transportLabel(got) != label {
+		if label := map[string]string{"naive": "Native", "xhttp": "XHTTP", "vision": "Vision"}[got]; transportLabel(got) != label {
 			t.Fatalf("%s is labelled %q, want %q", got, transportLabel(got), label)
 		}
 	}

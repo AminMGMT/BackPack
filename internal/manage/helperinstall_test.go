@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/backpack/backpack/internal/helpers"
 )
 
 // No test reaches GitHub or /usr/local/lib by accident: a wizard or panel
@@ -14,6 +16,9 @@ func init() {
 	}
 	connTestInstallHelper = func(string) (string, error) {
 		return "", errors.New("tests do not install helpers")
+	}
+	ctFetchHelper = func(string, string, []helpers.Source, string, func(string)) error {
+		return errors.New("tests do not fetch helpers")
 	}
 }
 

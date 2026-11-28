@@ -70,7 +70,7 @@ var icmpGroup = transportGroup{"ICMP", "rides inside ping — for a path that fi
 func cliTransportGroups() []transportGroup {
 	return append(append([]transportGroup(nil), transportGroups...), transportGroup{
 		"HTTPS", "encrypted reverse TCP — Linux, matching versions on both sides", []transportEntry{
-			{"Naive", "an HTTPS proxy — a private certificate is made for you", "naive"},
+			{"Native", "an HTTPS proxy — a private certificate is made for you", "naive"},
 			{"XHTTP", "HTTP/2 streaming over TLS — a private certificate is made for you", "xhttp"},
 			{"Vision", "shows a real site's TLS — no certificate or domain needed", "vision"},
 		},

@@ -178,10 +178,16 @@ func TestThePanelRefusesWhatItCannotBuildForHTTPS(t *testing.T) {
 		t.Errorf("a missing helper was not named: %v", err)
 	}
 
+	// XHTTP on an IP without a TLS name gets one made up, as the wizard
+	// offers; an IP typed as the name is still refused.
 	xhttp := base
 	xhttp.Transport = "xhttp"
+	if spec, err := specFromNew(xhttp); err != nil || !strings.HasPrefix(spec.XrayServer.ServerName, "cdn-") {
+		t.Errorf("XHTTP on an IP without a TLS name: %v %q", err, spec.XrayServer.ServerName)
+	}
+	xhttp.TLSName = "203.0.113.9"
 	if _, err := specFromNew(xhttp); err == nil || !strings.Contains(err.Error(), "TLS name") {
-		t.Errorf("XHTTP on an IP without a TLS name was accepted: %v", err)
+		t.Errorf("an IP as the XHTTP TLS name was accepted: %v", err)
 	}
 
 	panelVisionProbe = func(context.Context, string, string, string) error { return errors.New("no TLS 1.3") }

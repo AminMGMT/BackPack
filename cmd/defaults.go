@@ -253,7 +253,7 @@ func managedCarrier(naive, xray, vision bool) string {
 	case xray:
 		return "XHTTP"
 	case naive:
-		return "Naive"
+		return "Native"
 	}
 	return ""
 }
@@ -316,10 +316,10 @@ func checkNaive(cfg *config.Config) error {
 		return nil
 	}
 	if runtime.GOOS != "linux" {
-		return fmt.Errorf("the experimental managed Naive integration currently supports Linux only")
+		return fmt.Errorf("the experimental managed Native integration currently supports Linux only")
 	}
 	if err := naive.Validate(cfg); err != nil {
-		return fmt.Errorf("Naive configuration: %w", err)
+		return fmt.Errorf("Native configuration: %w", err)
 	}
 	return nil
 }

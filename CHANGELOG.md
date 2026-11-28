@@ -27,7 +27,7 @@ Not a release yet: the version and date are set when it is tagged.
 - **Vision's setup asks only for the cover site.** It finds the Xray helper,
   picks the local engine port and generates the identity itself. The UUID,
   key and Short ID can still be changed when editing an existing tunnel.
-- **Naive / HTTP2 and XHTTP / TLS are now called Naive and XHTTP.** Their
+- **Naive / HTTP2 and XHTTP / TLS are now called Native and XHTTP.** Their
   setup is Vision's: Iran asks only for the certificate (a private one is
   made by default and the setup link carries it) and, on XHTTP over an IP, a
   TLS name it suggests. The helper, local port, password, UUID and path are
@@ -52,12 +52,12 @@ Not a release yet: the version and date are set when it is tagged.
   link, the Connection Test, and when a tunnel starts without its helper. It
   is the release `install.sh` pins, refused unless its checksum matches.
   Offline, it takes the archive copied into `/root/BackPack`.
-- **The Connection Test no longer skips Naive, XHTTP and Vision on an Iran
+- **The Connection Test no longer skips Native, XHTTP and Vision on an Iran
   server without their helpers.** It installs them, and when Iran cannot reach
   GitHub the kharej fetches the pinned releases and hands them over; Iran
   installs one only if its checksum matches. Vision also tries more cover sites
   before it gives up.
-- **Encryption inside Naive, XHTTP and Vision:** `encryption = "stealth"` or
+- **Encryption inside Native, XHTTP and Vision:** `encryption = "stealth"` or
   `"stealth+"` runs end to end inside the helper, so it relays only ciphertext. Asked at
   setup and in Edit, in the panel too, and carried by the setup link.
 - **Connection Test:** xDiRvs is tested, and the speed test climbs 4 → 16 → 32
@@ -66,6 +66,14 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
+  wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
+  ping and locate the far end on the helper's public address rather than
+  the loopback port behind it.
+- **A kharej could not get an HTTPS tunnel from the panel.** **Add a tunnel**
+  now takes a setup link, which builds this end of any tunnel, as
+  `backpack link apply` does. XHTTP made in the panel on an IP gets a TLS
+  name made up instead of an error.
 - **An Iran server that ran out of file descriptors** with an encryption on
   closed its tunnel port until the tunnel was restarted. It now waits until
   descriptors are free and goes on. The plain transports' accept loops also

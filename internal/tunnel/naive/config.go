@@ -80,11 +80,11 @@ func Validate(c *config.Config) error {
 		return nil
 	}
 	if c.Direct.Present() || c.L3.Enabled() {
-		return errors.New("Naive is a TCP Reverse wrapper, not a Direct or L3 carrier")
+		return errors.New("Native is a TCP Reverse wrapper, not a Direct or L3 carrier")
 	}
 	server, client := c.Server.BindAddr != "", c.Client.RemoteAddr != ""
 	if server == client || c.Server.Naive.Enabled() != server || c.Client.Naive.Enabled() != client {
-		return errors.New("Naive requires exactly one reverse role and helper settings for that same role")
+		return errors.New("Native requires exactly one reverse role and helper settings for that same role")
 	}
 	if server {
 		return ValidateServer(&c.Server)
@@ -98,10 +98,10 @@ func ValidateClient(c *config.ClientConfig) error {
 		return nil
 	}
 	if c.Transport != config.TCP || len(c.FallbackTransports) != 0 {
-		return errors.New("Naive currently supports only transport = tcp without transport fallbacks")
+		return errors.New("Native currently supports only transport = tcp without transport fallbacks")
 	}
 	if c.Proxy != "" || c.LocalAddr != "" || c.Interface != "" || c.SOMark != 0 || len(c.FallbackAddrs) != 0 || c.HealthFailover || c.LoadBalance {
-		return errors.New("Naive cannot be combined with proxy, routing bindings or endpoint failover/balancing")
+		return errors.New("Native cannot be combined with proxy, routing bindings or endpoint failover/balancing")
 	}
 	if _, _, err := hostPort(c.RemoteAddr, true); err != nil {
 		return fmt.Errorf("client.remote_addr: %w", err)
@@ -140,10 +140,10 @@ func ValidateServer(c *config.ServerConfig) error {
 		return nil
 	}
 	if c.ForwardsUDP() {
-		return errors.New("the initial Naive integration forwards TCP only")
+		return errors.New("the initial Native integration forwards TCP only")
 	}
 	if c.Transport != config.TCP || len(c.FallbackTransports) != 0 {
-		return errors.New("Naive currently supports only transport = tcp without transport fallbacks")
+		return errors.New("Native currently supports only transport = tcp without transport fallbacks")
 	}
 	_, targetPort, err := hostPort(c.BindAddr, true)
 	if err != nil {
@@ -154,7 +154,7 @@ func ValidateServer(c *config.ServerConfig) error {
 		return fmt.Errorf("server.naive.listen: %w", err)
 	}
 	if listenPort == targetPort {
-		return errors.New("the public Naive port must differ from the loopback reverse port")
+		return errors.New("the public Native port must differ from the loopback reverse port")
 	}
 	if err := credentials(n.Binary, n.Username, n.Password); err != nil {
 		return err
@@ -166,15 +166,15 @@ func ValidateServer(c *config.ServerConfig) error {
 	}
 	pair, err := tls.LoadX509KeyPair(n.Certificate, n.Key)
 	if err != nil {
-		return fmt.Errorf("Naive TLS certificate/key: %w", err)
+		return fmt.Errorf("Native TLS certificate/key: %w", err)
 	}
 	leaf, err := x509.ParseCertificate(pair.Certificate[0])
 	if err != nil {
-		return fmt.Errorf("Naive TLS certificate: %w", err)
+		return fmt.Errorf("Native TLS certificate: %w", err)
 	}
 	now := time.Now()
 	if now.Before(leaf.NotBefore) || !now.Before(leaf.NotAfter) {
-		return errors.New("Naive TLS certificate is expired or not yet valid")
+		return errors.New("Native TLS certificate is expired or not yet valid")
 	}
 	return nil
 }
@@ -195,7 +195,7 @@ func serverJSON(c *config.ServerConfig) ([]byte, error) {
 	// sing-box watches certificate/key paths itself and accepts matched but
 	// expired replacements. Freeze the validated material for this generation
 	// so only BackPack's certificate watcher can replace it.
-	certificate, key, err := validatedTLSMaterial(n.Certificate, n.Key, "", "Naive")
+	certificate, key, err := validatedTLSMaterial(n.Certificate, n.Key, "", "Native")
 	if err != nil {
 		return nil, err
 	}
@@ -260,7 +260,7 @@ func ValidateXray(c *config.Config) error {
 		return nil
 	}
 	if c.Server.Naive.Enabled() || c.Client.Naive.Enabled() {
-		return errors.New("Xray cannot be combined with Naive")
+		return errors.New("Xray cannot be combined with Native")
 	}
 	if c.Direct.Present() || c.L3.Enabled() {
 		return errors.New("Xray supports only the TCP reverse engine")
@@ -363,7 +363,7 @@ func ValidateXrayClient(c *config.ClientConfig) error {
 		return nil
 	}
 	if c.Naive.Enabled() {
-		return errors.New("Xray cannot be combined with Naive")
+		return errors.New("Xray cannot be combined with Native")
 	}
 	if c.Transport != config.TCP || len(c.FallbackTransports) != 0 {
 		return errors.New("Xray supports only transport = tcp without transport fallbacks")
@@ -413,7 +413,7 @@ func ValidateXrayServer(c *config.ServerConfig) error {
 		return nil
 	}
 	if c.Naive.Enabled() {
-		return errors.New("Xray cannot be combined with Naive")
+		return errors.New("Xray cannot be combined with Native")
 	}
 	if c.Transport != config.TCP || len(c.FallbackTransports) != 0 || c.ForwardsUDP() {
 		return errors.New("Xray supports only reverse TCP forwarding without transport fallbacks")

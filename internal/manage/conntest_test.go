@@ -235,7 +235,7 @@ func TestAConnectionTestOverLoopbackPassesEveryReverseTransport(t *testing.T) {
 
 	// Production Setup Links must build the same helper peer as Connection Test.
 	for _, c := range iran.cases {
-		if !managedTransport(c.tr) || c.skip != "" {
+		if !managedTransport(c.tr) || c.skip != "" || iran.waitingForHelper(c) {
 			continue
 		}
 		var cfg config.Config

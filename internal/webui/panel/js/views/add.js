@@ -696,6 +696,32 @@ export function addView(ctx) {
         if (at === of - 1) finish();
       });
 
+      /* A setup link builds this end in one step — the only way a kharej
+         gets an HTTPS tunnel here — so it skips the rest of the wizard. */
+      root.querySelector('#alinkGo')?.addEventListener('click', async () => {
+        const btn = root.querySelector('#alinkGo');
+        const msg = root.querySelector('#alinkMsg');
+        const say = text => {
+          if (!msg) return;
+          msg.hidden = !text;
+          msg.lastElementChild.textContent = text || '';
+        };
+        const link = (root.querySelector('#alink')?.value || '').trim();
+        if (!link) { say('Paste the setup link first.'); return; }
+        say('');
+        btn.disabled = true;
+        try {
+          const out = await api.linkApply(link);
+          toast(`${out.Name} is set up${out.Active ? ' and running' : ''}.`);
+          store.refresh();
+          close();
+        } catch (e) {
+          say(e.message || String(e));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       root.addEventListener('pick', ev => {
         const { fn, value, el } = ev.detail;
         if (fn === 'setSide') {

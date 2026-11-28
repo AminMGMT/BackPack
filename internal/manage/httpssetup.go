@@ -38,7 +38,7 @@ func managedHelperFor(tool, current string) (string, bool) {
 
 // configureNaive is Naive's own part of the wizard.
 func configureNaive(n *TunnelSpec, old TunnelSpec, public, host string) bool {
-	tui.Title("Naive")
+	tui.Title("Native")
 	if n.Role == "client" {
 		binary, ok := managedHelperFor("naive", old.NaiveClient.Binary)
 		if !ok {

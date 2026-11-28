@@ -450,6 +450,7 @@ func (s *server) routes() *http.ServeMux {
 	// Setup links, backups on the server, installing from a file, rollback and
 	// the panel's own path, code and restart. See handlers_upkeep.go.
 	mux.HandleFunc("/api/tunnel/link", s.requireAuth(s.handleTunnelLink))
+	mux.HandleFunc("/api/tunnel/link/apply", s.requireAuth(s.handleTunnelLinkApply))
 	mux.HandleFunc("/api/tunnel/quota", s.requireAuth(s.handleTunnelQuota))
 	mux.HandleFunc("/api/backups", s.requireAdmin(s.handleBackups))
 	mux.HandleFunc("/api/backups/file", s.requireAdmin(s.handleBackupFile))

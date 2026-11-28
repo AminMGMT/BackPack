@@ -56,7 +56,7 @@ func TestEncryptionIsCheckedAgainstTheTransport(t *testing.T) {
 	}
 	c := server(config.TCP, "scrap")
 	c.Server.Naive.Listen = "0.0.0.0:443"
-	if err := checkEncryption(c); err == nil || !strings.Contains(err.Error(), "Naive carries") {
+	if err := checkEncryption(c); err == nil || !strings.Contains(err.Error(), "Native carries") {
 		t.Errorf("scrap under naive: %v, want a refusal", err)
 	}
 	// Splash rides TLS on wss and wssmux; elsewhere it needs an encryption.

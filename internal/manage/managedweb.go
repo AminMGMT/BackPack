@@ -96,10 +96,12 @@ func managedFromPanel(s *TunnelSpec, f managedForm, probe visionSetupProbe) erro
 			return err
 		}
 		name := strings.ToLower(strings.TrimSpace(f.tlsName))
-		if name == "" && net.ParseIP(host) == nil {
-			name = host
+		if name == "" {
+			// The panel's domain, or one made up, as the wizard offers: the
+			// name need not point anywhere, the certificate is made for it.
+			name = defaultString(dnsHost(host), suggestedTLSName())
 		}
-		if name == "" || net.ParseIP(name) != nil {
+		if net.ParseIP(name) != nil {
 			return fmt.Errorf("XHTTP needs a TLS name (a domain, such as cdn.example.com); it need not point here")
 		}
 		cert, key, err := panelCert(n.Name, name)

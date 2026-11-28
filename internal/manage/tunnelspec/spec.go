@@ -482,12 +482,12 @@ func (s Spec) validateNaive() error {
 	if s.Role == "client" && s.NaiveClient.Enabled() && !s.NaiveServer.Enabled() {
 		return naive.ValidateClient(&cfg.Client)
 	}
-	return fmt.Errorf("Naive helper settings do not match the tunnel role")
+	return fmt.Errorf("Native helper settings do not match the tunnel role")
 }
 
 func (s Spec) validateHelpers() error {
 	if err := s.validateNaive(); err != nil {
-		return fmt.Errorf("Naive configuration: %w", err)
+		return fmt.Errorf("Native configuration: %w", err)
 	}
 	if err := s.validateXray(); err != nil {
 		return fmt.Errorf("Xray configuration: %w", err)

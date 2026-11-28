@@ -144,6 +144,7 @@ export const tunnelSuggest = () => get('/api/tunnel/suggest?what=port');
 
 /* ---- CLI: 1 Setup Iran / 2 Setup Kharej ---------------------------------- */
 export const tunnelCreate = payload => post('/api/tunnel/create', payload);
+export const linkApply = (link, name = '') => post('/api/tunnel/link/apply', { link, name });
 export const directOptions  = () => get('/api/direct/options');
 /* What a direct tunnel on this side should start out as: a subnet nothing here
    is using, an interface name that is free, and a preset. The endpoint and its

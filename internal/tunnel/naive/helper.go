@@ -84,7 +84,7 @@ func StartServer(ctx context.Context, c *config.ServerConfig, log *logrus.Logger
 	// could connect to that process before the helper's bind failure is reaped.
 	l, err := net.Listen("tcp", c.Naive.Listen)
 	if err != nil {
-		return nil, fmt.Errorf("reserve Naive server listener: %w", err)
+		return nil, fmt.Errorf("reserve Native server listener: %w", err)
 	}
 	defer l.Close()
 	return startManaged(ctx, c.Naive.Binary, "server", body, c.Naive.Listen, os.Environ(), log, l.Close)
@@ -129,7 +129,7 @@ func helperLabel(mode string) string {
 	if strings.HasPrefix(mode, "xray-") {
 		return "Xray"
 	}
-	return "Naive"
+	return "Native"
 }
 
 func replaceEnv(env []string, key, value string) []string {

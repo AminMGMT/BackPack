@@ -42,7 +42,7 @@ func ctMenuStartup(out io.Writer, s *ConnTestIran) {
 	for _, c := range s.cases {
 		if c.skip == "" && (c.tr == "naive" || c.tr == "xhttp") {
 			row(checkMark(CheckWarn), "HTTPS test", "Temporary ports · private certificates")
-			fmt.Fprintln(out, tui.Color(tui.Gray, "    XHTTP uses a synthetic SNI; Naive connects by IP. These are not real-site/CDN tests."))
+			fmt.Fprintln(out, tui.Color(tui.Gray, "    XHTTP uses a synthetic SNI; Native connects by IP. These are not real-site/CDN tests."))
 			break
 		}
 	}

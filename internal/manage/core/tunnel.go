@@ -24,6 +24,13 @@ type Tunnel struct {
 	Ports     []string // server only
 	Service   string
 
+	// Helper is the managed HTTPS carrier ("naive", "xhttp" or "vision")
+	// whose helper the tunnel runs over its loopback tcp transport, and
+	// Public the address that helper listens on (server) or dials (client):
+	// where the far end really is, which Addr, the loopback target, is not.
+	Helper string
+	Public string
+
 	// Unrunnable says why this tunnel's config can no longer start, in the
 	// engine's own words; empty when it can. Set for the two kinds v2.0.0
 	// took out — a [direct] stream tunnel, and an [l3] tunnel on the udp or
@@ -64,10 +71,22 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 		t.Transport = string(cfg.Server.Transport)
 		t.Addr = cfg.Server.BindAddr
 		t.Ports = cfg.Server.Ports
+		switch {
+		case cfg.Server.Naive.Enabled():
+			t.Helper, t.Public = "naive", cfg.Server.Naive.Listen
+		case cfg.Server.Xray.Enabled():
+			t.Helper, t.Public = config.XrayMode(cfg.Server.Xray.Mode), cfg.Server.Xray.Listen
+		}
 	case cfg.Client.RemoteAddr != "":
 		t.Role = "client"
 		t.Transport = string(cfg.Client.Transport)
 		t.Addr = cfg.Client.RemoteAddr
+		switch {
+		case cfg.Client.Naive.Enabled():
+			t.Helper, t.Public = "naive", cfg.Client.Naive.Server
+		case cfg.Client.Xray.Enabled():
+			t.Helper, t.Public = config.XrayMode(cfg.Client.Xray.Mode), cfg.Client.Xray.Server
+		}
 	// A direct tunnel is listed on the same terms as a reverse tunnel, so it
 	// can be started, stopped, watched and deleted from the same menu.
 	// Without this it would run perfectly well and be invisible to every

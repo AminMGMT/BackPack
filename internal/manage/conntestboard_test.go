@@ -73,7 +73,7 @@ func TestConnTestTableExplainsLocalFailuresWithoutClaimingFiltering(t *testing.T
 		{Kind: "reverse", Transport: "xhttp", Status: ctDown, Detail: "test stopped"},
 		{Kind: "reverse", Transport: "vision", Status: ctUnstable, Detail: "bulk transfer failed"},
 	})
-	for _, want := range []string{"Naive", "XHTTP", "Vision", "helper unavailable", "test stopped", "bulk transfer failed"} {
+	for _, want := range []string{"Native", "XHTTP", "Vision", "helper unavailable", "test stopped", "bulk transfer failed"} {
 		if !strings.Contains(table, want) {
 			t.Errorf("table is missing %q", want)
 		}

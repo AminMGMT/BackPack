@@ -205,7 +205,8 @@ function card(t, idx) {
   const label = stateLabel(t);
   const hasPing = t.ping !== undefined && t.ping >= 0;
   const dir = t.direction === 'direct' ? 'Direct' : 'Reverse';
-  const carrier = (t.carrier || t.transport || '').toUpperCase();
+  // naive is shown by its name in the menus, Native.
+  const carrier = ({ naive: 'native' }[t.carrier] || t.carrier || t.transport || '').toUpperCase();
   // ports arrives as one ", "-joined string, not a list — an empty one is
   // falsy and so used to fall through to a harmless [], which is why only a
   // tunnel that actually forwards a port ever hit this.
