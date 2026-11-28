@@ -54,10 +54,10 @@ func TestEncryptionIsCheckedAgainstTheTransport(t *testing.T) {
 	if err := checkEncryption(client(config.TCP, "aes")); err == nil {
 		t.Error("an unknown encryption was accepted")
 	}
-	c := server(config.TCP, "stealth")
+	c := server(config.TCP, "scrap")
 	c.Server.Naive.Listen = "0.0.0.0:443"
-	if err := checkEncryption(c); err == nil || !strings.Contains(err.Error(), "managed HTTPS helper") {
-		t.Errorf("stealth under naive: %v, want a refusal", err)
+	if err := checkEncryption(c); err == nil || !strings.Contains(err.Error(), "Naive carries") {
+		t.Errorf("scrap under naive: %v, want a refusal", err)
 	}
 	// Splash rides TLS on wss and wssmux; elsewhere it needs an encryption.
 	s := server(config.WSS, "")
@@ -77,10 +77,10 @@ func TestEncryptionIsCheckedAgainstTheTransport(t *testing.T) {
 	}
 }
 
-// Vision carries stealth or stealth+ inside its helper, under its new name
-// and its old one; it takes no other mode and no splash. Naive and XHTTP
-// still take none.
-func TestVisionCarriesStealthInsideIt(t *testing.T) {
+// Each HTTPS helper carries stealth or stealth+ inside it — Vision under its
+// new name and its old one, XHTTP and Naive too; none takes another mode or
+// a splash.
+func TestEachHTTPSHelperCarriesStealthInsideIt(t *testing.T) {
 	vision := func(mode, xrayMode string) *config.Config {
 		c := &config.Config{Server: config.ServerConfig{Transport: config.TCP}}
 		c.Server.Xray.Mode, c.Server.Xray.Listen = xrayMode, "0.0.0.0:443"
@@ -102,7 +102,17 @@ func TestVisionCarriesStealthInsideIt(t *testing.T) {
 	if err := checkEncryption(s); err == nil {
 		t.Error("splash under Vision was accepted")
 	}
-	if err := checkEncryption(vision("stealth", "xhttp")); err == nil || !strings.Contains(err.Error(), "managed HTTPS helper") {
-		t.Errorf("stealth under xhttp: %v, want a refusal", err)
+	for _, mode := range []string{"stealth", "stealth+"} {
+		if err := checkEncryption(vision(mode, "xhttp")); err != nil {
+			t.Errorf("%s under xhttp refused: %v", mode, err)
+		}
+		n := &config.Config{Client: config.ClientConfig{Transport: config.TCP}}
+		n.Client.Naive.Server, n.Client.Encryption = "203.0.113.7:443", mode
+		if err := checkEncryption(n); err != nil {
+			t.Errorf("%s under naive refused: %v", mode, err)
+		}
+	}
+	if err := checkEncryption(vision("scrap", "xhttp")); err == nil || !strings.Contains(err.Error(), "XHTTP carries") {
+		t.Errorf("scrap under xhttp: %v, want a refusal", err)
 	}
 }

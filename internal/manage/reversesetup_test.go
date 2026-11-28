@@ -33,8 +33,8 @@ func TestManagedHTTPSChoicesReachBothReverseWizards(t *testing.T) {
 		if got != want {
 			t.Fatalf("HTTPS choice %d selected %q, want %s", i+1, got, want)
 		}
-		if transportLabel(got) == strings.ToUpper(got) {
-			t.Fatalf("missing display label for %s", got)
+		if label := map[string]string{"naive": "Naive", "xhttp": "XHTTP", "vision": "Vision"}[got]; transportLabel(got) != label {
+			t.Fatalf("%s is labelled %q, want %q", got, transportLabel(got), label)
 		}
 	}
 }
@@ -96,19 +96,20 @@ func TestManagedHTTPSWizardProducesValidRoleConfigurations(t *testing.T) {
 				s.Proxy = "socks5://127.0.0.1:1080"
 				public := "127.0.0.1:" + outer
 				var input []string
+				// An Iran end picks its internal port, credentials and identity
+				// itself; it asks for the helper only because this one is not
+				// where it looks, and for the certificate.
 				if chosen == "naive" {
-					input = []string{internal, binary, "user", "private-password"}
 					if role == "server" {
-						input = append(input, "1", cert, key)
+						input = []string{binary, "2", cert, key}
 					} else {
-						input = append(input, cert)
+						input = []string{internal, binary, "user", "private-password", cert}
 					}
 				} else if chosen == "xhttp" {
-					input = []string{internal, id, "localhost", "/private-path", binary, ""}
 					if role == "server" {
-						input = append(input, "1", cert, key)
+						input = []string{binary, "2", cert, key}
 					} else {
-						input = append(input, cert)
+						input = []string{internal, binary, id, "localhost", "/private-path", "", cert}
 					}
 				} else {
 					if role == "server" {
@@ -133,11 +134,11 @@ func TestManagedHTTPSWizardProducesValidRoleConfigurations(t *testing.T) {
 				if _, err := toml.Decode(s.Render(), &cfg); err != nil {
 					t.Fatal(err)
 				}
-				if role == "server" && chosen == "vision" {
-					// Vision's Iran end picks its own; the link carries it.
+				if role == "server" {
+					// The Iran end picks its own; the link carries it.
 					internal = addrPort(cfg.Server.BindAddr)
 					if !validPort(internal) || internal == outer {
-						t.Fatalf("Vision picked internal port %q", internal)
+						t.Fatalf("%s picked internal port %q", chosen, internal)
 					}
 				}
 				if role == "server" && cfg.Server.BindAddr != "127.0.0.1:"+internal || role == "client" && cfg.Client.RemoteAddr != "127.0.0.1:"+internal {
@@ -201,11 +202,11 @@ func TestManagedHTTPSClientWizardCanBeCancelledBeforeSaving(t *testing.T) {
 	}
 	binary, cert, _ := managedWizardFixture(t)
 	name := "https-menu-cancel-" + randomToken(10)
-	input := []string{"4", "2", "2", "127.0.0.1", "8443", name, "shared-token", "3080", "6bf7a33e-7833-4e72-9219-506585657345", "localhost", "/private-path", binary, "", cert, "1", "n", "n"}
+	input := []string{"4", "2", "2", "127.0.0.1", "8443", name, "shared-token", "3080", binary, "6bf7a33e-7833-4e72-9219-506585657345", "localhost", "/private-path", "", cert, "1", "1", "n", "n"}
 	restore := tui.SetInput(strings.NewReader(strings.Join(input, "\n") + "\n"))
 	defer restore()
 	out := capture(t, SetupClient)
-	if !strings.Contains(out, "Reverse XHTTP / TLS (Kharej)") || !strings.Contains(out, "127.0.0.1:8443") || strings.Contains(out, "Optional Connection Settings") || !strings.Contains(out, "How Do You Want To Set Up This Side?") {
+	if !strings.Contains(out, "Reverse XHTTP (Kharej)") || !strings.Contains(out, "127.0.0.1:8443") || strings.Contains(out, "Optional Connection Settings") || !strings.Contains(out, "How Do You Want To Set Up This Side?") {
 		t.Fatalf("incorrect managed wizard flow:\n%s", out)
 	}
 	if _, err := os.Stat("/etc/backpack/" + name + ".toml"); !os.IsNotExist(err) {

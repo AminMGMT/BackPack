@@ -931,9 +931,9 @@ func (s *ConnTestIran) startManagedCase(c *connTestCase, used map[int]bool, o Co
 		BindAddr: net.JoinHostPort("127.0.0.1", strconv.Itoa(targetPort)),
 		Ports:    []string{fmt.Sprintf("127.0.0.1:%d=127.0.0.1:%d", c.entry, s.link.TCP)}}
 	ApplyPreset(&spec, s.link.Preset)
-	if c.tr == "vision" {
+	if managedTransport(c.tr) {
 		// On the spec before its link is made, so the kharej gets it too.
-		spec.SetEncryption(ctVisionEncryption)
+		spec.SetEncryption(ctManagedEncryption)
 	}
 	// Reuse the existing reverse link's paired engine tuning; helper settings
 	// are exchanged only through the authenticated test coordinator.
@@ -995,10 +995,11 @@ func (s *ConnTestIran) startManagedCase(c *connTestCase, used map[int]bool, o Co
 	s.coord.mu.Unlock()
 }
 
-// ctVisionEncryption is what the Vision test tunnel runs inside its helper:
-// none in the Connection Test itself, which measures the transport; a test
-// sets stealth or stealth+ to carry traffic through them.
-var ctVisionEncryption = config.EncNone
+// ctManagedEncryption is what the HTTPS test tunnels (Naive, XHTTP, Vision)
+// run inside their helpers: none in the Connection Test itself, which
+// measures the transport; a test sets stealth or stealth+ to carry traffic
+// through them.
+var ctManagedEncryption = config.EncNone
 
 func ctManagedClient(ctx context.Context, link ConnTestLink, c ShareLink, dir string) (TunnelSpec, error) {
 	tool := "xray"

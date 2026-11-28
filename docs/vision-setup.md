@@ -29,7 +29,7 @@ Then come Vision's own steps:
    ones that pass. Pick one, or choose **Another Site** to type and check your
    own. A site that fails shows why.
 2. **Encryption.** `None`, `Stealth` or `Stealth+`, run inside Vision. See
-   [Encryption inside Vision](transports.md#vision). The setup link carries
+   [Encryption inside the HTTPS carriers](transports.md#https-setup). The setup link carries
    the choice to the kharej.
 3. **Preset**, then the usual optional fine-tuning and scheduled restart.
 

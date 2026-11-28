@@ -38,7 +38,7 @@ func SetupServer() {
 	if transport == "" {
 		return
 	}
-	if transport == "vision" {
+	if managedTransport(transport) {
 		defer tui.QuickDefaults()()
 		tui.Info("Space/Enter keeps each suggestion; type a replacement to change it.")
 	}
@@ -63,8 +63,8 @@ func SetupServer() {
 	// A port alone listens on every address; "85.10.11.51:443" pins it to
 	// one, so another service can hold the same port on another address.
 	portAnswer := ""
-	if transport == "vision" {
-		portAnswer = tui.PromptDefault("Tunnel Port", visionPublicPort())
+	if managedTransport(transport) {
+		portAnswer = tui.PromptDefault("Tunnel Port", managedPublicPort())
 	} else {
 		portAnswer = tui.Prompt("Tunnel Port: ")
 	}
@@ -122,7 +122,7 @@ func SetupServer() {
 	s.Name = uniqueName(tui.PromptDefault("Tunnel Name", "server-"+bind.Port))
 
 	// Iran makes the token; the setup link carries it to kharej.
-	if transport == "vision" {
+	if managedTransport(transport) {
 		s.Token = randomToken(64)
 	} else {
 		s.Token = strings.TrimSpace(tui.PromptDefault("Security Token", randomToken(64)))
@@ -153,8 +153,8 @@ func SetupServer() {
 			tui.PressEnter()
 			return
 		}
-		// Vision carries an encryption inside it, asked once it is Vision;
-		// the setup link takes the answer to the kharej.
+		// The helper carries an encryption inside it, asked once the helper
+		// is set; the setup link takes the answer to the kharej.
 		if !chooseEncryption(&s, config.EncNone) {
 			return
 		}
@@ -204,7 +204,7 @@ func SetupClient() {
 	if transport == "" {
 		return
 	}
-	if transport == "vision" {
+	if managedTransport(transport) {
 		defer tui.QuickDefaults()()
 		tui.Info("Space/Enter keeps each suggestion; type a replacement to change it.")
 	}
@@ -228,7 +228,7 @@ func SetupClient() {
 
 	remoteHost := strings.Trim(strings.TrimSpace(tui.Prompt("Iran IP Or Domain: ")), "[]")
 	remotePort := ""
-	if transport == "vision" {
+	if managedTransport(transport) {
 		remotePort = tui.PromptDefault("Tunnel Port (From Iran)", "443")
 	} else {
 		remotePort = strings.TrimSpace(tui.Prompt("Tunnel Port: "))
@@ -512,8 +512,14 @@ func summariseReverse(s TunnelSpec, host, link string) {
 
 	if s.Role == "server" {
 		row("Listens On", managedEndpoint(s))
-		if s.XrayServer.Vision() {
+		switch {
+		case s.XrayServer.Vision():
 			row("Cover Site", s.XrayServer.Target)
+		case s.XrayServer.Enabled():
+			row("TLS Name", s.XrayServer.ServerName)
+			row("Certificate", managedCertLabel(s.XrayServer.Certificate))
+		case s.NaiveServer.Enabled():
+			row("Certificate", managedCertLabel(s.NaiveServer.Certificate))
 		}
 		if host != "" {
 			row("Kharej Dials", net.JoinHostPort(host, addrPort(managedEndpoint(s))))
@@ -541,9 +547,9 @@ func summariseReverse(s TunnelSpec, host, link string) {
 		row("Dials", managedEndpoint(s))
 		if s.XrayClient.Vision() {
 			row("Cover Site", s.XrayClient.ServerName)
-			if s.Encryption.Encrypted() {
-				row("Encryption", encryptionLabel(s.Encryption.EncryptionMode()))
-			}
+		}
+		if managedTransport(selectedTransport(s)) && s.Encryption.Encrypted() {
+			row("Encryption", encryptionLabel(s.Encryption.EncryptionMode()))
 		}
 		if s.EdgeIP != "" {
 			row("Edge IP", s.EdgeIP)

@@ -67,26 +67,26 @@ func EncryptionModes(tr TransportType) []string {
 	return nil
 }
 
-// ManagedEncryptionModes is what a tunnel under the Vision helper can carry
-// inside it, none first. The helper already looks like TLS to the cover site,
-// so only the modes that encrypt end to end are offered: what the helpers
-// relay is then ciphertext, and stealth+ also hides the record sizes and
-// timing a TLS-in-TLS check reads.
+// ManagedEncryptionModes is what a tunnel under a managed HTTPS helper
+// (Vision, XHTTP or Naive) can carry inside it, none first. The helper
+// already looks like TLS, so only the modes that encrypt end to end are
+// offered: what the helpers relay is then ciphertext, and stealth+ also hides
+// the record sizes and timing a TLS-in-TLS check reads.
 var ManagedEncryptionModes = []string{EncNone, EncStealth, EncStealthPlus}
 
 // ManagedEncryption is the encryption the server runs inside its managed
 // helper: stealth or stealth+, or "" for none or no helper.
 func (c ServerConfig) ManagedEncryption() string {
-	return managedEncryption(c.Xray.Vision(), c.EncryptionConfig)
+	return managedEncryption(c.Naive.Enabled() || c.Xray.Enabled(), c.EncryptionConfig)
 }
 
 // ManagedEncryption is the client's; see ServerConfig.ManagedEncryption.
 func (c ClientConfig) ManagedEncryption() string {
-	return managedEncryption(c.Xray.Vision(), c.EncryptionConfig)
+	return managedEncryption(c.Naive.Enabled() || c.Xray.Enabled(), c.EncryptionConfig)
 }
 
-func managedEncryption(vision bool, e EncryptionConfig) string {
-	if mode := e.EncryptionMode(); vision && mode != EncNone && slices.Contains(ManagedEncryptionModes, mode) {
+func managedEncryption(managed bool, e EncryptionConfig) string {
+	if mode := e.EncryptionMode(); managed && mode != EncNone && slices.Contains(ManagedEncryptionModes, mode) {
 		return mode
 	}
 	return ""

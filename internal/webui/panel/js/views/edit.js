@@ -193,7 +193,8 @@ function shapeForTransport(root, settings, tunnel) {
   show(byName('tune.encryption'), !direct && encModes.length > 1);
   // Splash needs encrypted traffic (config.SplashAllowed): wss, wssmux, or
   // any of the others with an encryption; the server drops it elsewhere.
-  show(byName('tune.splash'), !direct && encModes.length > 1 && t !== 'vision');
+  show(byName('tune.splash'), !direct && encModes.length > 1 &&
+    !['naive', 'xhttp', 'vision'].includes(t));
   root.querySelectorAll('.sel[data-name="tune.encryption"] .selopt').forEach(b => {
     b.hidden = !encModes.includes(b.dataset.value);
   });

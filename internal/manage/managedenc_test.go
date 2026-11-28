@@ -18,17 +18,18 @@ import (
 	"github.com/backpack/backpack/config"
 )
 
-// Vision runs stealth or stealth+ inside its helper: the Iran end's setup
-// link carries the mode, the kharej built from it matches, and the tunnel
-// carries traffic through the real Xray helpers. A kharej that did not match
-// would never come up (TestEncryptionMustAgree in e2e shows the engine side).
-func TestVisionCarriesEachEncryptionInsideIt(t *testing.T) {
+// Each HTTPS helper (Vision, XHTTP, Naive) runs stealth or stealth+ inside
+// it: the Iran end's setup link carries the mode, the kharej built from it
+// matches, and the tunnel carries traffic through the real helpers. A kharej
+// that did not match would never come up (TestEncryptionMustAgree in e2e
+// shows the engine side).
+func TestEachHTTPSHelperCarriesEachEncryptionInsideIt(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds and runs the engine; skipped under -short")
 	}
 	root := os.Getenv("BP_CONNTEST_HELPERS_ROOT")
 	if os.Getenv("BP_CONNTEST_HELPERS") != "1" && root == "" {
-		t.Skip("needs the pinned Xray helper: set BP_CONNTEST_HELPERS=1 or BP_CONNTEST_HELPERS_ROOT")
+		t.Skip("needs the pinned helpers: set BP_CONNTEST_HELPERS=1 or BP_CONNTEST_HELPERS_ROOT")
 	}
 	bin := filepath.Join(t.TempDir(), "backpack")
 	build := exec.Command("go", "build", "-o", bin, "../..")
@@ -37,8 +38,8 @@ func TestVisionCarriesEachEncryptionInsideIt(t *testing.T) {
 		t.Fatalf("building the engine: %v", err)
 	}
 	defer func(prev func() (string, error), soak int, reverse, direct []string, enc string) {
-		connTestBinary, connTestSoak, connTestReverse, connTestDirect, ctVisionEncryption = prev, soak, reverse, direct, enc
-	}(connTestBinary, connTestSoak, connTestReverse, connTestDirect, ctVisionEncryption)
+		connTestBinary, connTestSoak, connTestReverse, connTestDirect, ctManagedEncryption = prev, soak, reverse, direct, enc
+	}(connTestBinary, connTestSoak, connTestReverse, connTestDirect, ctManagedEncryption)
 	connTestBinary = func() (string, error) { return bin, nil }
 	if root != "" {
 		previous := connTestHelperBinary
@@ -51,7 +52,7 @@ func TestVisionCarriesEachEncryptionInsideIt(t *testing.T) {
 		}
 		defer func() { connTestHelperBinary = previous }()
 	}
-	connTestReverse, connTestDirect, connTestSoak = []string{"vision"}, nil, 4
+	connTestDirect, connTestSoak = nil, 4
 	speedStagesUpTo16(t)
 
 	cover := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -63,9 +64,15 @@ func TestVisionCarriesEachEncryptionInsideIt(t *testing.T) {
 	defer cover.Close()
 	_, coverPort, _ := net.SplitHostPort(cover.Listener.Addr().String())
 
-	for _, mode := range []string{config.EncStealth, config.EncStealthPlus} {
-		t.Run(mode, func(t *testing.T) {
-			ctVisionEncryption = mode
+	for _, tc := range []struct{ tr, mode string }{
+		{"vision", config.EncStealth}, {"vision", config.EncStealthPlus},
+		{"xhttp", config.EncStealth}, {"xhttp", config.EncStealthPlus},
+		{"naive", config.EncStealth}, {"naive", config.EncStealthPlus},
+	} {
+		mode := tc.mode
+		t.Run(tc.tr+"/"+mode, func(t *testing.T) {
+			connTestReverse = []string{tc.tr}
+			ctManagedEncryption = mode
 			iran, link, err := StartConnTestIran(ConnTestOptions{Host: "127.0.0.1", VisionTarget: "localhost:" + coverPort})
 			if err != nil {
 				t.Fatal(err)
@@ -73,7 +80,7 @@ func TestVisionCarriesEachEncryptionInsideIt(t *testing.T) {
 			defer iran.Close()
 			for _, c := range iran.cases {
 				if c.skip != "" {
-					t.Fatalf("vision skipped: %s", c.skip)
+					t.Fatalf("%s skipped: %s", tc.tr, c.skip)
 				}
 				var cfg config.Config
 				if _, err := toml.DecodeFile(filepath.Join(iran.dir, c.name+".toml"), &cfg); err != nil {
@@ -108,7 +115,7 @@ func TestVisionCarriesEachEncryptionInsideIt(t *testing.T) {
 				t.Fatalf("the kharej side: %v\n%s", kharejErr, out.String())
 			}
 			if len(results) != 1 || results[0].Status != ctOK {
-				t.Fatalf("Vision with %s: %+v\n%s", mode, results, out.String())
+				t.Fatalf("%s with %s: %+v\n%s", tc.tr, mode, results, out.String())
 			}
 		})
 	}

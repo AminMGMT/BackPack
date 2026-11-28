@@ -116,7 +116,10 @@ func EncryptionByTransport() map[string][]string {
 	for _, tr := range []config.TransportType{config.TCP, config.TCPMUX, config.WS, config.WSS, config.WSMUX, config.WSSMUX} {
 		out[string(tr)] = config.EncryptionModes(tr)
 	}
-	// Vision runs one inside its helper; see config.ManagedEncryptionModes.
-	out["vision"] = config.ManagedEncryptionModes
+	// The managed HTTPS helpers run one inside them; see
+	// config.ManagedEncryptionModes.
+	for _, tr := range []string{"naive", "xhttp", "vision"} {
+		out[tr] = config.ManagedEncryptionModes
+	}
 	return out
 }

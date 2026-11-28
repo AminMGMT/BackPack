@@ -245,6 +245,19 @@ func validateConfig(cfg *config.Config) error {
 	return nil
 }
 
+// managedCarrier names the managed HTTPS helper a side runs, or "" for none.
+func managedCarrier(naive, xray, vision bool) string {
+	switch {
+	case vision:
+		return "Vision"
+	case xray:
+		return "XHTTP"
+	case naive:
+		return "Naive"
+	}
+	return ""
+}
+
 // checkEncryption refuses an encryption the transport does not carry, rather
 // than starting a tunnel that silently runs without it.
 func checkEncryption(cfg *config.Config) error {
@@ -252,27 +265,25 @@ func checkEncryption(cfg *config.Config) error {
 		name    string
 		tr      config.TransportType
 		enc     config.EncryptionConfig
-		managed bool
-		vision  bool
+		carrier string // the managed HTTPS helper's name, "" for none
 	}{
-		{"server", cfg.Server.Transport, cfg.Server.EncryptionConfig, cfg.Server.Naive.Enabled() || cfg.Server.Xray.Enabled(), cfg.Server.Xray.Vision()},
-		{"client", cfg.Client.Transport, cfg.Client.EncryptionConfig, cfg.Client.Naive.Enabled() || cfg.Client.Xray.Enabled(), cfg.Client.Xray.Vision()},
+		{"server", cfg.Server.Transport, cfg.Server.EncryptionConfig,
+			managedCarrier(cfg.Server.Naive.Enabled(), cfg.Server.Xray.Enabled(), cfg.Server.Xray.Vision())},
+		{"client", cfg.Client.Transport, cfg.Client.EncryptionConfig,
+			managedCarrier(cfg.Client.Naive.Enabled(), cfg.Client.Xray.Enabled(), cfg.Client.Xray.Vision())},
 	} {
 		mode := side.enc.EncryptionMode()
 		if !config.ValidEncryption(side.enc.Encryption) {
 			return fmt.Errorf("[%s] encryption = %q: use one of %q", side.name, side.enc.Encryption,
 				[]string{config.EncNone, config.EncStealth, config.EncStealthPlus, config.EncShadow, config.EncScrap})
 		}
-		if side.managed {
-			// Vision carries stealth or stealth+ inside it; Naive and XHTTP
-			// are encrypted by their helper and take none.
+		if side.carrier != "" {
+			// A managed HTTPS helper carries stealth or stealth+ inside it.
 			switch {
-			case side.vision && side.enc.Splash:
-				return fmt.Errorf("[%s] splash = true: Vision takes no splash — leave it out", side.name)
-			case side.vision && !slices.Contains(config.ManagedEncryptionModes, mode):
-				return fmt.Errorf("[%s] encryption = %q: Vision carries %q", side.name, mode, config.ManagedEncryptionModes)
-			case !side.vision && mode != config.EncNone:
-				return fmt.Errorf("[%s] encryption = %q: a tunnel under a managed HTTPS helper is already encrypted by it — leave encryption out", side.name, mode)
+			case side.enc.Splash:
+				return fmt.Errorf("[%s] splash = true: %s takes no splash — leave it out", side.name, side.carrier)
+			case !slices.Contains(config.ManagedEncryptionModes, mode):
+				return fmt.Errorf("[%s] encryption = %q: %s carries %q", side.name, mode, side.carrier, config.ManagedEncryptionModes)
 			}
 			continue
 		}

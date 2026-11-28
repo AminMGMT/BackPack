@@ -1,14 +1,15 @@
 # Transports
 
-The optional managed Naive HTTP/2 wrapper runs with the existing TCP Reverse
+The optional managed Naive wrapper (HTTP/2) runs with the existing TCP Reverse
 engine, configured using `[server.naive]` and `[client.naive]`. Install its pinned
 official helpers with `BP_HELPERS=naive bash install.sh` on Linux glibc amd64 or
 arm64; the installer prints their versioned absolute paths. Certificate/key
 renewal remains external, and valid file replacements reload the tunnel without
 a TOML edit. Invalid or incomplete replacements keep the current generation.
 The terminal's Reverse setup and Edit → Transport menus offer an HTTPS family
-with Naive / HTTP2, XHTTP / TLS and Vision. The wizard collects helper
-settings on each machine; these remain outside automatic transport selection.
+with Naive, XHTTP and Vision (up to v2.0.0 called Naive / HTTP2, XHTTP / TLS
+and REALITY / Vision). See [HTTPS setup](#https-setup) for what the wizard
+asks; these remain outside automatic transport selection.
 Each side owns its helper under the tunnel context; TCP forwarding
 and one endpoint are currently supported.
 
@@ -113,7 +114,37 @@ hostname, and private IP certificates can be shared for Naive. Neither
 guarantees that a filtered route will carry sustained data. Do not disable
 certificate verification or select an unverified SNI as a purported fix.
 
-### Naive HTTP/2
+### HTTPS setup
+
+On Iran, the wizard asks what every reverse tunnel asks (address, tunnel
+port, forwarded ports, name), then only what each carrier cannot know:
+
+- **Naive:** the certificate. **Private Certificate** (the default) is made
+  here for the address the kharej dials, and the setup link takes its public
+  half to the kharej; **Existing Certificate And Key** takes PEM files, such
+  as Let's Encrypt.
+- **XHTTP:** the certificate as for Naive. XHTTP's TLS needs a name, so an
+  Iran server reached by IP is offered one (any domain; it need not point
+  anywhere, the certificate is made for it).
+- **Vision:** the cover site; see [Vision setup](vision-setup.md).
+
+Then each asks for the **encryption** run inside it (below). The rest is
+made for you: the helper is found or installed, a free local port picked, and
+the token, password, UUID, path or keys generated. **Edit** offers to change
+the password or identity, keeps the current certificate unless you choose
+another, and is the place to change the encryption. On the kharej, the setup
+link fills everything in; set up by hand, the wizard asks for the values the
+link would carry.
+
+**Encryption inside the HTTPS carriers.** Naive, XHTTP and Vision can carry
+`stealth` or `stealth+` (see [encryption](encryption.md)) inside them, set at
+setup or under **Edit → Encryption**; the setup link takes it to the kharej.
+Both ends then encrypt end to end, so the helpers relay only ciphertext, and
+`stealth+` also hides the record sizes and timing that a TLS-in-TLS check
+reads. `scrap`, `shadow` and `splash` are refused: the carriers already look
+like TLS.
+
+### Naive
 
 Backpack installs these itself when missing ([above](#helpers-without-the-installer)), or install them with `BP_HELPERS=naive bash install.sh`. The pinned versions are
 NaiveProxy `v154.0.8037.49-5` and sing-box `v1.14.2`. On amd64, for example:
@@ -161,7 +192,7 @@ congestion window. The cost is that several connections to one host are
 something an observer can count; NaiveProxy names the option
 `insecure-concurrency` for that reason.
 
-### XHTTP over TLS
+### XHTTP
 
 Backpack installs Xray itself when missing, or install it with `BP_HELPERS=xray bash install.sh`; the tested contract uses official
 Xray `v26.3.27`. Keep the ordinary reverse tables from the example above and
@@ -217,12 +248,8 @@ at the tunnel port sees the TLS handshake of a real cover site, and no
 certificate or domain of your own is needed. For the wizard, see
 [Setting up Vision](vision-setup.md).
 
-**Encryption inside Vision.** Vision can carry `stealth` or `stealth+` (see
-[encryption](encryption.md)) inside it, set at setup or under **Edit →
-Encryption**; the setup link takes it to the kharej. Both ends then encrypt
-end to end, so the Xray helpers relay only ciphertext, and `stealth+` also
-hides the record sizes and timing that a TLS-in-TLS check reads. `scrap`,
-`shadow` and `splash` are refused under Vision: it already looks like TLS.
+**Encryption inside Vision** works as for the other HTTPS carriers; see
+[HTTPS setup](#https-setup).
 
 Use `mode = "vision"` on both sides (a config from before the rename says
 `"reality"`, which still reads as Vision), the same UUID and a fresh 16-character

@@ -499,7 +499,7 @@ func tunnelChecksFor(t core.Tunnel, pairs [][2]string) []Check {
 
 func naiveReachability(group, server string) Check {
 	return Check{Group: group, Name: "Reachability", Level: CheckInfo,
-		Detail: "managed Naive HTTP/2 via " + server + "; remote_addr is the loopback target on Iran",
+		Detail: "managed Naive via " + server + "; remote_addr is the loopback target on Iran",
 		Fix:    "use the live engine state and verified traffic through the forwarded entry port; a direct local TCP check cannot prove this path"}
 }
 

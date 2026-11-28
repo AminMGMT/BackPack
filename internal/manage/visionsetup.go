@@ -11,7 +11,6 @@ import (
 	"os/signal"
 	"sort"
 	"strconv"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -75,7 +74,7 @@ func scanVisionCovers(ctx context.Context, targets []string, binary string, prob
 	return results
 }
 
-func visionPublicPort() string {
+func managedPublicPort() string {
 	if !portHeld("0.0.0.0:443") {
 		return "443"
 	}
@@ -87,7 +86,7 @@ func visionPublicPort() string {
 	return strconv.Itoa(ctPickPort(map[int]bool{}, false))
 }
 
-func visionInternalPort(public string, ports []string) string {
+func managedInternalPort(public string, ports []string) string {
 	used := map[int]bool{}
 	if p, err := strconv.Atoi(addrPort(public)); err == nil {
 		used[p] = true
@@ -214,21 +213,6 @@ func selectVisionCover(current config.XrayServerConfig, binary string, probe vis
 	}
 }
 
-// visionHelperFor is the Xray helper Vision runs: the installed one, or
-// the pinned one installed now. Its path is asked for only when neither works.
-func visionHelperFor(current string) (string, bool) {
-	binary := helperFor("xray", current)
-	for !executable(binary) {
-		tui.Error("The Xray Helper Is Not Installed. Enter Its Path.")
-		binary = strings.TrimSpace(tui.PromptDefault("Xray Binary", binary))
-		tui.StopIfInputGone()
-		if !executable(binary) && !tui.Confirm("Try Another Path", true) {
-			return "", false
-		}
-	}
-	return binary, true
-}
-
 // configureVision is Vision's own part of the wizard. A new Iran end asks
 // one thing — which checked cover site to borrow — and makes the rest: the
 // helper is found, the UUID, key pair and Short ID generated. The Kharej end
@@ -237,7 +221,7 @@ func visionHelperFor(current string) (string, bool) {
 func configureVision(n *TunnelSpec, old TunnelSpec, public string, editing bool, probe visionSetupProbe) bool {
 	tui.Title("Vision")
 	if n.Role == "client" {
-		binary, ok := visionHelperFor(old.XrayClient.Binary)
+		binary, ok := managedHelperFor("xray", old.XrayClient.Binary)
 		if !ok {
 			return false
 		}
@@ -252,7 +236,7 @@ func configureVision(n *TunnelSpec, old TunnelSpec, public string, editing bool,
 		n.XrayClient = x
 		return true
 	}
-	binary, ok := visionHelperFor(old.XrayServer.Binary)
+	binary, ok := managedHelperFor("xray", old.XrayServer.Binary)
 	if !ok {
 		return false
 	}

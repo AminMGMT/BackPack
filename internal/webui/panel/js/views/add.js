@@ -141,7 +141,7 @@ export function addView(ctx) {
         // Encryption: offered where the transport carries more than none, with
         // only the modes it carries; a mode it does not falls back to none.
         const modes = (opts.encryption || {})[t] || [];
-        set('#ft-encryption', modes.length > 1); // Vision's list is the server's; Naive and XHTTP have none
+        set('#ft-encryption', modes.length > 1); // the HTTPS helpers' list is the server's
         // Splash needs encrypted traffic: wss, wssmux, or an encryption
         // (config.SplashAllowed); the switch shows where it can be on.
         const encOn = (root.querySelector('input[name="tune.encryption"]')?.value || 'none') !== 'none';

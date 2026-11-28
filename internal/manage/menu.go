@@ -479,9 +479,7 @@ func changeTunnelTransport(name string, spec TunnelSpec) {
 }
 
 func editManagedSettings(name string, spec TunnelSpec, chosen string) {
-	if chosen == "vision" {
-		defer tui.QuickDefaults()()
-	}
+	defer tui.QuickDefaults()()
 	label := "Public HTTPS Listen Address (IP:Port)"
 	if spec.Role == "client" {
 		label = "Iran HTTPS Address (Hostname Or IP:Port)"
@@ -527,10 +525,11 @@ func editManagedTunnelMenu(name string, spec TunnelSpec) bool {
 		internal = spec.RemoteAddr
 	}
 	tui.Info("Internal Target : " + internal)
-	settings := "public endpoint, internal port, certificate and credentials"
-	if chosen == "vision" {
-		settings = "public port and cover site"
-	}
+	settings := map[string]string{
+		"vision": "public port and cover site",
+		"xhttp":  "public port, TLS name and certificate",
+		"naive":  "public port, certificate and password",
+	}[chosen]
 	opts := []tui.Option{
 		{Title: "HTTPS Settings", Desc: settings},
 		{Title: "Transport", Desc: "change the protocol on both sides"},
@@ -543,7 +542,7 @@ func editManagedTunnelMenu(name string, spec TunnelSpec) bool {
 		func() { changeTunnelPreset(name, spec) },
 		func() { editMSS(name, spec) },
 	}
-	// Vision carries an encryption inside it; Naive and XHTTP have none.
+	// The helper carries an encryption inside it.
 	if len(spec.EncryptionModes()) > 1 {
 		tui.Info("Encryption      : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 		opts = append(opts, tui.Option{

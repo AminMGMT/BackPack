@@ -44,9 +44,10 @@ func TestEncryptionModeReadsEmptyAsNone(t *testing.T) {
 	}
 }
 
-// "reality", Vision's name before the rename, still reads as Vision, and only
-// a Vision helper hands the engine an encryption to run inside it.
-func TestManagedEncryptionIsVisionsAlone(t *testing.T) {
+// "reality", Vision's name before the rename, still reads as Vision, and every
+// managed HTTPS helper — Vision, XHTTP, Naive — hands the engine an
+// encryption to run inside it.
+func TestEveryHTTPSHelperCarriesAnEncryption(t *testing.T) {
 	if XrayMode("reality") != XrayModeVision || XrayMode("xhttp") != XrayModeXHTTP {
 		t.Fatal("XrayMode does not map the old name")
 	}
@@ -62,8 +63,13 @@ func TestManagedEncryptionIsVisionsAlone(t *testing.T) {
 		}
 	}
 	s.Xray.Mode = XrayModeXHTTP
-	if got := s.ManagedEncryption(); got != "" {
-		t.Errorf("xhttp: %q, want none", got)
+	if got := s.ManagedEncryption(); got != EncStealthPlus {
+		t.Errorf("xhttp: %q, want stealth+", got)
+	}
+	var n ServerConfig
+	n.Naive.Listen, n.Encryption = "0.0.0.0:443", EncStealth
+	if got := n.ManagedEncryption(); got != EncStealth {
+		t.Errorf("naive: %q, want stealth", got)
 	}
 	var c ClientConfig
 	c.Xray.Mode, c.Encryption = XrayModeVision, EncScrap

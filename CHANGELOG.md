@@ -27,6 +27,11 @@ Not a release yet: the version and date are set when it is tagged.
 - **Vision's setup asks only for the cover site.** It finds the Xray helper,
   picks the local engine port and generates the identity itself. The UUID,
   key and Short ID can still be changed when editing an existing tunnel.
+- **Naive / HTTP2 and XHTTP / TLS are now called Naive and XHTTP.** Their
+  setup is Vision's: Iran asks only for the certificate (a private one is
+  made by default and the setup link carries it) and, on XHTTP over an IP, a
+  TLS name it suggests. The helper, local port, password, UUID and path are
+  made for you; Edit offers to change them.
 
 ### Added
 
@@ -47,8 +52,8 @@ Not a release yet: the version and date are set when it is tagged.
   link, the Connection Test, and when a tunnel starts without its helper. It
   is the release `install.sh` pins, refused unless its checksum matches.
   Offline, it takes the archive copied into `/root/BackPack`.
-- **Encryption inside Vision:** `encryption = "stealth"` or `"stealth+"` runs
-  end to end inside the Xray helper, so it relays only ciphertext. Asked at
+- **Encryption inside Naive, XHTTP and Vision:** `encryption = "stealth"` or
+  `"stealth+"` runs end to end inside the helper, so it relays only ciphertext. Asked at
   setup and in Edit, in the panel too, and carried by the setup link.
 - **Connection Test:** xDiRvs is tested, and the speed test climbs 4 → 16 → 32
   → 64 connections while each step is at least 10% faster, so the maximum is

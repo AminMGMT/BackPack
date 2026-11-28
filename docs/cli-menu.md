@@ -28,7 +28,7 @@ long form. For *how to set a tunnel up*, use the
 | 9 | **Uninstall** | Removes everything Backpack installed. |
 | 10 | **Exit** | |
 
-Connection Test includes **Naive / HTTP2**, **XHTTP / TLS** and **Vision**.
+Connection Test includes **Naive**, **XHTTP** and **Vision**.
 The pinned helpers are installed by the test itself when they are missing
 (see [Helpers without the installer](transports.md#helpers-without-the-installer));
 one that cannot be installed is shown as **SKIPPED** with its reason. Iran automatically

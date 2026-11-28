@@ -125,9 +125,9 @@ func TestConnTestIranSide(t *testing.T) {
 			}
 		}
 	}
-	// CT_VISION_ENC=stealth or stealth+ runs the Vision tunnel inside one.
-	if enc := os.Getenv("CT_VISION_ENC"); enc != "" {
-		ctVisionEncryption = enc
+	// CT_MANAGED_ENC=stealth or stealth+ runs the HTTPS tunnels inside one.
+	if enc := os.Getenv("CT_MANAGED_ENC"); enc != "" {
+		ctManagedEncryption = enc
 	}
 	// CT_VISION=host:port names the Vision cover, for a namespace with no
 	// way to the public covers the test otherwise looks for.

@@ -425,25 +425,27 @@ func naiveSpecFiles(t *testing.T) (binary, certificate, key string) {
 
 // Vision, under either name, carries stealth and stealth+ inside its helper;
 // Naive and XHTTP carry none, and a mode Vision does not carry falls to none.
-func TestVisionOffersTheEncryptionItCarries(t *testing.T) {
-	for _, mode := range []string{"vision", "reality"} {
+func TestEachHTTPSHelperOffersTheEncryptionItCarries(t *testing.T) {
+	specs := map[string]Spec{}
+	for _, mode := range []string{"vision", "reality", "xhttp"} {
 		s := Spec{Role: "server", Transport: "tcp"}
 		s.XrayServer.Mode, s.XrayServer.Listen = mode, "0.0.0.0:443"
+		specs[mode] = s
+	}
+	naive := Spec{Role: "client", Transport: "tcp"}
+	naive.NaiveClient.Server = "203.0.113.7:443"
+	specs["naive"] = naive
+	for name, s := range specs {
 		if got := s.EncryptionModes(); !slices.Equal(got, config.ManagedEncryptionModes) {
-			t.Errorf("%s offers %v", mode, got)
+			t.Errorf("%s offers %v", name, got)
 		}
 		s.SetEncryption(config.EncScrap)
 		if s.Encryption.EncryptionMode() != config.EncNone {
-			t.Errorf("%s kept scrap", mode)
+			t.Errorf("%s kept scrap", name)
 		}
 		s.SetEncryption(config.EncStealthPlus)
 		if s.Encryption.EncryptionMode() != config.EncStealthPlus {
-			t.Errorf("%s dropped stealth+", mode)
+			t.Errorf("%s dropped stealth+", name)
 		}
-	}
-	s := Spec{Role: "server", Transport: "tcp"}
-	s.XrayServer.Mode, s.XrayServer.Listen = "xhttp", "0.0.0.0:443"
-	if got := s.EncryptionModes(); got != nil {
-		t.Errorf("xhttp offers %v", got)
 	}
 }

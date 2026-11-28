@@ -70,8 +70,8 @@ var icmpGroup = transportGroup{"ICMP", "rides inside ping — for a path that fi
 func cliTransportGroups() []transportGroup {
 	return append(append([]transportGroup(nil), transportGroups...), transportGroup{
 		"HTTPS", "encrypted reverse TCP — Linux, matching versions on both sides", []transportEntry{
-			{"Naive / HTTP2", "HTTPS proxy — certificate or a private trust file", "naive"},
-			{"XHTTP / TLS", "HTTP/2 streaming — certificate or a private trust file", "xhttp"},
+			{"Naive", "an HTTPS proxy — a private certificate is made for you", "naive"},
+			{"XHTTP", "HTTP/2 streaming over TLS — a private certificate is made for you", "xhttp"},
 			{"Vision", "shows a real site's TLS — no certificate or domain needed", "vision"},
 		},
 	}, icmpGroup)
@@ -137,34 +137,6 @@ func managedSecret(label, current, suggested string) string {
 		return tui.PromptDefault(label, suggested)
 	}
 	return tui.Prompt(label + ": ")
-}
-
-func managedCertificate(s TunnelSpec, host string, cert, key string) (string, string, bool) {
-	choice := tui.ChooseOpt("HTTPS Certificate", []tui.Option{
-		{Title: "Existing Certificate And Key", Desc: "use PEM files, including an existing Let's Encrypt certificate"},
-		{Title: "Generate Private Certificate", Desc: "copy its public PEM to Kharej and set the CA file there"},
-	})
-	switch choice {
-	case 0:
-		cert = tui.PromptDefault("Certificate File (fullchain.pem)", cert)
-		key = tui.PromptDefault("Private Key File (privkey.pem)", key)
-	case 1:
-		host = tui.PromptDefault("Certificate Hostname Or IP (What Kharej Dials)", host)
-		if host == "" {
-			tui.Error("A certificate hostname or IP is required.")
-			return "", "", false
-		}
-		var err error
-		cert, key, err = EnsureSelfSignedCert(s.Name+"-https", host)
-		if err != nil {
-			tui.Error(err.Error())
-			return "", "", false
-		}
-		tui.Info("Copy Only The Public Certificate To Kharej: " + cert)
-	default:
-		return "", "", false
-	}
-	return cert, key, true
 }
 
 func managedUUID() (string, error) {
@@ -236,9 +208,7 @@ func setupManagedCarrierWithProbe(s *TunnelSpec, chosen, public, host string, pr
 		tui.Error("Managed HTTPS transports require Linux.")
 		return false
 	}
-	if chosen == "vision" {
-		defer tui.QuickDefaults()()
-	}
+	defer tui.QuickDefaults()()
 	n := *s
 	wasManaged := managedTransport(selectedTransport(n))
 	internal := "3080"
@@ -249,13 +219,13 @@ func setupManagedCarrierWithProbe(s *TunnelSpec, chosen, public, host string, pr
 			internal = addrPort(n.RemoteAddr)
 		}
 	}
-	if chosen == "vision" && n.Role == "server" && !wasManaged {
-		internal = visionInternalPort(public, n.Ports)
+	if n.Role == "server" && !wasManaged {
+		internal = managedInternalPort(public, n.Ports)
 	}
-	// Vision's Iran end picks its loopback port itself and the setup link
-	// carries it, so it asks only when none is free. A kharej set up by hand
-	// must type Iran's, and Naive and XHTTP ask as before.
-	if chosen != "vision" || n.Role == "client" || !validPort(internal) || internal == addrPort(public) {
+	// The Iran end picks its loopback port itself and the setup link carries
+	// it, so it asks only when none is free. A kharej set up by hand must
+	// type Iran's.
+	if n.Role == "client" || !validPort(internal) || internal == addrPort(public) {
 		tui.Info("TCP Forwarding Only. Set The Same Internal Port And Security Token On Both Sides.")
 		internal = strings.TrimSpace(tui.PromptDefault("Internal Reverse Port On Iran (Must Match Kharej)", internal))
 	}
@@ -280,68 +250,14 @@ func setupManagedCarrierWithProbe(s *TunnelSpec, chosen, public, host string, pr
 			return false
 		}
 	} else if chosen == "naive" {
-		if n.Role == "server" {
-			x := s.NaiveServer
-			x.Binary = tui.PromptDefault("Sing-Box Binary", helperFor("sing-box", x.Binary))
-			x.Listen = public
-			x.Username = tui.PromptDefault("Naive Username (Same On Kharej)", defaultString(x.Username, "backpack"))
-			x.Password = managedSecret("Naive Password (Same On Kharej)", x.Password, randomToken(32))
-			var ok bool
-			x.Certificate, x.Key, ok = managedCertificate(n, host, x.Certificate, x.Key)
-			if !ok {
-				return false
-			}
-			n.NaiveServer = x
-		} else {
-			x := s.NaiveClient
-			x.Binary = tui.PromptDefault("NaiveProxy Binary", helperFor("naive", x.Binary))
-			x.Server = public
-			x.Username = tui.PromptDefault("Naive Username (From Iran)", defaultString(x.Username, "backpack"))
-			x.Password = managedSecret("Naive Password (From Iran)", x.Password, "")
-			x.CAFile = tui.PromptDefault("CA File (Required For A Private Certificate; Empty For Public TLS)", x.CAFile)
-			n.NaiveClient = x
+		if !configureNaive(&n, *s, public, host) {
+			return false
 		}
-	} else { // XHTTP retains its certificate and path questions.
-		id, serverName, path := "", host, ""
-		if n.Role == "server" {
-			id, serverName, path = s.XrayServer.UUID, defaultString(s.XrayServer.ServerName, host), s.XrayServer.Path
-		} else {
-			id, serverName, path = s.XrayClient.UUID, defaultString(s.XrayClient.ServerName, host), s.XrayClient.Path
-		}
-		if id == "" && n.Role == "server" {
-			var err error
-			id, err = managedUUID()
-			if err != nil {
-				tui.Error(err.Error())
-				return false
-			}
-		}
-		id = tui.PromptDefault("VLESS UUID (Same On Both Sides)", id)
-		serverName = tui.PromptDefault("TLS Server Name", serverName)
-		if path == "" && n.Role == "server" {
-			path = "/" + randomToken(24)
-		}
-		path = tui.PromptDefault("XHTTP Path (Same On Both Sides)", path)
-		if n.Role == "server" {
-			x := config.XrayServerConfig{Listen: public, Mode: chosen, UUID: id, ServerName: serverName, Path: path}
-			x.Binary = tui.PromptDefault("Xray Binary", helperFor("xray", s.XrayServer.Binary))
-			x.Host = tui.PromptDefault("HTTP Host (Optional; Same On Kharej)", s.XrayServer.Host)
-			var ok bool
-			x.Certificate, x.Key, ok = managedCertificate(n, serverName, s.XrayServer.Certificate, s.XrayServer.Key)
-			if !ok {
-				return false
-			}
-			n.XrayServer = x
-		} else {
-			x := config.XrayClientConfig{Server: public, Mode: chosen, UUID: id, ServerName: serverName, Path: path}
-			x.Binary = tui.PromptDefault("Xray Binary", helperFor("xray", s.XrayClient.Binary))
-			x.Host = tui.PromptDefault("HTTP Host (Optional; From Iran)", s.XrayClient.Host)
-			x.CAFile = tui.PromptDefault("CA File (Required For A Private Certificate; Empty For Public TLS)", s.XrayClient.CAFile)
-			n.XrayClient = x
-		}
+	} else if !configureXHTTP(&n, *s, public, host) {
+		return false
 	}
 	tui.StopIfInputGone()
-	// Vision keeps the encryption it can carry; Naive and XHTTP take none.
+	// Each helper keeps the encryption it can carry inside it, and no splash.
 	n.Encryption.Splash, n.Encryption.ShadowSNI = false, ""
 	n.SetEncryption(n.Encryption.EncryptionMode())
 	if err := validateManagedSpec(n); err != nil {

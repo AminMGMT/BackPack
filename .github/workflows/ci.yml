@@ -155,7 +155,7 @@ jobs:
       - name: Authenticate the Vision cover fallback and exercise the real reverse carriers
         env:
           BP_CONNTEST_HELPERS: '1'
-        run: go test ./internal/manage -run '^(TestVisionCoverSelectionAuthenticatesWithThePinnedHelper|TestAConnectionTestOverLoopbackPassesEveryReverseTransport|TestVisionCarriesEachEncryptionInsideIt)$' -race -count=1 -v -timeout 14m
+        run: go test ./internal/manage -run '^(TestVisionCoverSelectionAuthenticatesWithThePinnedHelper|TestAConnectionTestOverLoopbackPassesEveryReverseTransport|TestEachHTTPSHelperCarriesEachEncryptionInsideIt)$' -race -count=1 -v -timeout 20m
 
       - name: Authenticate the managed HTTPS carriers over IPv6
         env:

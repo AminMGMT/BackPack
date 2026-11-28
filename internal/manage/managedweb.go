@@ -58,7 +58,7 @@ func managedFromPanel(s *TunnelSpec, f managedForm, probe visionSetupProbe) erro
 		return fmt.Errorf("the HTTPS transports need Linux")
 	}
 	public := s.BindAddr
-	internal := visionInternalPort(public, s.Ports)
+	internal := managedInternalPort(public, s.Ports)
 	if internal == "" {
 		return fmt.Errorf("no free local port for the tunnel behind %s", public)
 	}
@@ -147,7 +147,7 @@ func managedFromPanel(s *TunnelSpec, f managedForm, probe visionSetupProbe) erro
 		return fmt.Errorf("%q is not an HTTPS transport", f.chosen)
 	}
 
-	// Vision keeps the encryption it can carry; Naive and XHTTP take none.
+	// Each helper keeps the encryption it can carry inside it, and no splash.
 	n.Encryption.Splash, n.Encryption.ShadowSNI = false, ""
 	n.SetEncryption(n.Encryption.EncryptionMode())
 	if err := validateManagedSpec(n); err != nil {
