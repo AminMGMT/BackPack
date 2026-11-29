@@ -50,18 +50,6 @@ func sudokuGroup(g byte) byte {
 	return b
 }
 
-// sudokuValue is the six-bit group a character carries, and whether it
-// carries one at all.
-func sudokuValue(b byte) (byte, bool) {
-	if b == '\n' {
-		return 0x3f, true
-	}
-	if b&0x40 == 0 || b > 0x7e {
-		return 0, false
-	}
-	return b & 0x3f, true
-}
-
 // sudokuEncoder turns writes into characters. Not safe for concurrent use.
 type sudokuEncoder struct {
 	a         *sudokuAlphabet
