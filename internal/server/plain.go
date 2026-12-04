@@ -99,6 +99,7 @@ func (s *Server) startPlain(ctx context.Context, tr config.TransportType, onLega
 			OnLegacyClaim:    onLegacy,
 			Admit:            admit,
 			Layer:            layer,
+			Lifetime:         layer.Lifetime,
 		}, s.logger)
 		go t.Start()
 		return t

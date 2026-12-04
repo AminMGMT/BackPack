@@ -577,6 +577,13 @@ func (s Spec) writeEncryption(p func(string, ...any)) {
 	if e.ShadowSNI != "" && e.EncryptionMode() == config.EncShadow {
 		p("shadow_sni = %q\n", e.ShadowSNI)
 	}
+	if len(e.Chameleon) > 0 && e.EncryptionMode() == config.EncChameleon {
+		quoted := make([]string, len(e.Chameleon))
+		for i, c := range e.Chameleon {
+			quoted[i] = fmt.Sprintf("%q", c)
+		}
+		p("chameleon = [%s]\n", strings.Join(quoted, ", "))
+	}
 }
 
 // managed reports whether a managed HTTPS helper (Naive, XHTTP, Vision)
@@ -604,6 +611,9 @@ func (s *Spec) SetEncryption(mode string) {
 	s.Encryption.Encryption = mode
 	if mode == config.EncNone {
 		s.Encryption.Encryption = ""
+	}
+	if mode != config.EncChameleon {
+		s.Encryption.Chameleon = nil // Chameleon's covers go with it
 	}
 	if s.Encryption.Splash && !config.SplashAllowed(config.TransportType(s.Transport), mode) {
 		s.Encryption.Splash = false

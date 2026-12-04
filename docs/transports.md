@@ -591,6 +591,37 @@ with `encryption = "tide"` on both servers; the wizard suggests port 8080.
 With both servers and a 70 ms path on one machine it measured 2036 ↓ /
 1980 ↑ Mbit/s, against Ledger's 1943 / 1135 and tcpmux's 2282 / 1865.
 
+### Chameleon
+
+A different cover for every connection, so no single signature fits the
+tunnel. The covers are Sudoku's text, Sudoku's entropy layout (binary bytes
+with at most three bits set, where random bytes average four), Ledger's log
+uploads, and Stealth+. The kharej picks one at random for each new
+connection, never the same one twice running.
+
+Each cover can listen on a port of its own. The wizard puts Ledger on the
+tunnel port (8080 by default) and suggests free ports for the other three,
+such as 2083, 2087 and 8443. Several covers can also share one port: Iran
+tells them apart by their first bytes, which every cover sends before it
+waits for an answer. Nothing announces the choice, and the two ends need no
+shared schedule.
+
+Iran gives each pooled connection a lifetime of 2–30 minutes. When it is up,
+the connection stops taking new streams, the kharej is asked for a
+replacement (under another cover), and the old connection closes once its
+streams have ended. No stream is cut, so a stream that lasts longer keeps its
+connection open longer. The control channel stays on the tunnel port with
+one cover.
+
+In the config it is tcpmux with `encryption = "chameleon"` and a list such as
+`chameleon = ["ledger", "sudoku:2083", "entropy:2087", "stealth+:8443"]` on
+both servers. Leave the list out to put every cover on the tunnel port. The
+setup link carries the list, so open the extra ports on Iran's firewall too.
+
+With both servers and a 70 ms path on one machine, all covers on one port, it
+measured 2502 ↓ / 1400 ↑ Mbit/s, against tcpmux's 2359 / 2097 and Ledger's
+1995 / 1112 in the same run.
+
 ## خلاصهٔ فارسی
 
 هر تونل روی **یک ترنسپورت** حمل می‌شود که موقع ساخت انتخاب می‌شود و بعداً از

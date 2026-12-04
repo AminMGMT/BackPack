@@ -133,14 +133,17 @@ func (c *TcpMuxTransport) channelDialer(g *clientGen) {
 		case <-g.ctx.Done():
 			return
 		default:
-			rawConn, err := c.config.Route.Dial(g.ctx, c.config.Route.Control(c.config.RemoteAddr), c.config.DialTimeOut, c.config.KeepAlive, true, 3, 0, 0, 0)
+			// Backpack: Chameleon picks the control channel's cover among
+			// those on the tunnel port.
+			layer, addr := c.config.Layer.Cover(c.config.Route.Control(c.config.RemoteAddr), true)
+			rawConn, err := c.config.Route.Dial(g.ctx, addr, c.config.DialTimeOut, c.config.KeepAlive, true, 3, 0, 0, 0)
 			if err != nil {
 				c.config.Route.ControlFailed(c.logger)
 				c.logger.Errorf("channel dialer: %v", err)
 				time.Sleep(c.config.RetryInterval)
 				continue
 			}
-			tunnelConn, err := c.config.Layer.Client(rawConn)
+			tunnelConn, err := layer.Client(rawConn)
 			if err != nil {
 				c.logger.Errorf("channel dialer: %s handshake: %v", c.config.Layer.Mode(), err)
 				time.Sleep(c.config.RetryInterval)
@@ -265,7 +268,8 @@ func (c *TcpMuxTransport) channelHandler(g *clientGen) {
 func (c *TcpMuxTransport) tunnelDialer(g *clientGen) {
 	c.logger.Debugf("initiating new tunnel connection to address %s", c.config.RemoteAddr)
 
-	addr := c.config.Route.Data(c.config.RemoteAddr)
+	// Backpack: Chameleon picks a cover per connection, and its port.
+	layer, addr := c.config.Layer.Cover(c.config.Route.Data(c.config.RemoteAddr), false)
 	dial := func() (net.Conn, error) {
 		raw, err := c.config.Route.Dial(g.ctx, addr, c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, 3, c.config.SO_RCVBUF, c.config.SO_SNDBUF, c.config.MSS)
 		if err != nil {
@@ -282,7 +286,7 @@ func (c *TcpMuxTransport) tunnelDialer(g *clientGen) {
 	}
 	// Backpack: Tide opens a group — the rest of its sockets to the same
 	// address — and each of its legs is a pooled connection.
-	conns, err := c.config.Layer.ClientPool(rawConn, dial)
+	conns, err := layer.ClientPool(rawConn, dial)
 	if err != nil {
 		c.logger.Errorf("tunnel server dialer: %s handshake: %v", c.config.Layer.Mode(), err)
 		return

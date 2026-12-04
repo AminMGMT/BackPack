@@ -14,6 +14,7 @@ import (
 	crand "crypto/rand"
 	"errors"
 	"io"
+	"math/bits"
 	"math/rand/v2"
 	"net"
 	"slices"
@@ -119,6 +120,32 @@ var sudokuText = func() *sudokuAlphabet {
 	return newSudokuAlphabet(chars, pad, sudokuMarker)
 }()
 
+// sudokuEntropy is the binary layout, Chameleon's "entropy" cover: every
+// byte on the wire has at most three bits set, where random bytes average
+// four, and most of them are not printable. A classifier that flags a stream
+// as fully encrypted by its bits per byte, or lets it through for looking
+// like text, does neither. The data characters are the low-weight bytes
+// outside the text layout's alphabet, topped up from inside it; the rest of
+// the low-weight bytes are the marker and the padding.
+var sudokuEntropy = func() *sudokuAlphabet {
+	var outside, inside []byte
+	for b := range 256 {
+		if bits.OnesCount8(uint8(b)) > 3 {
+			continue
+		}
+		if sudokuText.kinds[b] == sudokuIsBad {
+			outside = append(outside, byte(b))
+		} else {
+			inside = append(inside, byte(b))
+		}
+	}
+	var chars [64]byte
+	n := copy(chars[:], outside)
+	n += copy(chars[n:], inside)
+	rest := inside[n-len(outside):]
+	return newSudokuAlphabet(chars, rest[1:], rest[0])
+}()
+
 const (
 	sudokuIsPad    = -1
 	sudokuIsMarker = -2
@@ -220,9 +247,12 @@ type sudokuConn struct {
 	out []byte
 }
 
-func newSudokuConn(c net.Conn) *sudokuConn {
+func newSudokuConn(c net.Conn) *sudokuConn { return newSudokuConnWith(c, sudokuText) }
+
+// newSudokuConnWith is a Sudoku connection in layout a.
+func newSudokuConnWith(c net.Conn, a *sudokuAlphabet) *sudokuConn {
 	return &sudokuConn{Conn: c, r: bufio.NewReaderSize(c, sudokuReadSize),
-		in: make([]byte, sudokuReadSize), enc: newSudokuEncoder()}
+		in: make([]byte, sudokuReadSize), enc: newSudokuEncoderFor(a), dec: sudokuDecoder{a: a}}
 }
 
 func (s *sudokuConn) Read(p []byte) (int, error) {

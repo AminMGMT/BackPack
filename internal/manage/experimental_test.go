@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/BurntSushi/toml"
 	"github.com/backpack/backpack/config"
 	"github.com/backpack/backpack/internal/app"
 	"github.com/backpack/backpack/internal/tui"
@@ -71,7 +72,7 @@ func TestTheExperimentalFamilyOffersSudoku(t *testing.T) {
 		chooseEncryption(&plain, config.EncNone)
 		restore()
 	})
-	if strings.Contains(out, "Sudoku") || strings.Contains(out, "Ledger") || strings.Contains(out, "Tide") {
+	if strings.Contains(out, "Sudoku") || strings.Contains(out, "Ledger") || strings.Contains(out, "Tide") || strings.Contains(out, "Chameleon") {
 		t.Fatal("tcpmux's encryption question offers an Experimental transport")
 	}
 }
@@ -94,7 +95,7 @@ func TestThePanelBuildsSudoku(t *testing.T) {
 // selects it by its own name, and saving that form unchanged changes nothing.
 // Picking TCP Mux on purpose does turn it back into one.
 func TestEditingAnExperimentalTunnelKeepsItsTransport(t *testing.T) {
-	for _, name := range []string{"sudoku", "ledger", "tide"} {
+	for _, name := range []string{"sudoku", "ledger", "tide", "chameleon"} {
 		var s TunnelSpec
 		s.Role = "server"
 		if err := switchTransport(&s, name); err != nil {
@@ -117,7 +118,7 @@ func TestEditingAnExperimentalTunnelKeepsItsTransport(t *testing.T) {
 		t.Fatal("tcpmux lost its encryption question")
 	}
 	for _, m := range append(encryptionChoicesFor(plain), EncryptionByTransport()["tcpmux"]...) {
-		if m == config.EncSudoku || m == config.EncLedger || m == config.EncTide {
+		if m == config.EncSudoku || m == config.EncLedger || m == config.EncTide || m == config.EncChameleon {
 			t.Fatalf("tcpmux offers %q as an encryption; it is a transport", m)
 		}
 	}
@@ -146,5 +147,57 @@ func TestThePanelEditFormNamesAnExperimentalTunnel(t *testing.T) {
 	}
 	if got.Transport != "ledger" {
 		t.Fatalf("the Edit form selects %q", got.Transport)
+	}
+}
+
+// Chameleon's covers and their ports are the Iran server's: the link carries
+// them, the kharej built from it has the same list, and its config file says
+// so. Leaving Chameleon takes the list with it.
+func TestAChameleonLinkCarriesItsCovers(t *testing.T) {
+	covers := []string{"ledger", "sudoku:2083", "entropy:2087", "stealth+:8443"}
+	s := TunnelSpec{Name: "cham", Role: "server", BindAddr: "0.0.0.0:8080", Token: "a-long-enough-token-for-the-test",
+		Ports: []string{"443"}}
+	ApplyPreset(&s, PresetTurbo)
+	if err := switchTransport(&s, "chameleon"); err != nil {
+		t.Fatal(err)
+	}
+	s.Encryption.Chameleon = covers
+	var cfg config.Config
+	if _, err := toml.Decode(s.Render(), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(cfg.Server.Chameleon) != fmt.Sprint(covers) {
+		t.Fatalf("the Iran config has %v", cfg.Server.Chameleon)
+	}
+	raw, err := shareLinkOf("cham", "198.51.100.7", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := DecodeShareLink(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := kharejFromLink(link, LinkApplyOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if selectedTransport(k) != "chameleon" || fmt.Sprint(k.Encryption.Chameleon) != fmt.Sprint(covers) {
+		t.Fatalf("the kharej is %q with %v", selectedTransport(k), k.Encryption.Chameleon)
+	}
+	if !strings.Contains(k.Render(), `chameleon = ["ledger", "sudoku:2083", "entropy:2087", "stealth+:8443"]`) {
+		t.Fatalf("the kharej's config does not name the covers:\n%s", k.Render())
+	}
+	if err := switchTransport(&k, "tcpmux"); err != nil || len(k.Encryption.Chameleon) != 0 {
+		t.Fatalf("leaving Chameleon kept %v (%v)", k.Encryption.Chameleon, err)
+	}
+}
+
+// A forwarded port on one of Chameleon's cover ports is caught.
+func TestForwardsPort(t *testing.T) {
+	specs := []string{"443", "2000-2100=127.0.0.1:9000", "127.0.0.1:8443=1.2.3.4:443"}
+	for port, want := range map[string]bool{"443": true, "2083": true, "8443": true, "8080": false} {
+		if forwardsPort(specs, port) != want {
+			t.Errorf("port %s: %v", port, !want)
+		}
 	}
 }

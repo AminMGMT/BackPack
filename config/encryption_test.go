@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 )
@@ -75,5 +76,40 @@ func TestEveryHTTPSHelperCarriesAnEncryption(t *testing.T) {
 	c.Xray.Mode, c.Encryption = XrayModeVision, EncScrap
 	if got := c.ManagedEncryption(); got != "" {
 		t.Errorf("scrap under Vision: %q, want none", got)
+	}
+}
+
+// Chameleon's list: every cover on the tunnel port when empty; a cover
+// alone or with its port, the tunnel port itself read as the tunnel port;
+// and refused when a cover is unknown or twice, a port is not one, or
+// nothing is left on the tunnel port for the control channel.
+func TestChameleonCovers(t *testing.T) {
+	all, err := ChameleonCovers(nil, 8080)
+	if err != nil || len(all) != len(ChameleonCoverNames) {
+		t.Fatalf("empty list: %v, %v", all, err)
+	}
+	for _, c := range all {
+		if c.Port != 0 {
+			t.Fatalf("empty list put %v off the tunnel port", c)
+		}
+	}
+	got, err := ChameleonCovers([]string{"ledger:8080", " Sudoku : 2083", "stealth+:8443"}, 8080)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []ChameleonCover{{"ledger", 0}, {"sudoku", 2083}, {"stealth+", 8443}}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for _, bad := range [][]string{
+		{"ledger", "tls"},
+		{"ledger", "ledger:2083"},
+		{"ledger", "sudoku:0"},
+		{"ledger", "sudoku:x"},
+		{"sudoku:2083", "ledger:2084"},
+	} {
+		if _, err := ChameleonCovers(bad, 8080); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
 	}
 }

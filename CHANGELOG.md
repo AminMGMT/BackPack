@@ -48,6 +48,12 @@ Not a release yet: the version and date are set when it is tagged.
   Four log-shipper connections carry kharej → Iran, and one configuration
   watch carries Iran → kharej for all of them, so no connection is heavy both
   ways. Each of the four is its own pooled tcpmux connection.
+- **Chameleon, in the Experimental family:** every connection picks a cover —
+  Sudoku, Sudoku's low-entropy layout, Ledger or Stealth+ — never the same
+  one twice running. The wizard gives Ledger the tunnel port and the other
+  three ports of their own, or all four one port, where Iran tells them apart
+  by their first bytes. Each pooled connection takes new streams for 2–30
+  minutes, then closes once its streams end while a fresh one replaces it.
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.

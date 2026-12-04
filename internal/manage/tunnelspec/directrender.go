@@ -527,6 +527,8 @@ func TunnelCarrier(t Tunnel) string {
 		return "ledger"
 	case t.Encryption == config.EncTide:
 		return "tide"
+	case t.Encryption == config.EncChameleon:
+		return "chameleon"
 	}
 	if _, rest, found := strings.Cut(t.Transport, "/"); found {
 		return rest

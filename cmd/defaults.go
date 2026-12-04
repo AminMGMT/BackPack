@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/backpack/backpack/config"
@@ -266,16 +267,17 @@ func checkEncryption(cfg *config.Config) error {
 		tr      config.TransportType
 		enc     config.EncryptionConfig
 		carrier string // the managed HTTPS helper's name, "" for none
+		addr    string // the tunnel's address, whose port Chameleon's list is against
 	}{
 		{"server", cfg.Server.Transport, cfg.Server.EncryptionConfig,
-			managedCarrier(cfg.Server.Naive.Enabled(), cfg.Server.Xray.Enabled(), cfg.Server.Xray.Vision())},
+			managedCarrier(cfg.Server.Naive.Enabled(), cfg.Server.Xray.Enabled(), cfg.Server.Xray.Vision()), cfg.Server.BindAddr},
 		{"client", cfg.Client.Transport, cfg.Client.EncryptionConfig,
-			managedCarrier(cfg.Client.Naive.Enabled(), cfg.Client.Xray.Enabled(), cfg.Client.Xray.Vision())},
+			managedCarrier(cfg.Client.Naive.Enabled(), cfg.Client.Xray.Enabled(), cfg.Client.Xray.Vision()), cfg.Client.RemoteAddr},
 	} {
 		mode := side.enc.EncryptionMode()
 		if !config.ValidEncryption(side.enc.Encryption) {
 			return fmt.Errorf("[%s] encryption = %q: use one of %q", side.name, side.enc.Encryption,
-				[]string{config.EncNone, config.EncStealth, config.EncStealthPlus, config.EncShadow, config.EncScrap, config.EncSudoku, config.EncLedger, config.EncTide})
+				[]string{config.EncNone, config.EncStealth, config.EncStealthPlus, config.EncShadow, config.EncScrap, config.EncSudoku, config.EncLedger, config.EncTide, config.EncChameleon})
 		}
 		if side.carrier != "" {
 			// A managed HTTPS helper carries stealth or stealth+ inside it.
@@ -292,6 +294,11 @@ func checkEncryption(cfg *config.Config) error {
 				return fmt.Errorf("[%s] encryption = %q: the %s transport carries %q", side.name, mode, side.tr, modes)
 			}
 			return fmt.Errorf("[%s] encryption = %q: only tcp, tcpmux, ws, wss, wsmux and wssmux take an encryption", side.name, mode)
+		}
+		if mode == config.EncChameleon {
+			if _, err := config.ChameleonCovers(side.enc.Chameleon, addrPortNumber(side.addr)); err != nil {
+				return fmt.Errorf("[%s] %v", side.name, err)
+			}
 		}
 		if side.enc.Splash && !config.SplashAllowed(side.tr, mode) {
 			return fmt.Errorf("[%s] splash = true: padding in the clear hides nothing — use wss/wssmux or set an encryption", side.name)
@@ -730,4 +737,14 @@ func warnUnusedStreamBuffer(cfg *config.Config) {
 	if cfg.Client.MaxStreamBuffer > 0 && cfg.Client.MuxVersion == 1 && cfg.Client.RemoteAddr != "" {
 		logger.Warn(unusedStreamBufferWarning)
 	}
+}
+
+// addrPortNumber is the port of a host:port, or 0.
+func addrPortNumber(addr string) int {
+	_, p, err := net.SplitHostPort(addr)
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(p)
+	return n
 }

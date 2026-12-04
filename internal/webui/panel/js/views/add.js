@@ -81,7 +81,7 @@ export function addView(ctx) {
          and the two raw carriers own their own drawer. A field that does not
          belong to the chosen transport is not shown, because writing it would
          put a key in the config that transport never reads. */
-      const isMux = t => ['tcpmux', 'sudoku', 'ledger', 'tide', 'wsmux', 'wssmux', 'kcp', 'xdi', 'spoof', 'pck'].includes(t);
+      const isMux = t => ['tcpmux', 'sudoku', 'ledger', 'tide', 'chameleon', 'wsmux', 'wssmux', 'kcp', 'xdi', 'spoof', 'pck'].includes(t);
       const isKCP = t => ['kcp', 'xdi', 'spoof', 'pck'].includes(t);
       const isHTTPS = t => ['naive', 'xhttp', 'vision'].includes(t);
       const needsTLS = t => ['wss', 'wssmux'].includes(t);
@@ -133,11 +133,12 @@ export function addView(ctx) {
         const iran = chosen.side === 'server';
         const row = sel => root.querySelector(sel)?.closest('.f3, .tg3');
         const set = (sel, yes) => { const r = row(sel); if (r) r.hidden = !yes; };
-        const proxyOK = ['tcp', 'tcpmux', 'sudoku', 'ledger', 'tide', 'kcp', 'wsmux', 'wssmux', 'stealth', 'quic', 'pck'].includes(t);
+        const proxyOK = ['tcp', 'tcpmux', 'sudoku', 'ledger', 'tide', 'chameleon', 'kcp', 'wsmux', 'wssmux', 'stealth', 'quic', 'pck'].includes(t);
         set('[data-name="proxyProtocol"]', iran && proxyOK);
         // udp forwards UDP ports by nature; the HTTPS helpers carry TCP only.
         set('#ft-portProtocol', iran && t !== 'udp' && !isHTTPS(t));
         set('#ft-zeroCopy', t === 'tcp');
+        set('[name="tune.covers"]', t === 'chameleon'); // Chameleon's covers and their ports
         // Encryption: offered where the transport carries more than none, with
         // only the modes it carries; a mode it does not falls back to none.
         const modes = (opts.encryption || {})[t] || [];

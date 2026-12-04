@@ -144,12 +144,12 @@ function read(root) {
  * server refuses several of these by name and a form that collects an answer
  * only to have it rejected is worse than one that never asked.
  */
-const isMux = t => ['tcpmux', 'sudoku', 'ledger', 'tide', 'wsmux', 'wssmux', 'kcp', 'xdi', 'spoof', 'pck'].includes(t);
+const isMux = t => ['tcpmux', 'sudoku', 'ledger', 'tide', 'chameleon', 'wsmux', 'wssmux', 'kcp', 'xdi', 'spoof', 'pck'].includes(t);
 const needsTLS = t => ['wss', 'wssmux'].includes(t);
 const isKCP = t => ['kcp', 'xdi', 'spoof', 'pck'].includes(t);
 const isDatagram = t => ['udp', 'kcp', 'xdi', 'quic', 'pck'].includes(t);
 const takesProxyProtocol = t =>
-  ['tcp', 'tcpmux', 'sudoku', 'ledger', 'tide', 'kcp', 'wsmux', 'wssmux', 'stealth', 'quic', 'pck'].includes(t);
+  ['tcp', 'tcpmux', 'sudoku', 'ledger', 'tide', 'chameleon', 'kcp', 'wsmux', 'wssmux', 'stealth', 'quic', 'pck'].includes(t);
 
 function shapeForTransport(root, settings, tunnel) {
   const t = String(settings.transport || tunnel?.transport || '').toLowerCase();

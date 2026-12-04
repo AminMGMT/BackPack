@@ -142,6 +142,8 @@ type FineTune struct {
 	Encryption string `json:"encryption"`
 	Splash     bool   `json:"splash"`
 	ShadowSNI  string `json:"shadowSni"`
+	// Covers is Chameleon's list, comma separated (config: chameleon).
+	Covers string `json:"covers"`
 
 	// sent is the set of keys a form actually posted, when it came from JSON.
 	// See UnmarshalJSON. Nil means built in code, where every field counts.
@@ -275,6 +277,7 @@ func tuneOf(s TunnelSpec) FineTune {
 		Encryption:      s.Encryption.EncryptionMode(),
 		Splash:          s.Encryption.Splash,
 		ShadowSNI:       s.Encryption.ShadowSNI,
+		Covers:          strings.Join(s.Encryption.Chameleon, ", "),
 	}
 }
 
@@ -320,6 +323,9 @@ func (f FineTune) apply(s *TunnelSpec) {
 		s.SetEncryption(f.Encryption)
 	} else if f.has("splash") {
 		s.SetEncryption(s.Encryption.EncryptionMode())
+	}
+	if f.has("covers") {
+		s.Encryption.Chameleon = splitCovers(f.Covers)
 	}
 	// Heartbeat is the one number whose zero is meaningful — it disables the
 	// heartbeat, which the CLI offers in as many words.

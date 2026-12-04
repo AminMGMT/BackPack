@@ -3,6 +3,7 @@ package manage
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -68,7 +69,7 @@ func SetupServer() {
 	portAnswer := ""
 	if managedTransport(transport) {
 		portAnswer = tui.PromptDefault("Tunnel Port", managedPublicPort())
-	} else if transport == "ledger" || transport == "tide" {
+	} else if transport == "ledger" || transport == "tide" || transport == "chameleon" {
 		portAnswer = tui.PromptDefault("Tunnel Port", "8080") // where a log collector listens
 	} else {
 		portAnswer = tui.Prompt("Tunnel Port: ")
@@ -104,6 +105,11 @@ func SetupServer() {
 		tui.Warn("No Address — The Kharej Will Be Asked For It.")
 	}
 
+	if transport == "chameleon" && !askChameleonCovers(&s, bind.Port, true) {
+		tui.PressEnter()
+		return
+	}
+
 	// A bare 443 is Iran's 443 to the kharej's own 127.0.0.1:443. Elsewhere:
 	// 443=127.0.0.1:2096; several backends: 443=127.0.0.1:2096|127.0.0.1:2097.
 	s.Ports = parsePorts(tui.Prompt("Forwarded Ports (e.g. 443, 8080=127.0.0.1:2096): "))
@@ -117,7 +123,13 @@ func SetupServer() {
 		tui.PressEnter()
 		return
 	}
-	if busy := reverseBusyPorts(s.Ports, s.BindAddr, s.Transport); len(busy) > 0 {
+	busy := reverseBusyPorts(s.Ports, s.BindAddr, s.Transport)
+	for _, p := range chameleonPorts(s.Encryption) {
+		if forwardsPort(s.Ports, p) {
+			busy = append(busy, p)
+		}
+	}
+	if len(busy) > 0 {
 		tui.Error("Already in use on this server: " + strings.Join(busy, ", ") +
 			" — the tunnel port or the web panel's own port is the usual one. Pick other ports.")
 		tui.PressEnter()
@@ -265,6 +277,10 @@ func SetupClient() {
 	}
 
 	// The transport's own questions.
+	if transport == "chameleon" && !askChameleonCovers(&s, remotePort, false) {
+		tui.PressEnter()
+		return
+	}
 	if managedTransport(transport) {
 		if !setupManagedCarrier(&s, transport, s.RemoteAddr, remoteHost) {
 			tui.PressEnter()
@@ -538,6 +554,9 @@ func summariseReverse(s TunnelSpec, host, link string) {
 		ports := strings.Join(s.Ports, ", ") + "  (" + portProtocolLabel(s.PortProtocol()) + ")"
 		row("Forwarded Ports", ports)
 		row("Kharej Serves", strings.Join(forwardTargets(s.Ports), ", "))
+		if ports := chameleonPorts(s.Encryption); len(ports) > 0 {
+			row("Cover Ports", strings.Join(ports, ", ")+"  (open them too)")
+		}
 		if s.Encryption.Encrypted() && experimentalOf(s.Transport, s.Encryption.EncryptionMode()) == "" {
 			row("Encryption", encryptionLabel(s.Encryption.EncryptionMode()))
 		}
@@ -715,4 +734,100 @@ func finishSetup(s TunnelSpec) bool {
 		tui.Warn(fmt.Sprintf("Tunnel %q Created But Not Active — Check Its Log.", s.Name))
 	}
 	return true
+}
+
+// chameleonOwnPorts is what the wizard suggests for the covers that get a
+// port of their own, in ChameleonCoverNames order after Ledger, which keeps
+// the tunnel port: ports other HTTPS and plain services use.
+var chameleonOwnPorts = []int{2083, 2087, 8443, 2053, 2096, 8880, 2052, 2082}
+
+// askChameleonCovers asks where Chameleon's covers listen: Ledger on the
+// tunnel port and Sudoku, its entropy layout and Stealth+ on ports of their
+// own (free ones suggested), or all four on the tunnel port. The kharej,
+// typed by hand, gives the ports as the Iran server has them.
+func askChameleonCovers(s *TunnelSpec, tunnelPort string, iran bool) bool {
+	own := []string{config.CoverSudoku, config.CoverEntropy, config.CoverStealth}
+	question := "Ports For Sudoku, Entropy, Stealth+ (Empty: All On The Tunnel Port)"
+	suggest := ""
+	if iran {
+		if !tui.Confirm("Give Each Cover A Port Of Its Own", true) {
+			s.Encryption.Chameleon = nil
+			return true
+		}
+		question = "Ports For Sudoku, Entropy, Stealth+"
+		var free []string
+		for _, p := range chameleonOwnPorts {
+			if ps := strconv.Itoa(p); ps != tunnelPort && !portHeld(net.JoinHostPort("", ps)) {
+				free = append(free, ps)
+			}
+			if len(free) == len(own) {
+				break
+			}
+		}
+		suggest = strings.Join(free, ", ")
+	}
+	answer := strings.TrimSpace(tui.PromptDefault(question, suggest))
+	if answer == "" {
+		s.Encryption.Chameleon = nil
+		return true
+	}
+	ports := strings.FieldsFunc(answer, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(ports) != len(own) {
+		tui.Error(fmt.Sprintf("Give %d ports, one for each of Sudoku, Entropy and Stealth+.", len(own)))
+		return false
+	}
+	list := []string{config.CoverLedger}
+	for i, p := range ports {
+		if !validPort(p) || p == tunnelPort || slices.Contains(ports[:i], p) {
+			tui.Error(p + " Is Not A Free Port Of Its Own.")
+			return false
+		}
+		if iran && portHeld(net.JoinHostPort("", p)) {
+			tui.Error(p + " Is Already In Use On This Server.")
+			return false
+		}
+		list = append(list, own[i]+":"+p)
+	}
+	s.Encryption.Chameleon = list
+	return true
+}
+
+// chameleonPorts is the ports Chameleon's covers have of their own.
+func chameleonPorts(e config.EncryptionConfig) []string {
+	if e.EncryptionMode() != config.EncChameleon {
+		return nil
+	}
+	var out []string
+	for _, item := range e.Chameleon {
+		if _, p, ok := strings.Cut(item, ":"); ok {
+			out = append(out, strings.TrimSpace(p))
+		}
+	}
+	return out
+}
+
+// forwardsPort reports whether one of the forwarded port specs listens on
+// port.
+func forwardsPort(specs []string, port string) bool {
+	n, err := strconv.Atoi(port)
+	if err != nil {
+		return false
+	}
+	for _, spec := range specs {
+		local, _, _ := strings.Cut(strings.TrimSpace(spec), "=")
+		local = strings.TrimSpace(local)
+		if _, p, err := net.SplitHostPort(local); err == nil {
+			local = p
+		}
+		lo, hi, isRange := strings.Cut(local, "-")
+		if !isRange {
+			hi = lo
+		}
+		from, err1 := strconv.Atoi(strings.TrimSpace(lo))
+		to, err2 := strconv.Atoi(strings.TrimSpace(hi))
+		if err1 == nil && err2 == nil && from <= n && n <= to {
+			return true
+		}
+	}
+	return false
 }

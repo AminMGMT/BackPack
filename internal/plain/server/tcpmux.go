@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"runtime"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -75,6 +76,11 @@ type TcpMuxConfig struct {
 	Admit func(ctx context.Context, conn net.Conn) (net.Conn, bool)
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// Lifetime, when set, is how long a new session takes streams: when it
+	// is up the session takes no more, the kharej is asked for another, and
+	// it closes once its streams have ended. 0, or nil, is for ever.
+	// Backpack, for Chameleon (core.Layer.Lifetime).
+	Lifetime func() time.Duration
 }
 
 func NewTcpMuxServer(parentCtx context.Context, config *TcpMuxConfig, logger *logrus.Logger) *TcpMuxTransport {
@@ -325,8 +331,17 @@ func (s *TcpMuxTransport) tunnelListener(g *tcpMuxGen) {
 		return
 	}
 
-	// Backpack: the tunnel's encryption, run on every connection accepted.
-	listener = s.config.Layer.Listener(listener, s.logger)
+	// Backpack: the tunnel's encryption, run on every connection accepted;
+	// Chameleon's covers on ports of their own listen there too.
+	host, _, _ := net.SplitHostPort(s.config.BindAddr)
+	listener, err = s.config.Layer.ListenAll(listener, func(port int) (net.Listener, error) {
+		return core.ListenWithBuffers("tcp", net.JoinHostPort(host, strconv.Itoa(port)),
+			s.config.SO_RCVBUF, s.config.SO_SNDBUF, s.config.MSS, s.config.KeepAlive, !s.config.Nodelay)
+	}, s.logger)
+	if err != nil {
+		s.logger.Fatalf("failed to start listener: %v", err)
+		return
+	}
 
 	defer s.holds.Hold()()
 	defer listener.Close()
@@ -541,12 +556,34 @@ func (s *TcpMuxTransport) handleSession(g *tcpMuxGen, session *smux.Session) {
 	defer session.Close()
 	defer close(counter)
 
+	// Backpack: a session with a lifetime retires when it is up.
+	var retire <-chan time.Time
+	if s.config.Lifetime != nil {
+		if d := s.config.Lifetime(); d > 0 {
+			t := time.NewTimer(d)
+			defer t.Stop()
+			retire = t.C
+		}
+	}
+
 	for {
 		// +1 for mux connection counter
-		counter <- struct{}{}
+		select {
+		case counter <- struct{}{}:
+		case <-retire:
+			s.retire(g, session, counter)
+			return
+		case <-g.ctx.Done():
+			return
+		}
 
 		select {
 		case <-g.ctx.Done():
+			return
+
+		case <-retire:
+			<-counter // the slot just taken carries nothing
+			s.retire(g, session, counter)
 			return
 
 		case incomingConn := <-g.localChannel:
@@ -580,6 +617,28 @@ func (s *TcpMuxTransport) handleSession(g *tcpMuxGen, session *smux.Session) {
 				atomic.AddInt32(&g.streamCounter, -1)
 				<-counter // read signal from the channel
 			}()
+		}
+	}
+}
+
+// retire ends a session whose lifetime is up: it takes no more streams, the
+// kharej is asked for a session to replace it, and it returns once the
+// streams on it have ended (holding every slot of counter), the session
+// closed, or the generation ended. Backpack.
+func (s *TcpMuxTransport) retire(g *tcpMuxGen, session *smux.Session, counter chan struct{}) {
+	atomic.AddInt32(&g.sessionCounter, -1)
+	select {
+	case g.reqNewConnChan <- struct{}{}:
+	default:
+		s.logger.Warn("request new connection channel is full")
+	}
+	for range cap(counter) {
+		select {
+		case counter <- struct{}{}:
+		case <-session.CloseChan():
+			return
+		case <-g.ctx.Done():
+			return
 		}
 	}
 }

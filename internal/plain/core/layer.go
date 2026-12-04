@@ -38,6 +38,7 @@ type Layer struct {
 	splash bool
 	token  string
 	host   string // the Iran server's host, which scrap's request names
+	cham   *chameleonState
 }
 
 // ForHost sets the host scrap's request names (the kharej's remote address)
@@ -57,7 +58,11 @@ func NewLayer(e config.EncryptionConfig, token string) *Layer {
 	if !e.Encrypted() && !e.Splash {
 		return nil
 	}
-	return &Layer{mode: e.EncryptionMode(), splash: e.Splash, token: token}
+	l := &Layer{mode: e.EncryptionMode(), splash: e.Splash, token: token}
+	if l.mode == config.EncChameleon {
+		l.cham = &chameleonState{list: e.Chameleon}
+	}
+	return l
 }
 
 // Mode names the layer, for logs.
@@ -79,6 +84,11 @@ func (l *Layer) Client(c net.Conn) (net.Conn, error) {
 	if l == nil {
 		return c, nil
 	}
+	if l.mode == config.EncChameleon {
+		// A cover on the port c reached; the pool picks its port with Cover.
+		cover, _ := l.Cover(c.RemoteAddr().String(), true)
+		return cover.Client(c)
+	}
 	var (
 		w   net.Conn
 		err error
@@ -94,6 +104,8 @@ func (l *Layer) Client(c net.Conn) (net.Conn, error) {
 		w, err = scrapClient(c, l.token, l.host)
 	case config.EncSudoku:
 		w, err = network.NoiseClientConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
+	case modeEntropy:
+		w, err = network.NoiseClientConn(newSudokuConnWith(c, sudokuEntropy), l.token, layerHandshakeTimeout)
 	case config.EncLedger:
 		w, err = ledgerClient(c, l.token, l.host)
 	case config.EncTide:
@@ -115,6 +127,16 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 	if l == nil {
 		return c, nil
 	}
+	if l.mode == config.EncChameleon {
+		// Every cover the tunnel port takes, told apart by what c sends.
+		var covers portCovers
+		for _, cv := range l.coversFor(0) {
+			if cv.Port == 0 {
+				covers = append(covers, l.cover(cv.Name))
+			}
+		}
+		return covers.server(c)
+	}
 	var (
 		w   net.Conn
 		err error
@@ -130,6 +152,8 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 		w, err = scrapServer(c, l.token)
 	case config.EncSudoku:
 		w, err = network.NoiseServerConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
+	case modeEntropy:
+		w, err = network.NoiseServerConn(newSudokuConnWith(c, sudokuEntropy), l.token, layerHandshakeTimeout)
 	case config.EncLedger:
 		w, err = ledgerServer(c, l.token)
 	case config.EncTide:
@@ -210,20 +234,47 @@ func (l *Layer) Listener(ln net.Listener, logger *logrus.Logger) net.Listener {
 	if l == nil {
 		return ln
 	}
-	ll := &layerListener{Listener: ln, ready: make(chan net.Conn), done: make(chan struct{})}
-	go ll.run(l, logger)
+	ll := newLayerListener(ln)
+	var tide *tideJoiner
+	if l.mode == config.EncTide {
+		// Tide's connections come in parts, and a part is handed on only
+		// with the rest of its session.
+		tide = newTideJoiner(func(w net.Conn) bool { return ll.hand(l.wrapSplash(w)) }, logger)
+		go func() {
+			<-ll.done
+			tide.closeAll()
+		}()
+	}
+	go ll.serve(ln, l.Server, tide, logger)
 	return ll
 }
 
 type layerListener struct {
 	net.Listener
+	extra []net.Listener // more ports whose connections come out of this one
 	ready chan net.Conn
 	done  chan struct{}
 	once  sync.Once
 	err   error // why the accept loop ended; set before done is closed
 }
 
-func (ll *layerListener) run(l *Layer, logger *logrus.Logger) {
+func newLayerListener(ln net.Listener) *layerListener {
+	return &layerListener{Listener: ln, ready: make(chan net.Conn), done: make(chan struct{})}
+}
+
+// hand passes a connection that completed its handshake to Accept.
+func (ll *layerListener) hand(w net.Conn) bool {
+	select {
+	case ll.ready <- w:
+		return true
+	case <-ll.done:
+		return false
+	}
+}
+
+// serve accepts on raw and runs handshake on each connection; tide, when
+// set, joins Tide's parts first.
+func (ll *layerListener) serve(raw net.Listener, handshake func(net.Conn) (net.Conn, error), tide *tideJoiner, logger *logrus.Logger) {
 	sem := make(chan struct{}, layerHandshakes)
 	// Only a closed listener ends the loop. Anything else — above all running
 	// out of file descriptors, which every accept returns at once until some
@@ -235,24 +286,9 @@ func (ll *layerListener) run(l *Layer, logger *logrus.Logger) {
 		<-ll.done
 		cancel()
 	}()
-	// Tide's connections come in parts, and a part is handed on only with
-	// the rest of its session.
-	hand := func(w net.Conn) bool {
-		select {
-		case ll.ready <- w:
-			return true
-		case <-ll.done:
-			return false
-		}
-	}
-	var tide *tideJoiner
-	if l.mode == config.EncTide {
-		tide = newTideJoiner(func(w net.Conn) bool { return hand(l.wrapSplash(w)) }, logger)
-		defer tide.closeAll()
-	}
 	var backoff acceptloop.Backoff
 	for {
-		c, err := ll.Listener.Accept()
+		c, err := raw.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				ll.closeWith(err)
@@ -273,16 +309,16 @@ func (ll *layerListener) run(l *Layer, logger *logrus.Logger) {
 		}
 		go func() {
 			defer func() { <-sem }()
-			w, err := l.Server(c)
+			w, err := handshake(c)
 			if err != nil {
-				logger.Debugf("%s handshake failed from %s: %v", l.mode, c.RemoteAddr(), err)
+				logger.Debugf("handshake failed from %s: %v", c.RemoteAddr(), err)
 				return
 			}
 			if tide != nil {
 				tide.admit(w)
 				return
 			}
-			if !hand(w) {
+			if !ll.hand(w) {
 				w.Close()
 			}
 		}()
@@ -312,6 +348,9 @@ func (ll *layerListener) closeWith(why error) error {
 		ll.err = why
 		close(ll.done)
 		err = ll.Listener.Close()
+		for _, x := range ll.extra {
+			x.Close()
+		}
 	})
 	return err
 }

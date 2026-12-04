@@ -37,6 +37,7 @@ var encryptionCases = []struct{ transport, mode string }{
 	{"tcpmux", "sudoku"},
 	{"tcpmux", "ledger"},
 	{"tcpmux", "tide"},
+	{"tcpmux", "chameleon"},
 }
 
 func TestEncryptedTunnelsCarryTraffic(t *testing.T) {
@@ -331,5 +332,27 @@ func ingestAPIAnswers(t *testing.T, mode string) {
 	}
 	if got := ask("\x16\x03\x01\x02\x00garbage\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 400 Bad Request") {
 		t.Fatalf("garbage was answered with %q, want 400", got)
+	}
+}
+
+// Chameleon with its covers on ports of their own: the tunnel carries
+// traffic over all of them, and each port is open on Iran.
+func TestChameleonCoversOnTheirOwnPorts(t *testing.T) {
+	bin := currentBinary(t)
+	a, b, c := freePort(t), freePort(t), freePort(t)
+	enc := fmt.Sprintf("encryption = \"chameleon\"\nchameleon = [\"ledger\", \"sudoku:%d\", \"entropy:%d\", \"stealth+:%d\"]\n", a, b, c)
+	entry, _ := startEncryptedPair(t, bin, "tcpmux", enc, enc)
+	if err := awaitEcho(entry, 25*time.Second); err != nil {
+		t.Fatalf("the tunnel never carried traffic: %v", err)
+	}
+	if err := concurrentEchoes(entry, 32, 64<<10); err != nil {
+		t.Fatalf("the tunnel failed under load: %v", err)
+	}
+	for _, p := range []int{a, b, c} {
+		conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", fmt.Sprint(p)), 2*time.Second)
+		if err != nil {
+			t.Fatalf("cover port %d is not open: %v", p, err)
+		}
+		conn.Close()
 	}
 }

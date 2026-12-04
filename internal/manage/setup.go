@@ -72,11 +72,12 @@ var experimentalGroup = transportGroup{"Experimental", "new shapes — the same 
 	{"Sudoku", "Stealth written as plain text: the stream looks like text, not random bytes", "sudoku"},
 	{"Ledger", "looks like a log agent uploading to a collector — HTTP POSTs of JSON lines", "ledger"},
 	{"Tide", "Ledger over several connections: uploads spread out, replies on a config watch", "tide"},
+	{"Chameleon", "a different cover per connection — Sudoku, Ledger, Stealth+ — each on its own port", "chameleon"},
 }}
 
 // experimentalEncryption is the encryption each Experimental transport is
 // tcpmux with; the transport's name is its encryption's.
-var experimentalEncryption = map[string]string{"sudoku": config.EncSudoku, "ledger": config.EncLedger, "tide": config.EncTide}
+var experimentalEncryption = map[string]string{"sudoku": config.EncSudoku, "ledger": config.EncLedger, "tide": config.EncTide, "chameleon": config.EncChameleon}
 
 // experimentalBase is what an Experimental transport runs on: the engine
 // transport and the encryption that make it.

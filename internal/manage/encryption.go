@@ -24,6 +24,7 @@ var encryptionOptions = []struct {
 	{config.EncSudoku, tui.Option{Title: "Sudoku", Desc: "Stealth written as plain text — experimental"}},
 	{config.EncLedger, tui.Option{Title: "Ledger", Desc: "a log agent's uploads — experimental"}},
 	{config.EncTide, tui.Option{Title: "Tide", Desc: "Ledger over several connections — experimental"}},
+	{config.EncChameleon, tui.Option{Title: "Chameleon", Desc: "a different cover per connection — experimental"}},
 }
 
 // encryptionLabel names a mode for a summary line.

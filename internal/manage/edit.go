@@ -190,10 +190,14 @@ func ChangeTransport(name, transport string) error {
 // panel change the transport and the ports in a single restart.
 func switchTransport(s *TunnelSpec, transport string) error {
 	if base, enc, ok := experimentalBase(transport); ok {
+		covers := s.Encryption.Chameleon // a link's, kept across the switch
 		if err := switchTransport(s, base); err != nil {
 			return err
 		}
 		s.SetEncryption(enc)
+		if enc == config.EncChameleon {
+			s.Encryption.Chameleon = covers
+		}
 		return nil
 	}
 	// An Experimental transport's setting stays with it.
