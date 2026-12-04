@@ -571,6 +571,26 @@ not HTTP. The wizard suggests port 8080. It is tcpmux with
 Plain HTTP can be read along the way: test it on the route before relying on
 it.
 
+### Tide
+
+Ledger with the two directions on different connections. A Tide group is
+four log-shipper connections that carry only kharej → Iran (Ledger's POSTs)
+and one more that carries Iran → kharej for all four: a configuration watch,
+one long `POST` to a path such as `/api/v1/config/watch` whose streamed
+answer is JSON lines with the bytes in `value`, each tagged with the
+connection it belongs to. So no connection carries much both ways — a log
+shipper only uploads, a watcher only downloads — and each looks like the
+thing it pretends to be. Every connection is its own Stealth session.
+
+Each of the four is one pooled tcpmux connection, with its own bytes in order
+on its own socket: a lost packet holds up only that connection, as on tcpmux.
+One group fills four places in the pool. The control channel is one Ledger
+connection. Without the token the port answers as Ledger's does. It is tcpmux
+with `encryption = "tide"` on both servers; the wizard suggests port 8080.
+
+With both servers and a 70 ms path on one machine it measured 2036 ↓ /
+1980 ↑ Mbit/s, against Ledger's 1943 / 1135 and tcpmux's 2282 / 1865.
+
 ## خلاصهٔ فارسی
 
 هر تونل روی **یک ترنسپورت** حمل می‌شود که موقع ساخت انتخاب می‌شود و بعداً از

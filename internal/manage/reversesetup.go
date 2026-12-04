@@ -68,7 +68,7 @@ func SetupServer() {
 	portAnswer := ""
 	if managedTransport(transport) {
 		portAnswer = tui.PromptDefault("Tunnel Port", managedPublicPort())
-	} else if transport == "ledger" {
+	} else if transport == "ledger" || transport == "tide" {
 		portAnswer = tui.PromptDefault("Tunnel Port", "8080") // where a log collector listens
 	} else {
 		portAnswer = tui.Prompt("Tunnel Port: ")

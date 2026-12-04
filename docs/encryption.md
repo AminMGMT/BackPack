@@ -18,6 +18,7 @@ tunnel that never comes up — never one that quietly runs in the clear.
 | `scrap` | TCP, TCP Mux | Stealth+ inside an ordinary HTTP/1.1 upload: a `POST` with a one-use cookie and a chunked body. Anything without the token is answered as nginx: `404` to a request, `400` to anything that is not HTTP, and a copied request is refused the second time |
 | `sudoku` | TCP Mux | Stealth written as printable text: the [Sudoku](transports.md#experimental-family) transport. Chosen as a transport, not here |
 | `ledger` | TCP Mux | Stealth inside a log shipper's HTTP POSTs of JSON lines: the [Ledger](transports.md#ledger) transport. Chosen as a transport, not here |
+| `tide` | TCP Mux | Ledger with each direction on its own connections: the [Tide](transports.md#tide) transport. Chosen as a transport, not here |
 
 On WS and WSS with an encryption, the upgrade's `Authorization` header carries
 a value derived from the token; the token itself is refused.

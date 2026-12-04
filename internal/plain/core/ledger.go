@@ -70,6 +70,9 @@ var (
 	ledgerPaths   = []string{"/api/v1/logs/bulk", "/api/v1/logs", "/ingest/v1/logs", "/v1/logs/bulk"}
 	ledgerAgents  = []string{"Fluent-Bit/3.2.4", "Vector/0.43.1", "fluent-bit/3.1.9"}
 	ledgerLoggers = []string{"app", "api", "worker", "nginx", "scheduler", "auth", "billing"}
+	// tideWatchPaths are where a Tide kharej watches its configuration: the
+	// one long request whose streamed answer carries Iran's direction.
+	tideWatchPaths = []string{"/api/v1/config/watch", "/v1/agent/config/stream"}
 )
 
 func ledgerMAC(token string, nonce []byte, minute int64) []byte {
@@ -119,9 +122,11 @@ func ledgerFresh(nonce []byte) bool {
 }
 
 // ledgerVerdict is what the collector makes of a request head: "" for this
-// tunnel's, else the status it answers with.
-func ledgerVerdict(req *http.Request, token string) string {
-	if req.Method != http.MethodPost || !slices.Contains(ledgerPaths, req.URL.Path) {
+// tunnel's, else the status it answers with. Tide's collector also takes the
+// configuration watch.
+func ledgerVerdict(req *http.Request, token string, tide bool) string {
+	known := slices.Contains(ledgerPaths, req.URL.Path) || tide && slices.Contains(tideWatchPaths, req.URL.Path)
+	if req.Method != http.MethodPost || !known {
 		return "404 Not Found"
 	}
 	auth, ok := strings.CutPrefix(req.Header.Get("Authorization"), "Bearer ")
@@ -163,11 +168,20 @@ var errLedgerRefused = errors.New("ledger: not this tunnel's request")
 // ledgerClient opens c as the kharej: the agent's first POST goes out with
 // the Noise handshake in its first lines.
 func ledgerClient(c net.Conn, token, host string) (net.Conn, error) {
+	return ledgerClientAs(c, token, host, false)
+}
+
+// ledgerClientAs is ledgerClient, or with watch Tide's configuration watch.
+func ledgerClientAs(c net.Conn, token, host string, watch bool) (net.Conn, error) {
 	if host == "" {
 		host = "localhost"
 	}
 	lc := newLedgerConn(c, bufio.NewReaderSize(c, ledgerHeadMax), token, true)
 	lc.host = host
+	if watch {
+		lc.watch = true
+		lc.path = tideWatchPaths[lc.rng.IntN(len(tideWatchPaths))]
+	}
 	lc.awaitHead = true
 	_ = c.SetDeadline(time.Now().Add(layerHandshakeTimeout))
 	w, err := network.NoiseClientConn(lc, token, layerHandshakeTimeout)
@@ -181,6 +195,12 @@ func ledgerClient(c net.Conn, token, host string) (net.Conn, error) {
 // ledgerServer opens c as the Iran server: a request with the bearer gets
 // the collector's 200 and the tunnel; anything else its refusal.
 func ledgerServer(c net.Conn, token string) (net.Conn, error) {
+	return ledgerServerAs(c, token, false)
+}
+
+// ledgerServerAs is ledgerServer, or with tide Tide's collector, which also
+// takes the configuration watch.
+func ledgerServerAs(c net.Conn, token string, tide bool) (net.Conn, error) {
 	_ = c.SetDeadline(time.Now().Add(layerHandshakeTimeout))
 	br := bufio.NewReaderSize(c, ledgerHeadMax)
 	req, err := http.ReadRequest(br)
@@ -191,7 +211,7 @@ func ledgerServer(c net.Conn, token string) (net.Conn, error) {
 		}
 		return nil, errLedgerRefused
 	}
-	if why := ledgerVerdict(req, token); why != "" {
+	if why := ledgerVerdict(req, token, tide); why != "" {
 		_, _ = c.Write(ledgerRefusal(why))
 		return nil, errLedgerRefused
 	}
@@ -199,6 +219,8 @@ func ledgerServer(c net.Conn, token string) (net.Conn, error) {
 		return nil, err
 	}
 	lc := newLedgerConn(c, br, token, false)
+	lc.tide = tide
+	lc.watch = slices.Contains(tideWatchPaths, req.URL.Path)
 	w, err := network.NoiseServerConn(lc, token, layerHandshakeTimeout)
 	if err != nil {
 		return nil, err
@@ -213,6 +235,9 @@ type ledgerConn struct {
 	token  string
 	client bool
 	host   string
+	tide   bool // the collector: Tide's, which also takes the watch
+	watch  bool // Tide's configuration watch, not a log batch
+	rev    uint64
 
 	wmu       sync.Mutex
 	enc       *sudokuEncoder
@@ -291,6 +316,12 @@ func (l *ledgerConn) appendLines(out, p []byte) []byte {
 				level = "debug"
 			}
 			out = fmt.Appendf(out, `{"ts":"%s","level":"%s","logger":"%s","msg":"`, ts, level, l.logger)
+		} else if l.watch {
+			if l.rev == 0 {
+				l.rev = 1000 + l.rng.Uint64N(1<<20)
+			}
+			l.rev++
+			out = fmt.Appendf(out, `{"ts":"%s","rev":%d,"key":"/agents/%s/config","value":"`, ts, l.rev, l.logger)
 		} else {
 			out = fmt.Appendf(out, `{"ts":"%s","status":"accepted","id":"%08x","detail":"`, ts, l.rng.Uint32())
 		}
@@ -429,7 +460,7 @@ func (l *ledgerConn) endOfBody() error {
 	if err != nil {
 		return err
 	}
-	if why := ledgerVerdict(req, l.token); why != "" {
+	if why := ledgerVerdict(req, l.token, l.tide); why != "" {
 		return errLedgerRefused
 	}
 	return l.rollover()
@@ -438,7 +469,10 @@ func (l *ledgerConn) endOfBody() error {
 // decodeLines takes the complete lines out of l.line and decodes their text.
 func (l *ledgerConn) decodeLines() error {
 	key := []byte(`"msg":"`)
-	if l.client {
+	switch {
+	case l.client && l.watch:
+		key = []byte(`"value":"`)
+	case l.client:
 		key = []byte(`"detail":"`)
 	}
 	rest := l.line

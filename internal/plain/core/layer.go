@@ -96,6 +96,8 @@ func (l *Layer) Client(c net.Conn) (net.Conn, error) {
 		w, err = network.NoiseClientConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
 	case config.EncLedger:
 		w, err = ledgerClient(c, l.token, l.host)
+	case config.EncTide:
+		w, err = tideClientSolo(c, l.token, l.host)
 	default:
 		err = errUnknownMode
 	}
@@ -130,6 +132,8 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 		w, err = network.NoiseServerConn(newSudokuConn(c), l.token, layerHandshakeTimeout)
 	case config.EncLedger:
 		w, err = ledgerServer(c, l.token)
+	case config.EncTide:
+		w, err = ledgerServerAs(c, l.token, true)
 	default:
 		err = errUnknownMode
 	}
@@ -143,7 +147,33 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 		c.Close()
 		return nil, err
 	}
+	if l.mode == config.EncTide {
+		// Splash, when on, goes on once the connection's session is known
+		// (Listener).
+		return w, nil
+	}
 	return l.wrapSplash(w), nil
+}
+
+// ClientPool is Client for tcpmux's pooled connections: the one connection,
+// except that Tide opens a group — the rest of its sockets with dial, which
+// must reach the same server as c — and returns each of its legs.
+func (l *Layer) ClientPool(c net.Conn, dial func() (net.Conn, error)) ([]net.Conn, error) {
+	if l == nil || l.mode != config.EncTide {
+		w, err := l.Client(c)
+		if err != nil {
+			return nil, err
+		}
+		return []net.Conn{w}, nil
+	}
+	legs, err := tideClient(c, dial, l.token, l.host)
+	if err != nil {
+		return nil, err
+	}
+	for i, leg := range legs {
+		legs[i] = l.wrapSplash(leg)
+	}
+	return legs, nil
 }
 
 // drainSlots bounds the refused connections being drained at once; past it a
@@ -205,6 +235,21 @@ func (ll *layerListener) run(l *Layer, logger *logrus.Logger) {
 		<-ll.done
 		cancel()
 	}()
+	// Tide's connections come in parts, and a part is handed on only with
+	// the rest of its session.
+	hand := func(w net.Conn) bool {
+		select {
+		case ll.ready <- w:
+			return true
+		case <-ll.done:
+			return false
+		}
+	}
+	var tide *tideJoiner
+	if l.mode == config.EncTide {
+		tide = newTideJoiner(func(w net.Conn) bool { return hand(l.wrapSplash(w)) }, logger)
+		defer tide.closeAll()
+	}
 	var backoff acceptloop.Backoff
 	for {
 		c, err := ll.Listener.Accept()
@@ -233,9 +278,11 @@ func (ll *layerListener) run(l *Layer, logger *logrus.Logger) {
 				logger.Debugf("%s handshake failed from %s: %v", l.mode, c.RemoteAddr(), err)
 				return
 			}
-			select {
-			case ll.ready <- w:
-			case <-ll.done:
+			if tide != nil {
+				tide.admit(w)
+				return
+			}
+			if !hand(w) {
 				w.Close()
 			}
 		}()

@@ -525,6 +525,8 @@ func TunnelCarrier(t Tunnel) string {
 		return "sudoku" // the Experimental transports, over tcpmux
 	case t.Encryption == config.EncLedger:
 		return "ledger"
+	case t.Encryption == config.EncTide:
+		return "tide"
 	}
 	if _, rest, found := strings.Cut(t.Transport, "/"); found {
 		return rest

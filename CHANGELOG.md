@@ -44,6 +44,10 @@ Not a release yet: the version and date are set when it is tagged.
   shipping NDJSON to a collector on Iran — HTTP POSTs in batches of 1–8 MB on
   one keep-alive connection — with Stealth inside the log lines. Without the
   token the port answers as an ingest API (JSON 404/401, 400).
+- **Tide, in the Experimental family:** Ledger with the directions apart.
+  Four log-shipper connections carry kharej → Iran, and one configuration
+  watch carries Iran → kharej for all of them, so no connection is heavy both
+  ways. Each of the four is its own pooled tcpmux connection.
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.

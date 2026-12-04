@@ -77,7 +77,7 @@ const connTestKind = "test"
 // ConnTestOptions.SpoofSrc); pck, on either side, and the reverse xdi
 // (xDiRvs) need root on both servers.
 var (
-	connTestReverse = []string{"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp", "xdi", "naive", "xhttp", "vision", "sudoku", "ledger"}
+	connTestReverse = []string{"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp", "xdi", "naive", "xhttp", "vision", "sudoku", "ledger", "tide"}
 	// The direct tunnel's carriers, all raw since v2.0.0 took udp and quic
 	// out, and kernel GRE — over IPv4 or IPv6, whichever the two servers
 	// reach each other on. Spoof joins them as above.

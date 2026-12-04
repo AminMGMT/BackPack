@@ -71,11 +71,12 @@ var icmpGroup = transportGroup{"ICMP", "rides inside ping — for a path that fi
 var experimentalGroup = transportGroup{"Experimental", "new shapes — the same build on both servers; the wire may change between versions", []transportEntry{
 	{"Sudoku", "Stealth written as plain text: the stream looks like text, not random bytes", "sudoku"},
 	{"Ledger", "looks like a log agent uploading to a collector — HTTP POSTs of JSON lines", "ledger"},
+	{"Tide", "Ledger over several connections: uploads spread out, replies on a config watch", "tide"},
 }}
 
 // experimentalEncryption is the encryption each Experimental transport is
 // tcpmux with; the transport's name is its encryption's.
-var experimentalEncryption = map[string]string{"sudoku": config.EncSudoku, "ledger": config.EncLedger}
+var experimentalEncryption = map[string]string{"sudoku": config.EncSudoku, "ledger": config.EncLedger, "tide": config.EncTide}
 
 // experimentalBase is what an Experimental transport runs on: the engine
 // transport and the encryption that make it.

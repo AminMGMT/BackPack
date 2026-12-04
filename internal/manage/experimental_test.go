@@ -71,7 +71,7 @@ func TestTheExperimentalFamilyOffersSudoku(t *testing.T) {
 		chooseEncryption(&plain, config.EncNone)
 		restore()
 	})
-	if strings.Contains(out, "Sudoku") || strings.Contains(out, "Ledger") {
+	if strings.Contains(out, "Sudoku") || strings.Contains(out, "Ledger") || strings.Contains(out, "Tide") {
 		t.Fatal("tcpmux's encryption question offers an Experimental transport")
 	}
 }
@@ -94,7 +94,7 @@ func TestThePanelBuildsSudoku(t *testing.T) {
 // selects it by its own name, and saving that form unchanged changes nothing.
 // Picking TCP Mux on purpose does turn it back into one.
 func TestEditingAnExperimentalTunnelKeepsItsTransport(t *testing.T) {
-	for _, name := range []string{"sudoku", "ledger"} {
+	for _, name := range []string{"sudoku", "ledger", "tide"} {
 		var s TunnelSpec
 		s.Role = "server"
 		if err := switchTransport(&s, name); err != nil {
@@ -117,7 +117,7 @@ func TestEditingAnExperimentalTunnelKeepsItsTransport(t *testing.T) {
 		t.Fatal("tcpmux lost its encryption question")
 	}
 	for _, m := range append(encryptionChoicesFor(plain), EncryptionByTransport()["tcpmux"]...) {
-		if m == config.EncSudoku || m == config.EncLedger {
+		if m == config.EncSudoku || m == config.EncLedger || m == config.EncTide {
 			t.Fatalf("tcpmux offers %q as an encryption; it is a transport", m)
 		}
 	}

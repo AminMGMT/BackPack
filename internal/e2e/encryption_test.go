@@ -36,6 +36,7 @@ var encryptionCases = []struct{ transport, mode string }{
 	// The Experimental Sudoku transport: tcpmux with encryption = "sudoku".
 	{"tcpmux", "sudoku"},
 	{"tcpmux", "ledger"},
+	{"tcpmux", "tide"},
 }
 
 func TestEncryptedTunnelsCarryTraffic(t *testing.T) {
@@ -87,7 +88,7 @@ func TestEncryptedPortAnswersAProbeWithNothing(t *testing.T) {
 		if tc.transport != "tcp" && tc.transport != "tcpmux" {
 			continue // a websocket port is a web server; see the next test
 		}
-		if tc.mode == "scrap" || tc.mode == "ledger" {
+		if tc.mode == "scrap" || tc.mode == "ledger" || tc.mode == "tide" {
 			continue // they answer as a web server does; see TestScrapAnswersLikeNginx, TestLedgerAnswersLikeAnIngestAPI
 		}
 		t.Run(tc.transport+"/"+tc.mode, func(t *testing.T) {
@@ -291,10 +292,17 @@ retry_interval = 1
 
 // A Ledger port is an ingest API to anyone without the token: 404 in JSON
 // for a request elsewhere, 401 for a POST without this tunnel's bearer, 400
-// for anything that is not HTTP.
+// for anything that is not HTTP. Tide's port is the same collector, and its
+// configuration watch refuses a wrong bearer the same way.
 func TestLedgerAnswersLikeAnIngestAPI(t *testing.T) {
+	for _, mode := range []string{"ledger", "tide"} {
+		t.Run(mode, func(t *testing.T) { ingestAPIAnswers(t, mode) })
+	}
+}
+
+func ingestAPIAnswers(t *testing.T, mode string) {
 	bin := currentBinary(t)
-	enc := encLines("ledger")
+	enc := encLines(mode)
 	_, tunnel := startEncryptedPair(t, bin, "tcpmux", enc, enc)
 	time.Sleep(time.Second)
 	ask := func(raw string) string {
@@ -315,6 +323,11 @@ func TestLedgerAnswersLikeAnIngestAPI(t *testing.T) {
 	if got := ask("POST /api/v1/logs/bulk HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer AAAA\r\nContent-Length: 0\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 401 Unauthorized") ||
 		!strings.Contains(got, `{"error":"unauthorized"}`) {
 		t.Fatalf("a POST with a wrong bearer was answered with %q, want a JSON 401", got)
+	}
+	if mode == "tide" {
+		if got := ask("POST /api/v1/config/watch HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer AAAA\r\nContent-Length: 0\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 401 Unauthorized") {
+			t.Fatalf("a watch with a wrong bearer was answered with %q, want a JSON 401", got)
+		}
 	}
 	if got := ask("\x16\x03\x01\x02\x00garbage\r\n\r\n"); !strings.HasPrefix(got, "HTTP/1.1 400 Bad Request") {
 		t.Fatalf("garbage was answered with %q, want 400", got)

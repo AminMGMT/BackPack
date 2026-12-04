@@ -265,22 +265,34 @@ func (c *TcpMuxTransport) channelHandler(g *clientGen) {
 func (c *TcpMuxTransport) tunnelDialer(g *clientGen) {
 	c.logger.Debugf("initiating new tunnel connection to address %s", c.config.RemoteAddr)
 
-	rawConn, err := c.config.Route.Dial(g.ctx, c.config.Route.Data(c.config.RemoteAddr), c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, 3, c.config.SO_RCVBUF, c.config.SO_SNDBUF, c.config.MSS)
+	addr := c.config.Route.Data(c.config.RemoteAddr)
+	dial := func() (net.Conn, error) {
+		raw, err := c.config.Route.Dial(g.ctx, addr, c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, 3, c.config.SO_RCVBUF, c.config.SO_SNDBUF, c.config.MSS)
+		if err != nil {
+			return nil, err
+		}
+		// Speed edit: see core.MuxSocket.
+		core.MuxSocket(raw)
+		return raw, nil
+	}
+	rawConn, err := dial()
 	if err != nil {
 		c.logger.Errorf("tunnel server dialer: %v", err)
 		return
 	}
-	// Speed edit: see core.MuxSocket.
-	core.MuxSocket(rawConn)
-	tunnelConn, err := c.config.Layer.Client(rawConn)
+	// Backpack: Tide opens a group — the rest of its sockets to the same
+	// address — and each of its legs is a pooled connection.
+	conns, err := c.config.Layer.ClientPool(rawConn, dial)
 	if err != nil {
 		c.logger.Errorf("tunnel server dialer: %s handshake: %v", c.config.Layer.Mode(), err)
 		return
 	}
 
-	atomic.AddInt32(&g.poolConnections, 1)
-
-	c.handleSession(g, tunnelConn)
+	atomic.AddInt32(&g.poolConnections, int32(len(conns)))
+	for _, more := range conns[1:] {
+		go c.handleSession(g, more)
+	}
+	c.handleSession(g, conns[0])
 }
 
 func (c *TcpMuxTransport) handleSession(g *clientGen, tunnelConn net.Conn) {
