@@ -57,6 +57,10 @@ func (f PeerForm) ToNewTunnel() NewTunnel {
 		tune.Encryption, tune.Splash, tune.ShadowSNI, tune.Covers = f.Encryption, f.Splash, f.ShadowSNI, f.Covers
 		tune.sent["encryption"], tune.sent["splash"], tune.sent["shadowSni"], tune.sent["covers"] = true, true, true, true
 	}
+	if f.Speed != "" {
+		tune.Speed, tune.StripeConns = f.Speed, f.StripeConns
+		tune.sent["speed"], tune.sent["stripeConns"] = true, true
+	}
 	if f.Transport == "kcp" {
 		// Zero on both is "off", and has to be carried as an answer.
 		tune.sent["kcpDataShards"], tune.sent["kcpParityShards"] = true, true

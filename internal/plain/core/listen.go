@@ -86,9 +86,11 @@ func ListenWithBuffers(network, address string, rcvBufSize, sndBufSize, mss int,
 // the path carries 800 (soak, 100 ms, BBR).
 const notSentLowat = 128 * 1024
 
-func setNotSentLowat(s syscall.RawConn) {
+func setNotSentLowat(s syscall.RawConn) { setNotSentLowatTo(s, notSentLowat) }
+
+func setNotSentLowatTo(s syscall.RawConn, n int) {
 	_ = s.Control(func(fd uintptr) {
-		_ = syscall.SetsockoptInt(int(fd), syscall.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, notSentLowat)
+		_ = syscall.SetsockoptInt(int(fd), syscall.IPPROTO_TCP, unix.TCP_NOTSENT_LOWAT, n)
 	})
 }
 

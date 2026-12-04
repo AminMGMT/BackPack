@@ -54,6 +54,13 @@ Not a release yet: the version and date are set when it is tagged.
   three ports of their own, or all four one port, where Iran tells them apart
   by their first bytes. Each pooled connection takes new streams for 2–30
   minutes, then closes once its streams end while a fresh one replaces it.
+- **Speed: Stripe** (`speed = "stripe"`, `stripe_conns`): every tunnel
+  connection on tcp and tcpmux is carried over several sockets (8 by
+  default), its bytes in numbered pieces put back in order at the other end.
+  A piece stuck on a slow socket is sent again on another, and a socket that
+  dies is replaced. For routes that throttle each connection or lose packets.
+  Asked at setup and in Edit, in the panel, carried by the setup link, and
+  in the Connection Test as TCP MUX + Stripe. See docs/speed.md.
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.

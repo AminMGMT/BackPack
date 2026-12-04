@@ -235,6 +235,7 @@ func validateConfig(cfg *config.Config) error {
 		checkPeerAuth,
 		checkPortProtocol,
 		checkEncryption,
+		checkSpeed,
 		// Last: the specific checks above explain a refusal better than the
 		// engine's own validation of the same field would.
 		checkEngine,
@@ -302,6 +303,26 @@ func checkEncryption(cfg *config.Config) error {
 		}
 		if side.enc.Splash && !config.SplashAllowed(side.tr, mode) {
 			return fmt.Errorf("[%s] splash = true: padding in the clear hides nothing — use wss/wssmux or set an encryption", side.name)
+		}
+	}
+	return nil
+}
+
+// checkSpeed refuses a speed the tunnel does not carry, rather than starting
+// one that silently runs without it.
+func checkSpeed(cfg *config.Config) error {
+	for _, side := range []struct {
+		name    string
+		tr      config.TransportType
+		speed   config.SpeedConfig
+		enc     config.EncryptionConfig
+		managed bool
+	}{
+		{"server", cfg.Server.Transport, cfg.Server.SpeedConfig, cfg.Server.EncryptionConfig, cfg.Server.Naive.Enabled() || cfg.Server.Xray.Enabled()},
+		{"client", cfg.Client.Transport, cfg.Client.SpeedConfig, cfg.Client.EncryptionConfig, cfg.Client.Naive.Enabled() || cfg.Client.Xray.Enabled()},
+	} {
+		if err := config.CheckSpeed(side.speed, side.tr, side.enc.EncryptionMode(), side.managed); err != nil {
+			return fmt.Errorf("[%s] %v", side.name, err)
 		}
 	}
 	return nil

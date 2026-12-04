@@ -33,6 +33,8 @@ type Tunnel struct {
 	// Encryption is the stream encryption: the Experimental Sudoku transport
 	// is tcpmux with encryption = "sudoku", and is listed as Sudoku.
 	Encryption string
+	// Striped reports speed = "stripe" (config.SpeedConfig).
+	Striped bool
 
 	// Unrunnable says why this tunnel's config can no longer start, in the
 	// engine's own words; empty when it can. Set for the two kinds v2.0.0
@@ -75,6 +77,7 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 		t.Addr = cfg.Server.BindAddr
 		t.Ports = cfg.Server.Ports
 		t.Encryption = cfg.Server.EncryptionMode()
+		t.Striped = cfg.Server.Stripes() > 0
 		switch {
 		case cfg.Server.Naive.Enabled():
 			t.Helper, t.Public = "naive", cfg.Server.Naive.Listen
@@ -86,6 +89,7 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 		t.Transport = string(cfg.Client.Transport)
 		t.Addr = cfg.Client.RemoteAddr
 		t.Encryption = cfg.Client.EncryptionMode()
+		t.Striped = cfg.Client.Stripes() > 0
 		switch {
 		case cfg.Client.Naive.Enabled():
 			t.Helper, t.Public = "naive", cfg.Client.Naive.Server

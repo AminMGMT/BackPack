@@ -264,16 +264,15 @@ func (c *TcpTransport) channelHandler(g *clientGen) {
 func (c *TcpTransport) tunnelDialer(g *clientGen) {
 	c.logger.Debugf("initiating new connection to tunnel server at %s", c.config.RemoteAddr)
 
-	rawConn, err := c.config.Route.Dial(g.ctx, c.config.Route.Data(c.config.RemoteAddr), c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, 3, c.config.SO_RCVBUF, c.config.SO_SNDBUF, c.config.MSS)
+	// Backpack: under Stripe the pooled connection is a bundle of sockets.
+	conns, err := c.config.Layer.Pool(c.config.Route.Data(c.config.RemoteAddr), func(addr string) (net.Conn, error) {
+		return c.config.Route.Dial(g.ctx, addr, c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, 3, c.config.SO_RCVBUF, c.config.SO_SNDBUF, c.config.MSS)
+	})
 	if err != nil {
-		c.logger.Error("tunnel server dialer: ", err)
+		c.logger.Errorf("tunnel server dialer: %s: %v", c.config.Layer.Mode(), err)
 		return
 	}
-	tcpConn, err := c.config.Layer.Client(rawConn)
-	if err != nil {
-		c.logger.Errorf("tunnel server dialer: %s handshake: %v", c.config.Layer.Mode(), err)
-		return
-	}
+	tcpConn := conns[0]
 
 	// Increment active connections counter
 	atomic.AddInt32(&g.poolConnections, 1)

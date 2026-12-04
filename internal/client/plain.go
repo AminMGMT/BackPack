@@ -41,6 +41,9 @@ func (c *Client) startPlain(ctx context.Context, tr config.TransportType, route 
 
 	// Backpack: the tunnel's encryption; nil (none) leaves the plain wire.
 	layer := core.NewLayer(cfg.EncryptionConfig, cfg.Token).ForHost(cfg.RemoteAddr)
+	if tr == config.TCP || tr == config.TCPMUX {
+		layer = layer.WithStripe(cfg.Stripes())
+	}
 
 	switch tr {
 	case config.TCP:

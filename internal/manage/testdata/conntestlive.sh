@@ -7,8 +7,11 @@
 # Env: BIN (the engine), TESTBIN (the test binary, re-run as the Iran side),
 # W (work dir), SOAK (seconds), FILTER (packets a flow may carry before the
 # path drops the rest of it — what an Iran route was measured doing; unset for
-# a clean path), PATHMTU (the veth MTU, to test the path-MTU measurement),
-# NETEM (more netem options for both ends, e.g. "rate 200mbit loss 0.5%"),
+# a clean path), FLOWLIMIT (megabytes a second each TCP flow may carry, the
+# rest dropped: a per-flow throttle), PATHMTU (the veth MTU, to test the path-MTU measurement),
+# NETEM (more netem options for both ends, e.g. "rate 200mbit loss 0.5%";
+# "limit 100000" for many sockets at gigabit rates, past the 1000 packets
+# netem queues by default and drops beyond),
 # POLICE (a rate such as "100mbit": each end's outgoing traffic above it is
 # dropped at once, with no queue — the policer some providers run, which a
 # window controller cannot see coming the way it sees a queue fill).
@@ -59,6 +62,17 @@ if [ -n "${FILTER:-}" ]; then
     ip netns exec iran iptables -A $dir -m connbytes --connbytes "$FILTER": \
       --connbytes-dir both --connbytes-mode packets -j DROP
   done
+fi
+
+if [ -n "${FLOWLIMIT:-}" ]; then
+  # Every flow crossing the path is policed to FLOWLIMIT megabytes a second,
+  # each one on its own (srcip, srcport, dstip, dstport): the per-flow
+  # throttle an Iran route applies, where several flows together get more.
+  # In bytes, not packets: a veth hands over 64 KiB GSO packets.
+  ip netns exec iran iptables -A INPUT -i vi -p tcp -m hashlimit --hashlimit-above "${FLOWLIMIT}mb/s" \
+    --hashlimit-burst "$((FLOWLIMIT * 2))mb" --hashlimit-mode srcip,srcport,dstip,dstport --hashlimit-name flowin -j DROP
+  ip netns exec iran iptables -A OUTPUT -o vi -p tcp -m hashlimit --hashlimit-above "${FLOWLIMIT}mb/s" \
+    --hashlimit-burst "$((FLOWLIMIT * 2))mb" --hashlimit-mode srcip,srcport,dstip,dstport --hashlimit-name flowout -j DROP
 fi
 
 mkdir -p "$W"

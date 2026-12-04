@@ -113,3 +113,33 @@ func TestChameleonCovers(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckSpeed(t *testing.T) {
+	stripe := SpeedConfig{Speed: SpeedStripe}
+	for _, tc := range []struct {
+		s       SpeedConfig
+		tr      TransportType
+		mode    string
+		managed bool
+		ok      bool
+	}{
+		{SpeedConfig{}, WS, EncNone, false, true},
+		{stripe, TCP, EncNone, false, true},
+		{stripe, TCPMUX, EncChameleon, false, true},
+		{stripe, TCPMUX, EncTide, false, false},
+		{stripe, WSMUX, EncNone, false, false},
+		{stripe, KCP, EncNone, false, false},
+		{stripe, TCP, EncStealth, true, false},
+		{SpeedConfig{Speed: "fast"}, TCP, EncNone, false, false},
+		{SpeedConfig{Speed: SpeedStripe, StripeConns: 1}, TCP, EncNone, false, false},
+		{SpeedConfig{Speed: SpeedStripe, StripeConns: 33}, TCP, EncNone, false, false},
+		{SpeedConfig{Speed: SpeedStripe, StripeConns: 32}, TCP, EncNone, false, true},
+	} {
+		if err := CheckSpeed(tc.s, tc.tr, tc.mode, tc.managed); (err == nil) != tc.ok {
+			t.Errorf("%+v on %s/%s managed=%v: %v", tc.s, tc.tr, tc.mode, tc.managed, err)
+		}
+	}
+	if (SpeedConfig{Speed: SpeedStripe}).Stripes() != StripeDefaultConns || (SpeedConfig{StripeConns: 5}).Stripes() != 0 {
+		t.Fatal("Stripes")
+	}
+}

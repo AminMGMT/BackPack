@@ -144,6 +144,11 @@ type FineTune struct {
 	ShadowSNI  string `json:"shadowSni"`
 	// Covers is Chameleon's list, comma separated (config: chameleon).
 	Covers string `json:"covers"`
+	// Speed is tcp and tcpmux's speed ("none" or "stripe"), StripeConns the
+	// sockets a tunnel connection has under stripe (0 for the default).
+	// Both ends must carry the same speed. See config.SpeedConfig.
+	Speed       string `json:"speed"`
+	StripeConns int    `json:"stripeConns"`
 
 	// sent is the set of keys a form actually posted, when it came from JSON.
 	// See UnmarshalJSON. Nil means built in code, where every field counts.
@@ -278,6 +283,8 @@ func tuneOf(s TunnelSpec) FineTune {
 		Splash:          s.Encryption.Splash,
 		ShadowSNI:       s.Encryption.ShadowSNI,
 		Covers:          strings.Join(s.Encryption.Chameleon, ", "),
+		Speed:           s.Speed.SpeedMode(),
+		StripeConns:     s.Speed.StripeConns,
 	}
 }
 
@@ -326,6 +333,16 @@ func (f FineTune) apply(s *TunnelSpec) {
 	}
 	if f.has("covers") {
 		s.Encryption.Chameleon = splitCovers(f.Covers)
+	}
+	// The speed, where the tunnel carries it; anything else is none.
+	if f.has("stripeConns") {
+		s.Speed.StripeConns = 0
+		if f.StripeConns > 0 {
+			s.Speed.StripeConns = min(max(f.StripeConns, 2), config.StripeMaxConns)
+		}
+	}
+	if f.has("speed") {
+		s.SetSpeed(f.Speed)
 	}
 	// Heartbeat is the one number whose zero is meaningful — it disables the
 	// heartbeat, which the CLI offers in as many words.

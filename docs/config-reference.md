@@ -53,6 +53,13 @@ them both ends have to agree on. This says what exists.
 | `pck_gateway_mac` | `string` | PckGatewayMAC is the next hop's hardware address, used when frames are injected at the link layer. Empty means read it from the kernel's neighbour table, which is where it already is. Set it only where that lookup is wrong — some virtualised networks answer ARP with an address the hypervisor then rewrites. |
 | `pck_interface` | `string` | PckInterface pins the carrier to a named egress device. Empty — the normal case — lets the route to the peer choose, which is right on every host with one uplink and on most with several. |
 
+## SpeedConfig
+
+| Key | Type | Description |
+|---|---|---|
+| `speed` | `string` | Speed is "none" (or empty) or "stripe": every tunnel connection is carried over several TCP sockets at once, its bytes cut into numbered pieces each socket takes as it has room for them, and put back in order at the other end. It helps where a route throttles each flow on its own or loses packets; on a clean path it changes little. tcp and tcpmux only, with any encryption but tide. |
+| `stripe_conns` | `int` | StripeConns is how many sockets the kharej opens for each tunnel connection under stripe: 2 to 32, 0 for 8. Iran takes what comes. |
+
 ## [client.naive]
 
 | Key | Type | Description |

@@ -39,6 +39,7 @@ type Layer struct {
 	token  string
 	host   string // the Iran server's host, which scrap's request names
 	cham   *chameleonState
+	stripe int // sockets to a tunnel connection under Stripe; 0 is off
 }
 
 // ForHost sets the host scrap's request names (the kharej's remote address)
@@ -65,12 +66,28 @@ func NewLayer(e config.EncryptionConfig, token string) *Layer {
 	return l
 }
 
+// WithStripe turns Stripe on with n sockets to a tunnel connection (see
+// stripe.go), when n is above 0, and returns the layer: a tunnel with no
+// encryption gets one for it.
+func (l *Layer) WithStripe(n int) *Layer {
+	if n <= 0 {
+		return l
+	}
+	if l == nil {
+		l = &Layer{mode: config.EncNone}
+	}
+	if l.mode != config.EncTide { // Tide's sockets are its own
+		l.stripe = n
+	}
+	return l
+}
+
 // Mode names the layer, for logs.
 func (l *Layer) Mode() string {
 	switch {
 	case l == nil:
 		return config.EncNone
-	case l.mode == config.EncNone:
+	case l.mode == config.EncNone && l.splash:
 		return "splash"
 	}
 	return l.mode
@@ -79,15 +96,58 @@ func (l *Layer) Mode() string {
 var errUnknownMode = errors.New("unknown encryption mode")
 
 // Client runs the kharej's half of the handshake on c and returns the
-// connection to use from then on. On failure c is closed.
+// connection to use from then on: the control channel's, or a tunnel
+// connection's when it is one socket. On failure c is closed.
 func (l *Layer) Client(c net.Conn) (net.Conn, error) {
+	w, err := l.handshake(c)
+	if err != nil || l == nil || l.stripe == 0 {
+		return w, err
+	}
+	// Under Stripe every socket says what it is; this one is alone.
+	if _, err := w.Write(stripeHello(stripeSolo, [16]byte{})); err != nil {
+		w.Close()
+		return nil, err
+	}
+	return w, nil
+}
+
+// Pool opens one of the kharej's pooled tunnel connections to addr, its
+// sockets opened with dial: one socket under the layer, Tide's group of
+// them, or a Stripe bundle. Each connection returned is one place in the
+// pool.
+func (l *Layer) Pool(addr string, dial func(addr string) (net.Conn, error)) ([]net.Conn, error) {
+	if l != nil && l.stripe > 0 {
+		// Every socket its own cover, under Chameleon.
+		c, err := stripeClient(l.stripe, func() (net.Conn, error) {
+			cover, at := l.Cover(addr, false)
+			raw, err := dial(at)
+			if err != nil {
+				return nil, err
+			}
+			return cover.handshake(raw)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return []net.Conn{c}, nil
+	}
+	layer, at := l.Cover(addr, false)
+	raw, err := dial(at)
+	if err != nil {
+		return nil, err
+	}
+	return layer.ClientPool(raw, func() (net.Conn, error) { return dial(at) })
+}
+
+// handshake is Client without what Stripe adds.
+func (l *Layer) handshake(c net.Conn) (net.Conn, error) {
 	if l == nil {
 		return c, nil
 	}
 	if l.mode == config.EncChameleon {
 		// A cover on the port c reached; the pool picks its port with Cover.
 		cover, _ := l.Cover(c.RemoteAddr().String(), true)
-		return cover.Client(c)
+		return cover.handshake(c)
 	}
 	var (
 		w   net.Conn
@@ -184,7 +244,7 @@ func (l *Layer) Server(c net.Conn) (net.Conn, error) {
 // must reach the same server as c — and returns each of its legs.
 func (l *Layer) ClientPool(c net.Conn, dial func() (net.Conn, error)) ([]net.Conn, error) {
 	if l == nil || l.mode != config.EncTide {
-		w, err := l.Client(c)
+		w, err := l.handshake(c)
 		if err != nil {
 			return nil, err
 		}
@@ -235,18 +295,27 @@ func (l *Layer) Listener(ln net.Listener, logger *logrus.Logger) net.Listener {
 		return ln
 	}
 	ll := newLayerListener(ln)
-	var tide *tideJoiner
-	if l.mode == config.EncTide {
-		// Tide's connections come in parts, and a part is handed on only
-		// with the rest of its session.
-		tide = newTideJoiner(func(w net.Conn) bool { return ll.hand(l.wrapSplash(w)) }, logger)
+	go ll.serve(ln, l.Server, l.admitter(ll, logger), logger)
+	return ll
+}
+
+// admitter is what takes a connection whose handshake is done, when it is
+// not simply handed on: Tide's connections come in parts, and a part is
+// handed on only with the rest of its session; Stripe's sockets join their
+// bundles.
+func (l *Layer) admitter(ll *layerListener, logger *logrus.Logger) func(net.Conn) {
+	switch {
+	case l.mode == config.EncTide:
+		tide := newTideJoiner(func(w net.Conn) bool { return ll.hand(l.wrapSplash(w)) }, logger)
 		go func() {
 			<-ll.done
 			tide.closeAll()
 		}()
+		return tide.admit
+	case l.stripe > 0:
+		return newStripeJoiner(ll.hand, logger).admit
 	}
-	go ll.serve(ln, l.Server, tide, logger)
-	return ll
+	return nil
 }
 
 type layerListener struct {
@@ -272,9 +341,9 @@ func (ll *layerListener) hand(w net.Conn) bool {
 	}
 }
 
-// serve accepts on raw and runs handshake on each connection; tide, when
-// set, joins Tide's parts first.
-func (ll *layerListener) serve(raw net.Listener, handshake func(net.Conn) (net.Conn, error), tide *tideJoiner, logger *logrus.Logger) {
+// serve accepts on raw and runs handshake on each connection; admit, when
+// set, takes it from there (Layer.admitter).
+func (ll *layerListener) serve(raw net.Listener, handshake func(net.Conn) (net.Conn, error), admit func(net.Conn), logger *logrus.Logger) {
 	sem := make(chan struct{}, layerHandshakes)
 	// Only a closed listener ends the loop. Anything else — above all running
 	// out of file descriptors, which every accept returns at once until some
@@ -314,8 +383,8 @@ func (ll *layerListener) serve(raw net.Listener, handshake func(net.Conn) (net.C
 				logger.Debugf("handshake failed from %s: %v", c.RemoteAddr(), err)
 				return
 			}
-			if tide != nil {
-				tide.admit(w)
+			if admit != nil {
+				admit(w)
 				return
 			}
 			if !ll.hand(w) {

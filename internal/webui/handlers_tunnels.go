@@ -52,6 +52,9 @@ func (s *server) handleTunnelOptions(w http.ResponseWriter, r *http.Request) {
 		// transport carries which.
 		"encryptionChoices": manage.EncryptionChoices(),
 		"encryption":        manage.EncryptionByTransport(),
+		// Speed: every mode, and the transports that carry stripe.
+		"speedChoices": manage.SpeedChoices(),
+		"speed":        manage.StripeTransports(),
 	})
 }
 

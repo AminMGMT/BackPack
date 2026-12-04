@@ -82,7 +82,10 @@ type Spec struct {
 	// transports (encryption, splash, shadow_sni); both ends carry the same.
 	// See config.EncryptionConfig.
 	Encryption config.EncryptionConfig
-	LogLevel   string
+	// Speed is how tcp and tcpmux speed themselves up (speed,
+	// stripe_conns); both ends carry the same. See config.SpeedConfig.
+	Speed    config.SpeedConfig
+	LogLevel string
 	// LogFormat is "" for human-readable output or "json" for machine parsing.
 	LogFormat string
 
@@ -304,6 +307,7 @@ func (s Spec) Render() string {
 		p("accept_udp = %t\n", s.AcceptUDP)
 		p("port_protocol = %q\n", s.PortProtocol())
 		s.writeEncryption(p)
+		s.writeSpeed(p)
 		if needsTLS(s.Transport) {
 			p("tls_cert = %q\n", s.TLSCert)
 			p("tls_key = %q\n", s.TLSKey)
@@ -405,6 +409,7 @@ func (s Spec) Render() string {
 		p("simple_auth = true\n")
 	}
 	s.writeEncryption(p)
+	s.writeSpeed(p)
 	if s.Proxy != "" {
 		p("proxy = %q\n", s.Proxy)
 	}
@@ -618,6 +623,43 @@ func (s *Spec) SetEncryption(mode string) {
 	if s.Encryption.Splash && !config.SplashAllowed(config.TransportType(s.Transport), mode) {
 		s.Encryption.Splash = false
 	}
+	s.SetSpeed(s.Speed.SpeedMode()) // Tide takes no stripe
+}
+
+// writeSpeed writes the speed keys, and only when one is set and the tunnel
+// carries it: a tunnel without one keeps a file byte-identical to what it
+// was.
+func (s Spec) writeSpeed(p func(string, ...any)) {
+	if s.Speed.Stripes() == 0 || !s.stripeAllowed() {
+		return
+	}
+	p("speed = %q\n", config.SpeedStripe)
+	if s.Speed.StripeConns != 0 {
+		p("stripe_conns = %d\n", s.Speed.StripeConns)
+	}
+}
+
+func (s Spec) stripeAllowed() bool {
+	return config.StripeAllowed(config.TransportType(s.Transport), s.Encryption.EncryptionMode(), s.managed())
+}
+
+// SpeedModes is what this spec's tunnel can speed itself up with, none
+// first; just none for one that takes nothing.
+func (s Spec) SpeedModes() []string {
+	if s.stripeAllowed() {
+		return config.SpeedModes
+	}
+	return []string{config.SpeedNone}
+}
+
+// SetSpeed sets the speed mode, falling back to none for one the tunnel does
+// not carry; stripe_conns goes with stripe.
+func (s *Spec) SetSpeed(mode string) {
+	if mode != config.SpeedStripe || !s.stripeAllowed() {
+		s.Speed = config.SpeedConfig{}
+		return
+	}
+	s.Speed.Speed = mode
 }
 
 // PortProtocols is what this spec's transport can forward, for a setup form:

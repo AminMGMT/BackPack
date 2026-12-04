@@ -141,6 +141,11 @@ type ShareLink struct {
 	// Covers is Chameleon's list (config.EncryptionConfig.Chameleon), comma
 	// separated: which covers, and the ports of those on one of their own.
 	Covers string `json:"cv,omitempty"`
+	// Speed and Stripes are tcp and tcpmux's speed (config.SpeedConfig):
+	// "stripe" changes the wire, so the kharej must run it too, and Stripes
+	// is how many sockets it opens (0 for the default). Empty Speed is none.
+	Speed   string `json:"spd,omitempty"`
+	Stripes int    `json:"stn,omitempty"`
 
 	// Hosts are the producing side's other addresses — a second IP, a domain,
 	// a CDN edge — each a host alone (the tunnel port is Port) or host:port.
@@ -401,6 +406,9 @@ type PeerForm struct {
 	Splash     bool   `json:"splash,omitempty"`
 	ShadowSNI  string `json:"shadowSni,omitempty"`
 	Covers     string `json:"covers,omitempty"`
+	// The speed the link names; see ShareLink.Speed.
+	Speed       string `json:"speed,omitempty"`
+	StripeConns int    `json:"stripeConns,omitempty"`
 
 	// Paired names the form fields that came from the link. Changing one of
 	// them breaks the tunnel unless the other end is changed to match, which is
@@ -493,6 +501,10 @@ func MirrorForPeer(l ShareLink) PeerForm {
 		}
 		if l.ShadowSNI != "" {
 			paired = append(paired, "shadowSni")
+		}
+		f.Speed, f.StripeConns = l.Speed, l.Stripes
+		if l.Speed != "" {
+			paired = append(paired, "speed")
 		}
 		// The kharej side dials Iran; the ports it forwards are Iran's business
 		// and it is not asked for them.
@@ -772,6 +784,7 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 		l.SimpleAuth = cfg.Server.SimpleAuth
 		l.MuxVer = cfg.Server.MuxVersion
 		l.setEncryption(cfg.Server.EncryptionConfig)
+		l.setSpeed(cfg.Server.SpeedConfig)
 		l.PeerAuth = true
 		for _, t := range cfg.Server.FallbackTransports {
 			l.Fallbacks = append(l.Fallbacks, string(t))
@@ -789,6 +802,7 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 		l.Preset = cfg.Client.Preset
 		l.MSS = cfg.Client.MSS
 		l.setEncryption(cfg.Client.EncryptionConfig)
+		l.setSpeed(cfg.Client.SpeedConfig)
 
 	default:
 		return "", fmt.Errorf("%q is not a tunnel this version can hand over", name)
@@ -1018,6 +1032,18 @@ func (l *ShareLink) setEncryption(e config.EncryptionConfig) {
 	if e.EncryptionMode() == config.EncChameleon {
 		l.Covers = strings.Join(e.Chameleon, ",")
 	}
+}
+
+// setSpeed puts a tunnel's speed on the link; none leaves it out.
+func (l *ShareLink) setSpeed(s config.SpeedConfig) {
+	if s.Stripes() > 0 {
+		l.Speed, l.Stripes = config.SpeedStripe, s.StripeConns
+	}
+}
+
+// speedOf is the link's speed as a config value.
+func (l ShareLink) speedOf() config.SpeedConfig {
+	return config.SpeedConfig{Speed: l.Speed, StripeConns: l.Stripes}
 }
 
 // encryptionOf is the link's encryption as a config value.

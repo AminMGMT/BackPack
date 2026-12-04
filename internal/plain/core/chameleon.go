@@ -74,10 +74,10 @@ func (l *Layer) coversFor(tunnelPort int) []config.ChameleonCover {
 	return covers
 }
 
-// cover is the layer that speaks one cover, with this layer's splash, token
-// and host.
+// cover is the layer that speaks one cover, with this layer's splash, token,
+// host and Stripe.
 func (l *Layer) cover(name string) *Layer {
-	return &Layer{mode: coverMode(name), splash: l.splash, token: l.token, host: l.host}
+	return &Layer{mode: coverMode(name), splash: l.splash, token: l.token, host: l.host, stripe: l.stripe}
 }
 
 // Cover is the layer and the address for the kharej's next connection to
@@ -263,8 +263,9 @@ func (l *Layer) ListenAll(ln net.Listener, listen func(port int) (net.Listener, 
 		raws[i] = raw
 		ll.extra = append(ll.extra, raw)
 	}
+	admit := l.admitter(ll, logger)
 	for i, port := range order {
-		go ll.serve(raws[i], byPort[port].server, nil, logger)
+		go ll.serve(raws[i], byPort[port].server, admit, logger)
 	}
 	return ll, nil
 }

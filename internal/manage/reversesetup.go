@@ -163,6 +163,9 @@ func SetupServer() {
 	if !managedTransport(transport) && !chooseEncryption(&s, config.EncNone) {
 		return
 	}
+	if !chooseSpeed(&s) {
+		return
+	}
 
 	// The transport's own questions.
 	if managedTransport(transport) {
@@ -298,6 +301,10 @@ func SetupClient() {
 		}
 		askSimpleAuth(&s, transport)
 		askPck(&s)
+		// Typed by hand, the speed must be the Iran server's.
+		if !chooseSpeed(&s) {
+			return
+		}
 		askConnectionOptions(&s, remotePort)
 	}
 
@@ -475,6 +482,8 @@ func reverseClientFromLink(link ShareLink, host string) TunnelSpec {
 	if _, _, ok := experimentalBase(link.Tr); ok {
 		_ = switchTransport(&s, link.Tr) // its engine transport and encryption
 	}
+	s.Speed = link.speedOf()
+	s.SetSpeed(s.Speed.SpeedMode())
 	if link.Tr == "kcp" {
 		s.KCPDataShards, s.KCPParityShards = link.FECData, link.FECParity
 	}
@@ -560,6 +569,9 @@ func summariseReverse(s TunnelSpec, host, link string) {
 		if s.Encryption.Encrypted() && experimentalOf(s.Transport, s.Encryption.EncryptionMode()) == "" {
 			row("Encryption", encryptionLabel(s.Encryption.EncryptionMode()))
 		}
+		if s.Speed.Stripes() > 0 {
+			row("Speed", speedLabel(s.Speed))
+		}
 		if needsTLS(s.Transport) {
 			switch {
 			case s.ACMEDomain != "":
@@ -580,6 +592,9 @@ func summariseReverse(s TunnelSpec, host, link string) {
 		}
 		if managedTransport(selectedTransport(s)) && s.Encryption.Encrypted() {
 			row("Encryption", encryptionLabel(s.Encryption.EncryptionMode()))
+		}
+		if s.Speed.Stripes() > 0 {
+			row("Speed", speedLabel(s.Speed))
 		}
 		if s.EdgeIP != "" {
 			row("Edge IP", s.EdgeIP)

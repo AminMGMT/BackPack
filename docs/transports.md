@@ -622,6 +622,12 @@ With both servers and a 70 ms path on one machine, all covers on one port, it
 measured 2502 ↓ / 1400 ↑ Mbit/s, against tcpmux's 2359 / 2097 and Ledger's
 1995 / 1112 in the same run.
 
+## Speed
+
+TCP and TCP Mux can carry each tunnel connection over several sockets at
+once, for routes that throttle each connection or lose packets:
+[Speed: Stripe](speed.md).
+
 ## خلاصهٔ فارسی
 
 هر تونل روی **یک ترنسپورت** حمل می‌شود که موقع ساخت انتخاب می‌شود و بعداً از

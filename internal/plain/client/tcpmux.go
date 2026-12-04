@@ -268,9 +268,7 @@ func (c *TcpMuxTransport) channelHandler(g *clientGen) {
 func (c *TcpMuxTransport) tunnelDialer(g *clientGen) {
 	c.logger.Debugf("initiating new tunnel connection to address %s", c.config.RemoteAddr)
 
-	// Backpack: Chameleon picks a cover per connection, and its port.
-	layer, addr := c.config.Layer.Cover(c.config.Route.Data(c.config.RemoteAddr), false)
-	dial := func() (net.Conn, error) {
+	dial := func(addr string) (net.Conn, error) {
 		raw, err := c.config.Route.Dial(g.ctx, addr, c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, 3, c.config.SO_RCVBUF, c.config.SO_SNDBUF, c.config.MSS)
 		if err != nil {
 			return nil, err
@@ -279,16 +277,12 @@ func (c *TcpMuxTransport) tunnelDialer(g *clientGen) {
 		core.MuxSocket(raw)
 		return raw, nil
 	}
-	rawConn, err := dial()
+	// Backpack: Chameleon picks a cover per connection, and its port; Tide
+	// opens a group — the rest of its sockets to the same address — and each
+	// of its legs is a pooled connection; Stripe opens a bundle of sockets.
+	conns, err := c.config.Layer.Pool(c.config.Route.Data(c.config.RemoteAddr), dial)
 	if err != nil {
-		c.logger.Errorf("tunnel server dialer: %v", err)
-		return
-	}
-	// Backpack: Tide opens a group — the rest of its sockets to the same
-	// address — and each of its legs is a pooled connection.
-	conns, err := layer.ClientPool(rawConn, dial)
-	if err != nil {
-		c.logger.Errorf("tunnel server dialer: %s handshake: %v", c.config.Layer.Mode(), err)
+		c.logger.Errorf("tunnel server dialer: %s: %v", c.config.Layer.Mode(), err)
 		return
 	}
 

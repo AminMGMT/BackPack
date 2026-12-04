@@ -77,7 +77,7 @@ const connTestKind = "test"
 // ConnTestOptions.SpoofSrc); pck, on either side, and the reverse xdi
 // (xDiRvs) need root on both servers.
 var (
-	connTestReverse = []string{"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp", "xdi", "naive", "xhttp", "vision", "sudoku", "ledger", "tide", "chameleon"}
+	connTestReverse = []string{"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp", "xdi", "naive", "xhttp", "vision", "sudoku", "ledger", "tide", "chameleon", ctStripe}
 	// The direct tunnel's carriers, all raw since v2.0.0 took udp and quic
 	// out, and kernel GRE — over IPv4 or IPv6, whichever the two servers
 	// reach each other on. Spoof joins them as above.
@@ -89,6 +89,20 @@ var (
 // way the path goes is what the test is for. Only the test names it; the
 // tunnel it stands for is an xdi one with FEC on (see ctDirectCarrier).
 const ctXdiFEC = "xdi+fec"
+
+// ctStripe is tcpmux with stripe on, tested beside plain tcpmux: on a path
+// that throttles each flow or loses packets the two can be far apart, and
+// which way the path goes is what the test is for. Only the test names it.
+const ctStripe = "tcpmux+stripe"
+
+// ctTestName is the name the test gives the tunnel a link sets up: its
+// transport, or ctStripe for tcpmux with stripe on.
+func ctTestName(l ShareLink) string {
+	if l.Tr == "tcpmux" && l.Speed == config.SpeedStripe {
+		return ctStripe
+	}
+	return l.Tr
+}
 
 // ctDirectCarrier is the carrier a direct test case builds.
 func ctDirectCarrier(tr string) string {
@@ -305,7 +319,7 @@ func fetchConnTestLink(ctx context.Context, a connTestAddr) (ConnTestLink, error
 			}
 			out.Host, out.Coord, out.Tok = a.Host, a.Coord, a.Tok
 			for i := range out.Cases {
-				out.Cases[i].Tok = ctCaseToken(a.Tok, out.Cases[i].Kind, out.Cases[i].Tr)
+				out.Cases[i].Tok = ctCaseToken(a.Tok, out.Cases[i].Kind, ctTestName(out.Cases[i]))
 			}
 			return out, nil
 		}
@@ -529,7 +543,7 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 		if err := ctx.Err(); err != nil {
 			return fail(err)
 		}
-		c := &connTestCase{kind: "reverse", tr: tr, name: "ct-" + id + "-" + tr, udp: tr == "udp"}
+		c := &connTestCase{kind: "reverse", tr: tr, name: "ct-" + id + "-" + strings.ReplaceAll(tr, "+", ""), udp: tr == "udp"}
 		if managedTransport(tr) {
 			s.startManagedCase(c, used, o)
 			s.cases = append(s.cases, c)
@@ -563,6 +577,10 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 		}
 		if _, _, ok := experimentalBase(tr); ok {
 			_ = switchTransport(&spec, tr) // its engine transport and encryption
+		}
+		if tr == ctStripe {
+			spec.Transport = "tcpmux"
+			spec.SetSpeed(config.SpeedStripe)
 		}
 		ApplyPreset(&spec, preset)
 		raw := pendingReverseLink(spec, host, linkExtras{})
@@ -2315,12 +2333,12 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 	usedDirectPorts := map[int]bool{link.TCP: true, link.UDP: true, link.L3: true}
 	for i, c := range link.Cases {
 		name := c.Name
-		caseOf[name] = c.Kind + "/" + c.Tr
+		caseOf[name] = c.Kind + "/" + ctTestName(c)
 		var body string
 		switch c.Kind {
 		case "reverse":
 			if connTestNeedsRoot(c.Tr) && !root {
-				local[c.Kind+"/"+c.Tr] = "needs root"
+				local[c.Kind+"/"+ctTestName(c)] = "needs root"
 				continue
 			}
 			var spec TunnelSpec
@@ -2331,7 +2349,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 				spec, err = kharejFromLink(c, LinkApplyOptions{Host: link.Host})
 			}
 			if err != nil {
-				local[c.Kind+"/"+c.Tr] = err.Error()
+				local[c.Kind+"/"+ctTestName(c)] = err.Error()
 				if managedTransport(c.Tr) {
 					_, _ = ctAskContext(ctx, link.Host, link.Coord, "skip "+link.Tok+" "+c.Tr)
 				}
@@ -2347,7 +2365,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 			body = ctQuiet(spec.Render())
 		case "direct":
 			if !root {
-				local[c.Kind+"/"+c.Tr] = "needs root"
+				local[c.Kind+"/"+ctTestName(c)] = "needs root"
 				continue
 			}
 			// The tunnel the case stands for: xdi+fec is an xdi link with FEC
@@ -2364,14 +2382,14 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 			if link.DirectPorts && ctPortCarrier(c.Tr) {
 				port, err := ctKharejDirectPort(ctx, link, c.Tr, usedDirectPorts)
 				if err != nil {
-					local[c.Kind+"/"+c.Tr] = err.Error()
+					local[c.Kind+"/"+ctTestName(c)] = err.Error()
 					continue
 				}
 				form.TunnelPort = port
 			}
 			spec, err := form.ToNewDirectTunnel().spec()
 			if err != nil {
-				local[c.Kind+"/"+c.Tr] = err.Error()
+				local[c.Kind+"/"+ctTestName(c)] = err.Error()
 				continue
 			}
 			spec.Name, spec.Iface = name, fmt.Sprintf("bpt%d", i)
@@ -2379,7 +2397,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 				spec.Addr = net.JoinHostPort("::", addrPort(spec.Addr))
 			}
 			if _, body, err = directBodyFromSpec(spec); err != nil {
-				local[c.Kind+"/"+c.Tr] = err.Error()
+				local[c.Kind+"/"+ctTestName(c)] = err.Error()
 				continue
 			}
 			echoIP := strings.SplitN(spec.LocalIP, "/", 2)[0]
@@ -2392,7 +2410,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 		}
 		e, err := startCTEngine(dir, name, body)
 		if err != nil {
-			local[c.Kind+"/"+c.Tr] = err.Error()
+			local[c.Kind+"/"+ctTestName(c)] = err.Error()
 			if managedTransport(c.Tr) {
 				_, _ = ctAskContext(ctx, link.Host, link.Coord, "skip "+link.Tok+" "+c.Tr)
 			}
