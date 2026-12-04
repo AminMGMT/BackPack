@@ -30,7 +30,11 @@ func TestStripeOneDownload(t *testing.T) {
 	}
 	secs, _ := strconv.Atoi(os.Getenv("STRIPE_SECONDS"))
 	addr := os.Getenv("STRIPE_ADDR")
-	layer := NewLayer(config.EncryptionConfig{}, "bench-token").WithStripe(n)
+	speed := config.SpeedConfig{}
+	if n > 0 {
+		speed = config.SpeedConfig{Speed: config.SpeedStripe, StripeConns: n}
+	}
+	layer := NewLayer(config.EncryptionConfig{}, "bench-token").WithStripe(speed)
 	logger := logrus.New()
 	logger.SetOutput(io.Discard)
 	if role == "iran" {

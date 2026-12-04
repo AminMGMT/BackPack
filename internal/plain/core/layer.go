@@ -66,12 +66,16 @@ func NewLayer(e config.EncryptionConfig, token string) *Layer {
 	return l
 }
 
-// WithStripe turns Stripe on with n sockets to a tunnel connection (see
-// stripe.go), when n is above 0, and returns the layer: a tunnel with no
-// encryption gets one for it.
-func (l *Layer) WithStripe(n int) *Layer {
-	if n <= 0 {
+// WithStripe turns Stripe on (see stripe.go) when s asks for it, with
+// stripe_conns sockets to a tunnel connection, and returns the layer: a
+// tunnel with no encryption gets one for it.
+func (l *Layer) WithStripe(s config.SpeedConfig) *Layer {
+	if s.SpeedMode() != config.SpeedStripe {
 		return l
+	}
+	n := s.StripeConns
+	if n <= 0 {
+		n = config.StripeDefaultConns
 	}
 	if l == nil {
 		l = &Layer{mode: config.EncNone}

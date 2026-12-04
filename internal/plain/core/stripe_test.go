@@ -52,7 +52,7 @@ func newStripeRig(t *testing.T, enc string, n int) *stripeRig {
 		t.Fatal(err)
 	}
 	r := &stripeRig{addr: raw.Addr().String()}
-	r.layer = NewLayer(config.EncryptionConfig{Encryption: enc}, "stripe-token").WithStripe(n).ForHost(r.addr)
+	r.layer = NewLayer(config.EncryptionConfig{Encryption: enc}, "stripe-token").WithStripe(config.SpeedConfig{Speed: config.SpeedStripe, StripeConns: n}).ForHost(r.addr)
 	logger := logrus.New()
 	logger.SetOutput(io.Discard)
 	r.ln = r.layer.Listener(raw, logger)

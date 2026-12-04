@@ -37,6 +37,7 @@ var engineDirs = []string{
 	"../../cmd",
 	"../server",
 	"../client",
+	"../plain", // tcp, tcpmux and the WebSocket transports' engine
 	"../tunnel",
 	"../utils",
 	"../web",

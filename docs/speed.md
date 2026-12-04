@@ -9,7 +9,8 @@ one tunnel connection, so one socket, and hits that one socket's ceiling.
 `speed = "stripe"` carries every tunnel connection over several TCP sockets
 at once. It is asked at setup (**Speed**), changed later from
 **Edit → Speed**, and the Setup Link carries it to the kharej. In the panel
-it is the **Speed** field, with **Sockets per connection** under it.
+it is the **Speed** field, with **Sockets per connection** under it on the
+kharej.
 
 **Both ends must have the same.** An end without it is a tunnel that never
 comes up.
@@ -59,7 +60,29 @@ It costs more sockets: with a pool of 8 and 8 sockets each, the kharej keeps
 
 ## Measured
 
-MEASURED
+Both servers on one machine, in two network namespaces with a 70 ms path,
+BBR, 8 sockets per connection.
+
+One download over one tunnel connection, in Mbit/s:
+
+| Path | One socket | Stripe, 8 sockets | Stripe, 16 sockets |
+|---|---|---|---|
+| Clean | 321 | 1710 | 1739 |
+| 1% loss | 247 | 843 | 748 |
+| Each flow held to 32 Mbit/s | 39 | 314 | 626 |
+
+The Connection Test (up to 64 connections at once), download / upload in
+Mbit/s:
+
+| Path | TCP MUX | TCP MUX + Stripe | TCP (pool) | Ledger |
+|---|---|---|---|---|
+| Clean | 3477 / 3497 | 4686 / 4574 | 11235 / 10293 | 3538 / 3484 |
+| 1% loss | 20 / 24 | 185 / 143 | 325 / 284 | 39 / 44 |
+| Each flow held to 32 Mbit/s | 286 / 263 | 2363 / 2763 | 2014 / 2141 | 363 / 370 |
+
+Plain TCP gives every user connection a socket of its own, so many users
+together already spread over many sockets there; Stripe is what does the
+same for one download, and for TCP MUX.
 
 The **Connection Test** runs TCP MUX + Stripe beside TCP MUX, so the two can
 be compared on a real path.
@@ -82,3 +105,7 @@ encryption به‌جز Tide). هر دو سرور باید یکسان باشند.
 
 ---
 [← Back to the docs index](README.md)
+
+---
+
+*Last verified against Backpack v2.0.0.*

@@ -199,7 +199,13 @@ function shapeForTransport(root, settings, tunnel) {
     b.hidden = !encModes.includes(b.dataset.value);
   });
   // Speed: stripe where the transport carries it (manage.StripeTransports).
-  show(byName('tune.speed'), !direct && ((wireControls.opts || {}).speed || []).includes(t));
+  const speedOK = !direct && ((wireControls.opts || {}).speed || []).includes(t);
+  show(byName('tune.speed'), speedOK);
+  // The sockets are the kharej's to open; Iran takes what comes.
+  show(byName('tune.stripeConns'), speedOK && !server);
+  const sockets = root.querySelector('input[name="tune.stripeConns"]');
+  if (sockets && Number(sockets.value) === 0) sockets.value = ''; // 0 is the default
+
   show(byName('tune.connectionPool'), !server);
   show(byName('tune.aggressivePool'), !server);
 
