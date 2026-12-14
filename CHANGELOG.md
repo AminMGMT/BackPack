@@ -99,6 +99,8 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **Stripe could redial in a tight loop** when the Iran server had just ended a
+  bundle: a joining socket was answered and closed at once.
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
