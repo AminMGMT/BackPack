@@ -64,6 +64,10 @@ Not a release yet: the version and date are set when it is tagged.
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.
+- **`backpack tune`**: an opt-in high-concurrency profile for servers that run
+  out of source ports (`high-concurrency`, `restore`), and `path-mtu` to clamp
+  a tunnel's MSS from a measured path. From Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **`port_protocol = "tcp" | "udp" | "both"`** on every reverse transport and
   on direct tunnels, asked at setup.
 - **Forwarded UDP on tcpmux, ws, wss, wsmux and wssmux.**
