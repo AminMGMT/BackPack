@@ -141,6 +141,9 @@ Not a release yet: the version and date are set when it is tagged.
   or refused, and the probe settles on what fits. Over IPv6 on a 1400-byte
   path with two CPUs: Direct xDi 157 → 265 Mbps, with FEC 120 → 210 Mbps and
   no more stalls; over IPv4, with FEC 126 → 223 Mbps.
+- **IP spoofing in ICMP reply mode never connected** (#112): the guard against
+  the kernel's replies dropped the tunnel's own. Thanks to
+  [ibahrami](https://github.com/ibahrami).
 - **A stopped kharej closes its idle pool connections at once** on the plain
   transports, instead of leaving them on the Iran server until it dropped them.
 
