@@ -9,6 +9,7 @@ import (
 	"github.com/BurntSushi/toml"
 	"github.com/backpack/backpack/config"
 	"github.com/backpack/backpack/internal/app"
+	"github.com/backpack/backpack/internal/manage/tunnelspec"
 	"github.com/backpack/backpack/internal/tui"
 	"github.com/backpack/backpack/internal/tunnel/l3"
 )
@@ -386,6 +387,14 @@ func applyEdit(t Tunnel, body string) {
 			if merged, err := carryOver(body, string(raw), md); err == nil {
 				body = merged
 			}
+		}
+	}
+	// What is about to change, before it does.
+	if raw, err := os.ReadFile(app.ConfigPath(t.Name)); err == nil {
+		if err := tunnelspec.Reviewed(raw, []byte(body)); err != nil {
+			tui.Warn(err.Error())
+			tui.PressEnter()
+			return
 		}
 	}
 	var check config.Config
