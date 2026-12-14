@@ -95,6 +95,7 @@ type NewDirectTunnel struct {
 	FEC       bool `json:"fec"`
 	FECData   int  `json:"fecData"`
 	FECParity int  `json:"fecParity"`
+	FECAuth   bool `json:"fecAuth"`
 
 	// MTU, MSSClamp and AutoMTU are set from the other side's setup link.
 	// Zero and nil keep the defaults.
@@ -523,6 +524,7 @@ func (n NewDirectTunnel) spec() (l3Spec, error) {
 
 	if n.FECData > 0 && n.FECParity > 0 {
 		spec.FECData, spec.FECParity = n.FECData, n.FECParity
+		spec.FECAuth = n.FECAuth
 	} else if n.FEC {
 		plan := defaultL3FEC()
 		spec.FECData, spec.FECParity = plan.Data, plan.Parity
@@ -1177,7 +1179,7 @@ func directSpecFrom(name string, l config.L3Config) l3Spec {
 		MTU:       l.MTU,
 		AutoMTU:   l.AutoMTU,
 		SockBuf:   l.SockBuf, MSSClamp: l.MSSClamp,
-		FECData: l.FECData, FECParity: l.FECParity,
+		FECData: l.FECData, FECParity: l.FECParity, FECAuth: l.FECAuth,
 		Preset: l.Preset, TxQueueLen: l.TxQueueLen, Qdisc: l.Qdisc,
 		Ports:          l.Ports,
 		AcceptUDP:      l.ForwardsUDP(),
