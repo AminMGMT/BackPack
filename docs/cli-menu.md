@@ -487,6 +487,24 @@ range back.
 
 <div dir="rtl">
 
+## Many connections: `backpack tune`
+
+```bash
+sudo backpack tune high-concurrency --reserve-ports 62050,62051
+sudo backpack tune restore
+sudo backpack tune path-mtu <tunnel-name> <measured-ipv4-mtu>
+```
+
+`high-concurrency` is for a server that runs out of source ports, which one
+busy local backend can cause. It first reserves what is already reserved, the
+TCP ports something is listening on and the tunnels' ports, then widens the
+ephemeral range to 10240-65535 and turns busy polling off. Name fixed UDP
+services and stopped services yourself with `--reserve-ports`. It is opt-in,
+survives a reboot and Optimize, and `restore` puts the original values back.
+
+`path-mtu` sets the tunnel's TCP MSS from a measured path MTU (MTU − 40) and
+restarts that tunnel. Run it on both ends; `0` clears it.
+
 ## خلاصهٔ فارسی
 
 همه‌چیز از یک منو در دسترس است: `sudo backpack`.
