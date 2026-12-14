@@ -143,6 +143,11 @@ Not a release yet: the version and date are set when it is tagged.
   no more stalls; over IPv4, with FEC 126 → 223 Mbps.
 - **A stopped kharej closes its idle pool connections at once** on the plain
   transports, instead of leaving them on the Iran server until it dropped them.
+- **An encrypted connection lost its stream if a read timed out mid-record**
+  (Stealth and Stealth+). The part already read is now kept and the record is
+  finished on the next read. Thanks to Hoseyn
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)), whose fork had
+  the fix first.
 
 ## v2.0.0 — 2026-11-20
 
