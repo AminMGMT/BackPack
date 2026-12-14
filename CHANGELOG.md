@@ -118,6 +118,9 @@ Not a release yet: the version and date are set when it is tagged.
   open** on the plain transports (tcp most: four or more each time): pooled
   tunnel connections the ended generation never used. Only the garbage
   collector closed them. They are now closed when the generation ends.
+- **A `wss` or `wssmux` tunnel with no token of its own no longer starts.** It
+  ran on the built-in default, which is public, and only warned. Set the same
+  token on both ends before updating such a tunnel.
 - **v2.0.0 could not be installed by the updater**: its checksums were signed
   for `main`, the branch its manual release run started on. The release tool
   now signs for the tag the workflow resolved, refuses anything that is not a
