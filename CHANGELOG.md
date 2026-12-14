@@ -99,6 +99,11 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **`peer_auth = "required"` works on tcp, tcpmux, ws, wss, wsmux and
+  wssmux again.** A strict end no longer sends the token, the kharej dials only
+  destinations sealed by a server that proved it, and pooled connections are
+  tagged. Tunnels built from a Setup Link are strict on the kharej; others keep
+  the plain wire until it is set.
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
