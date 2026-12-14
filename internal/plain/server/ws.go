@@ -79,6 +79,9 @@ type WsConfig struct {
 	Admit func(ctx context.Context, conn net.Conn) (net.Conn, bool)
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// SimpleAuth: a trusted proxy ends the TLS, so the proof is not bound
+	// to the session.
+	SimpleAuth bool
 	// Guard says whether the kharej must prove itself; nil is the plain wire.
 	Guard *network.PeerGuard
 }
@@ -302,7 +305,14 @@ func (s *WsTransport) tunnelListener(g *wsGen) {
 			// is proved; see core/authws.go.
 			var proved *network.PeerSession
 			if claimed {
-				proved, err = core.ServerProveWS(raw, s.config.Guard.Key(), hello, "ws")
+				state := r.TLS
+				if s.config.SimpleAuth {
+					state = nil
+				}
+				var bound string
+				if bound, err = core.BoundLabel("ws", state); err == nil {
+					proved, err = core.ServerProveWS(raw, s.config.Guard.Key(), hello, bound)
+				}
 				if err != nil {
 					s.logger.Warnf("control channel from %s refused: %v", r.RemoteAddr, err)
 					raw.Close()

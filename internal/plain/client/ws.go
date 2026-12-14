@@ -54,6 +54,9 @@ type WsConfig struct {
 	Route *core.Route
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// SimpleAuth: a trusted proxy ends the TLS, so the proof is not bound
+	// to the session.
+	SimpleAuth bool
 	// Guard says whether the server must prove itself; nil is the plain wire.
 	Guard *network.PeerGuard
 }
@@ -167,7 +170,18 @@ func (c *WsTransport) channelDialer(g *clientGen) {
 				continue
 			}
 			if strict {
-				session, err := core.ClientProveWS(tunnelWSConn, c.config.Guard.Key(), hello, "ws")
+				state := core.TLSState(tunnelWSConn)
+				if c.config.SimpleAuth {
+					state = nil
+				}
+				bound, err := core.BoundLabel("ws", state)
+				if err != nil {
+					tunnelWSConn.Close()
+					c.logger.Errorf("control channel dialer: %v", err)
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				session, err := core.ClientProveWS(tunnelWSConn, c.config.Guard.Key(), hello, bound)
 				if err != nil {
 					tunnelWSConn.Close()
 					if proveFailed(c.logger, err, &unanswered, c.config.OnLegacyServer) {
