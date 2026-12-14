@@ -47,6 +47,11 @@ const (
 	SG_ChanAuth
 )
 
+// SG_PlainAuth is the plain engine's handshake that proves both ends (ADR
+// 0007). It is numbered well clear of the signals above; a v2.0.0 engine of
+// this build answers it by moving the tunnel back to the plain engine.
+const SG_PlainAuth byte = 32
+
 // Why a control handshake was refused. Short, because it crosses the wire on
 // every rejected attempt, and free of anything an unauthenticated peer should
 // not be told — a refusal says which side is wrong, never what the right answer
