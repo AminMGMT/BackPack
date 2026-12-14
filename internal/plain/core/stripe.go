@@ -445,6 +445,13 @@ func (b *stripeConn) finishLocked(why error) {
 	}
 }
 
+// ended reports whether the bundle is over.
+func (b *stripeConn) ended() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.failure != nil
+}
+
 // writer sends on one socket: an acknowledgement or the end when one waits,
 // then a piece to send again, then the next new piece.
 func (b *stripeConn) writer(s *stripeSock) {
@@ -1080,7 +1087,10 @@ func (j *stripeJoiner) admit(c net.Conn) {
 		j.mu.Lock()
 		b := j.bundles[key]
 		j.mu.Unlock()
-		if b == nil {
+		// An ended bundle stays listed until its onDone has run. Answering a
+		// join for it would tell the kharej the bundle lives, and have it dial
+		// again as soon as the socket closed.
+		if b == nil || b.ended() {
 			j.logger.Debugf("stripe: a socket from %s joins no bundle", c.RemoteAddr())
 			c.Close()
 			return
