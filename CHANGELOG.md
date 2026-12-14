@@ -99,6 +99,8 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **The web panel hung phones with many tunnels** (#129). Every card was
+  rebuilt on nearly every poll; only what changed is written now.
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
