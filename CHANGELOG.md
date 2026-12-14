@@ -54,6 +54,9 @@ Not a release yet: the version and date are set when it is tagged.
   three ports of their own, or all four one port, where Iran tells them apart
   by their first bytes. Each pooled connection takes new streams for 2–30
   minutes, then closes once its streams end while a fresh one replaces it.
+- **`fec_auth`** on direct tunnels with error correction: every data and parity
+  frame is signed, so a forged one is dropped. The idea is from Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **Speed: Stripe** (`speed = "stripe"`, `stripe_conns`): every tunnel
   connection on tcp and tcpmux is carried over several sockets (8 by
   default), its bytes in numbered pieces put back in order at the other end.
