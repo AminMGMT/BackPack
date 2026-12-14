@@ -106,6 +106,9 @@ Not a release yet: the version and date are set when it is tagged.
   helper's own connections to Iran, not a probe connection to its TLS port:
   those showed up in Iran's log as failed handshakes, and when one was slow
   the card showed a working tunnel as offline.
+- **The panel and setup links showed an inside address as the server's** (#130),
+  such as 11.76.0.1. Addresses on tunnel interfaces, and Defense Department
+  blocks used as private space, no longer count as public.
 - **A kharej could not get an HTTPS tunnel from the panel.** **Add a tunnel**
   now takes a setup link, which builds this end of any tunnel, as
   `backpack link apply` does. XHTTP made in the panel on an IP gets a TLS
