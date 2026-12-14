@@ -56,6 +56,17 @@ cached answer, so a slow or blocked GitHub never delays the menu.
 
 ---
 
+### Connection Test history
+
+Tests run from the menu or the panel are kept under
+`/etc/backpack/connection-tests` (the newest 100, measurements only: no links,
+tokens or error text). **Connection Test → History** shows them, and so does:
+
+```bash
+backpack test history [--json]
+backpack test compare [--json]   # each tunnel across the completed runs
+```
+
 ## 1 & 2 — the setup wizards
 
 The questions, in the order they are asked. `[Y/n]` marks the default.
