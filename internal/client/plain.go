@@ -63,6 +63,7 @@ func (c *Client) startPlain(ctx context.Context, tr config.TransportType, route 
 			SO_RCVBUF:      cfg.SO_RCVBUF,
 			SO_SNDBUF:      cfg.SO_SNDBUF,
 			OnLegacyServer: onLegacy,
+			Guard:          c.guard,
 			Route:          route,
 			Layer:          layer,
 		}, c.logger)
@@ -90,6 +91,7 @@ func (c *Client) startPlain(ctx context.Context, tr config.TransportType, route 
 			SO_RCVBUF:        cfg.SO_RCVBUF,
 			SO_SNDBUF:        cfg.SO_SNDBUF,
 			OnLegacyServer:   onLegacy,
+			Guard:            c.guard,
 			Route:            route,
 			Layer:            layer,
 		}, c.logger)
@@ -112,6 +114,7 @@ func (c *Client) startPlain(ctx context.Context, tr config.TransportType, route 
 			AggressivePool: cfg.AggressivePool,
 			EdgeIP:         cfg.EdgeIP,
 			OnLegacyServer: onLegacy,
+			Guard:          c.guard,
 			Route:          route,
 			Layer:          layer,
 		}, c.logger)
@@ -138,6 +141,7 @@ func (c *Client) startPlain(ctx context.Context, tr config.TransportType, route 
 			AggressivePool:   cfg.AggressivePool,
 			EdgeIP:           cfg.EdgeIP,
 			OnLegacyServer:   onLegacy,
+			Guard:            c.guard,
 			Route:            route,
 			Layer:            layer,
 		}, c.logger)
