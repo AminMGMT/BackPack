@@ -83,6 +83,11 @@ const usage = `backpack — non-interactive commands
   backpack proxy enable <socks5|http> <port> [--user U --pass P]
   backpack proxy disable | status [--json]
                                         the built-in proxy a tunnel's port forwards to
+  backpack tune high-concurrency [--reserve-ports LIST]
+                                        widen the source ports for many connections
+  backpack tune restore                 put the original port range back
+  backpack tune path-mtu <name> <measured-ipv4-mtu>
+                                        clamp a tunnel's TCP MSS to a measured path
   backpack version [--json]
 
 Run backpack with no arguments for the interactive menu.
@@ -111,6 +116,8 @@ func Run(args []string) Result {
 		return runLink(args[1:])
 	case "proxy":
 		return runProxy(args[1:])
+	case "tune":
+		return runTune(args[1:])
 	case "version":
 		return runVersion(args[1:])
 	case "help", "-h", "--help":
@@ -495,7 +502,7 @@ func takeJSONFlag(args []string) (bool, []string) {
 // drifting — a command added below is routable immediately.
 func IsCommand(s string) bool {
 	switch s {
-	case "tunnel", "check", "version", "link", "proxy":
+	case "tunnel", "check", "version", "link", "proxy", "tune":
 		return true
 	}
 	return false
