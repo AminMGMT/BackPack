@@ -99,6 +99,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **Built with Go 1.26.12.** It fixes five standard library vulnerabilities
+  `govulncheck` found reachable on 1.26.11. The installer's build-from-source
+  fallback pins the same version.
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
