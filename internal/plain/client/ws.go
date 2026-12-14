@@ -175,6 +175,7 @@ func wsChannelHandler(g *clientGen, logger *logrus.Logger, restart func(), dial 
 	control := g.wsControl.Get()
 	msgChan := make(chan byte, 1000)
 
+	var watch core.BeatWatch
 	go func() {
 		for {
 			select {
@@ -189,6 +190,8 @@ func wsChannelHandler(g *clientGen, logger *logrus.Logger, restart func(), dial 
 					return
 				}
 
+				// Backpack: a channel gone silent is given up on.
+				_ = control.SetReadDeadline(watch.Deadline(msg[0], time.Now()))
 				msgChan <- msg[0]
 			}
 		}

@@ -212,6 +212,7 @@ func (c *TcpMuxTransport) channelHandler(g *clientGen) {
 	control := g.controlChannel.Get()
 	msgChan := make(chan byte, 1000)
 
+	var watch core.BeatWatch
 	go func() {
 		for {
 			select {
@@ -224,6 +225,8 @@ func (c *TcpMuxTransport) channelHandler(g *clientGen) {
 					go c.Restart()
 					return
 				}
+				// Backpack: a channel gone silent is given up on.
+				_ = control.SetReadDeadline(watch.Deadline(msg, time.Now()))
 				msgChan <- msg
 			}
 		}
