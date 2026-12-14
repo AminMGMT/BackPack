@@ -133,6 +133,9 @@ Not a release yet: the version and date are set when it is tagged.
   the others stay up.
 - **A `mux_version` that differs between the two ends is said in the log.**
   The tunnel reported itself up and carried nothing.
+- **A tunnel whose path went dead without closing now reconnects** on tcp,
+  tcpmux, ws, wss, wsmux and wssmux: the kharej gives the control channel up
+  after three missed heartbeats, and at least a minute.
 - **The kharej keeps its Connection Test tunnels up for the longest the test
   can take**, so the tunnels measured last are not stopped mid-measurement.
 - **Direct xDi measures its path MTU correctly.** The raw socket split every
