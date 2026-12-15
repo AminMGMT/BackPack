@@ -2,6 +2,8 @@ package transport
 
 import (
 	"context"
+	"fmt"
+	"github.com/backpack/backpack/internal/testport"
 	"net"
 	"strings"
 	"sync"
@@ -150,7 +152,9 @@ func TestUDPOpeningPacketCanRaceGenerationShutdown(t *testing.T) {
 	log.AddHook(hook)
 	s := &UdpTransport{config: &UdpConfig{ChannelSize: 1}, limits: lim, lifecycle: lifecycle{logger: log}}
 	g := &udpGen{ctx: ctx, tunnelChannel: make(chan *TunnelUDPConn), reqNewConnChan: make(chan struct{}, 1)}
-	addr := freeAddr(t)
+	// A port free for UDP and outside the ephemeral range: freeAddr asks the
+	// kernel for a TCP one, which says nothing about UDP (see testport).
+	addr := fmt.Sprintf("127.0.0.1:%d", testport.Free(t))
 	done := make(chan struct{})
 	go func() { defer close(done); s.localListener(g, addr, "127.0.0.1:9") }()
 	t.Cleanup(func() {
