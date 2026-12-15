@@ -422,7 +422,7 @@ func ConfigFromTable(table config.L3Config) (Config, error) {
 		PckKCPRcvWnd:     table.PckKCPRcvWnd,
 		PckKCPBlock:      table.PckKCPBlock,
 		PckRemoteTargets: table.PckRemoteTargets,
-		FEC:              FECConfig{Data: table.FECData, Parity: table.FECParity},
+		FEC:              FECConfig{Data: table.FECData, Parity: table.FECParity, Auth: table.FECAuth},
 		Spoof:            table.SpoofConfig,
 		SNIDomain:        table.SNIDomain,
 		Pck: network.PcapCarrier{

@@ -96,8 +96,9 @@ type ShareLink struct {
 	LocalIP string `json:"li,omitempty"`
 	PeerIP  string `json:"pi,omitempty"`
 
-	FECData   int `json:"fd,omitempty"`
-	FECParity int `json:"fp,omitempty"`
+	FECData   int  `json:"fd,omitempty"`
+	FECParity int  `json:"fp,omitempty"`
+	FECAuth   bool `json:"fa,omitempty"`
 	// RetiredPaths is "pa", the udp carrier's socket count, which went with
 	// the carrier in v2.0.0. Nothing writes or reads it. It stays because a
 	// format 2 link numbers its fields by position (shareFieldIDs) and a
@@ -378,8 +379,9 @@ type PeerForm struct {
 	// The exact error-correction pair. FEC above says only whether it is on,
 	// and a far end given "on" took the recommended pair — not the one the
 	// producer had chosen, and two different pairs cannot decode each other.
-	FECData   int `json:"fecData,omitempty"`
-	FECParity int `json:"fecParity,omitempty"`
+	FECData   int  `json:"fecData,omitempty"`
+	FECParity int  `json:"fecParity,omitempty"`
+	FECAuth   bool `json:"fecAuth,omitempty"`
 
 	// The PCK engine's tuning; see ShareLink.
 	PckConns     int    `json:"pckConns,omitempty"`
@@ -455,6 +457,7 @@ func MirrorForPeer(l ShareLink) PeerForm {
 		FEC:        l.FECData > 0 && l.FECParity > 0,
 		FECData:    l.FECData,
 		FECParity:  l.FECParity,
+		FECAuth:    l.FECAuth,
 		Stealth:    l.Stealth,
 		GREKey:     l.GREKey,
 		MSSClamp:   l.L3MSS,
@@ -760,7 +763,7 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 		}
 		l.MTU = cfg.L3.MTU
 		l.LocalIP, l.PeerIP = cfg.L3.LocalIP, cfg.L3.PeerIP
-		l.FECData, l.FECParity = cfg.L3.FECData, cfg.L3.FECParity
+		l.FECData, l.FECParity, l.FECAuth = cfg.L3.FECData, cfg.L3.FECParity, cfg.L3.FECAuth
 		l.GREKey, l.L3MSS, l.AutoMTU = cfg.L3.GREKey, cfg.L3.MSSClamp, cfg.L3.AutoMTU
 		sc := cfg.L3.SpoofConfig
 		l.Profile, l.Uplink, l.Downlink = sc.SpoofProfile, sc.SpoofUplink, sc.SpoofDownlink
