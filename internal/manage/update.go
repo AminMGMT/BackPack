@@ -492,6 +492,10 @@ func extractBinaryTo(archive, dest string) error {
 // snapshot is rolled back automatically — so a broken release can never leave
 // the server without working tunnels.
 func ApplyUpdate(logf func(string)) error {
+	return whileUpdating(logf, func() error { return applyUpdate(logf) })
+}
+
+func applyUpdate(logf func(string)) error {
 	if logf == nil {
 		logf = func(string) {}
 	}
@@ -671,5 +675,5 @@ func unhealthyAfterUpdate(skip []string) []string {
 
 // RollbackUpdate restores a snapshot on demand (menu: Update → Rollback).
 func RollbackUpdate(s Snapshot, logf func(string)) error {
-	return backup.RestoreSnapshot(s, logf)
+	return whileUpdating(logf, func() error { return backup.RestoreSnapshot(s, logf) })
 }
