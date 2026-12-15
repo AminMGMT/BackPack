@@ -1,6 +1,6 @@
 # Kernel tunnels
 
-`[kernel]` runs one of four **standard Linux IP tunnels**. They are the
+`[kernel]` runs one of five **standard Linux IP tunnels**. They are the
 kernel's own tunnel devices, created with `ip` (iproute2), so the far end can be
 any standard endpoint, not only Backpack. They are **not encrypted**: use them
 where you want the kernel's fast path and the path itself is trusted, or carry
@@ -9,6 +9,7 @@ something encrypted inside.
 | Method | Carries | Wire | Port |
 |---|---|---|---|
 | `fou-gre` | IPv4 | GRE inside UDP (FOU), keyed | UDP, default 5555 |
+| `xgre` | IPv4 | plain GRE, keyed with the full 32-bit key, fixed TTL 255, inner TOS, no path-MTU discovery | none |
 | `gue-ipip` | IPv4 | IP-in-IP inside UDP (GUE) | UDP, default 5555 |
 | `ipip` | IPv4 | plain IP-in-IP (protocol 4) | none |
 | `sit` | IPv6 | IPv6-in-IPv4 (protocol 41) | none |
@@ -24,6 +25,13 @@ into the tunnel: filter it to the peer's address.
 The panel lists a kernel tunnel, shows its settings and edits forwarded ports,
 TCP/UDP, limits and MTU. Creating one is done from the menu or a setup link;
 the method and addresses are never edited on one end alone.
+
+`xgre` is for joining an existing GRE peer. Its `id` is the whole 32-bit GRE key,
+so copy the other end's key into it; the MTU defaults to 1472; and
+`gre_ignore_df` sets whether the local end ignores the inner DF bit. It
+defaults to true on Iran and false on Kharej, and a setup link makes each end
+compute its own default. It sets `rp_filter=2` and `forwarding=1` on its own
+interface only, and does not touch the host's global forwarding or firewall.
 
 ## Setup
 

@@ -1,5 +1,5 @@
-// Package kernel runs standard Linux IP tunnels: fou-gre, gue-ipip, ipip and
-// sit. They are the kernel's own tunnel devices set up with iproute2, so they
+// Package kernel runs standard Linux IP tunnels: fou-gre, xgre, gue-ipip, ipip
+// and sit. They are the kernel's own tunnel devices set up with iproute2, so they
 // interoperate with any standard endpoint. They are NOT encrypted. The network
 // state belongs to one configuration and is removed, in reverse order, when the
 // tunnel stops or a step fails.
@@ -33,6 +33,7 @@ var methods = []Method{
 	{Name: "gue-ipip", InnerV4Only: true, UDPPort: true},
 	{Name: "ipip", InnerV4Only: true},
 	{Name: "sit", InnerV6Only: true},
+	{Name: "xgre"},
 }
 
 // Methods lists the supported methods.
@@ -55,7 +56,7 @@ func Resolve(c config.KernelConfig) (config.KernelConfig, error) {
 	c.Method, c.Role = strings.ToLower(strings.TrimSpace(c.Method)), strings.ToLower(strings.TrimSpace(c.Role))
 	m, ok := Lookup(c.Method)
 	if !ok {
-		return c, fmt.Errorf("kernel: unknown method %q (use fou-gre, gue-ipip, ipip or sit)", c.Method)
+		return c, fmt.Errorf("kernel: unknown method %q (use fou-gre, xgre, gue-ipip, ipip or sit)", c.Method)
 	}
 	if c.Role != "iran" && c.Role != "kharej" {
 		return c, fmt.Errorf("kernel: role must be iran or kharej")
@@ -89,12 +90,17 @@ func Resolve(c config.KernelConfig) (config.KernelConfig, error) {
 	}
 	seed := sha256.Sum256([]byte("backpack-kernel-v1|" + c.Token + "|" + c.Method))
 	if c.ID == 0 {
-		c.ID = binary.BigEndian.Uint32(seed[:4]) & 0xffffff
+		c.ID = binary.BigEndian.Uint32(seed[:4])
+		if c.Method != "xgre" {
+			c.ID &= 0xffffff
+		}
 		if c.ID == 0 {
 			c.ID = 1
 		}
 	}
-	if c.ID > 0xffffff {
+	// xgre takes the whole 32-bit GRE key, so it can join an existing GRE peer
+	// whatever key that peer uses.
+	if c.Method != "xgre" && c.ID > 0xffffff {
 		return c, fmt.Errorf("kernel: id is outside the method's range")
 	}
 	if c.Interface == "" {
@@ -105,6 +111,17 @@ func Resolve(c config.KernelConfig) (config.KernelConfig, error) {
 	}
 	if c.MTU == 0 {
 		c.MTU = 1380
+		if c.Method == "xgre" {
+			c.MTU = 1472
+		}
+	}
+	if c.Method == "xgre" {
+		if c.GREIgnoreDF == nil {
+			ignore := c.Role == "iran"
+			c.GREIgnoreDF = &ignore
+		}
+	} else if c.GREIgnoreDF != nil {
+		return c, fmt.Errorf("kernel: gre_ignore_df requires method xgre")
 	}
 	if c.MTU < 576 || c.MTU > 9000 || peer.Is6() && c.MTU < 1280 {
 		return c, fmt.Errorf("kernel: invalid mtu")
@@ -138,6 +155,11 @@ func Peer(c config.KernelConfig) config.KernelConfig {
 		c.Role = "iran"
 	}
 	c.LocalAddr, c.RemoteAddr = c.RemoteAddr, c.LocalAddr
+	if c.Method == "xgre" {
+		// The DF policy belongs to the local end, not to the paired key.
+		ignore := c.Role == "iran"
+		c.GREIgnoreDF = &ignore
+	}
 	p, _ := netip.ParsePrefix(c.LocalIP)
 	other, _ := netip.ParseAddr(c.PeerIP)
 	c.LocalIP, c.PeerIP = netip.PrefixFrom(other, p.Bits()).String(), p.Addr().String()
