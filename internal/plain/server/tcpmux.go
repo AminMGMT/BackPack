@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
 	"runtime"
 	"strconv"
@@ -39,10 +40,12 @@ type tcpMuxGen struct {
 	handshakeChannel chan net.Conn
 	localChannel     chan LocalTCPConn
 	reqNewConnChan   chan struct{}
-	controlChannel   netControl
-	usageMonitor     *web.Usage
-	streamCounter    int32
-	sessionCounter   int32
+	// session is set once the kharej has proved itself; nil is the plain wire.
+	session        atomic.Pointer[network.PeerSession]
+	controlChannel netControl
+	usageMonitor   *web.Usage
+	streamCounter  int32
+	sessionCounter int32
 }
 
 type TcpMuxConfig struct {
@@ -70,6 +73,8 @@ type TcpMuxConfig struct {
 	UDPOnly   bool
 	// OnLegacyClaim: see TcpConfig.OnLegacyClaim.
 	OnLegacyClaim func()
+	// Guard says whether the kharej must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 	// Admit takes a forwarded connection under the tunnel's limits
 	// (max_connections, bandwidth_mbps) and returns the one to carry, or false
 	// to refuse it. nil admits everything. Backpack.
@@ -84,6 +89,9 @@ type TcpMuxConfig struct {
 }
 
 func NewTcpMuxServer(parentCtx context.Context, config *TcpMuxConfig, logger *logrus.Logger) *TcpMuxTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	server := &TcpMuxTransport{
 		smuxConfig: &smux.Config{
 			Version:           config.MuxVersion,
@@ -165,7 +173,7 @@ func (s *TcpMuxTransport) Restart() {
 	old := s.gen.Load()
 	old.cancel()
 
-	level := s.logger.Level
+	level := s.logger.GetLevel()
 	s.logger.SetLevel(logrus.FatalLevel)
 
 	if control := old.controlChannel.Get(); control != nil {
@@ -211,7 +219,7 @@ func (s *TcpMuxTransport) channelHandshake(g *tcpMuxGen) {
 				s.config.OnLegacyClaim()
 				continue
 			}
-			if transport != core.SG_Chan {
+			if transport != core.SG_Chan && transport != core.SG_PlainAuth {
 				s.logger.Errorf("invalid signal received for channel, Discarding connection")
 				conn.Close()
 				continue
@@ -227,17 +235,35 @@ func (s *TcpMuxTransport) channelHandshake(g *tcpMuxGen) {
 
 			conn.SetReadDeadline(time.Time{})
 
-			if msg != s.config.Token {
-				s.logger.Warnf("invalid security token received: %s", msg)
-				conn.Close()
-				continue
-			}
+			// Backpack: see core/auth.go.
+			if transport == core.SG_PlainAuth {
+				session, err := core.ServerProve(conn, s.config.Guard.Key(), "tcpmux", msg)
+				if err != nil {
+					s.logger.Warnf("control channel from %s refused: %v", conn.RemoteAddr(), err)
+					conn.Close()
+					continue
+				}
+				s.config.Guard.Proved()
+				g.session.Store(session)
+			} else {
+				if s.config.Guard.Strict() {
+					s.logger.Warnf("control channel from %s refused: it sent the token as it is, and this tunnel requires proof. "+
+						"Update the kharej, or remove peer_auth and %s", conn.RemoteAddr(), s.config.Guard.PinPath())
+					conn.Close()
+					continue
+				}
+				if msg != s.config.Token {
+					s.logger.Warnf("invalid security token received: %s", msg)
+					conn.Close()
+					continue
+				}
 
-			err = core.SendBinaryTransportString(conn, s.config.Token, core.SG_Chan)
-			if err != nil {
-				s.logger.Errorf("failed to send security token: %v", err)
-				conn.Close()
-				continue
+				err = core.SendBinaryTransportString(conn, s.config.Token, core.SG_Chan)
+				if err != nil {
+					s.logger.Errorf("failed to send security token: %v", err)
+					conn.Close()
+					continue
+				}
 			}
 
 			tcpConn, ok := core.TCPOf(conn)
@@ -416,20 +442,37 @@ func (s *TcpMuxTransport) acceptTunnelConn(g *tcpMuxGen, listener net.Listener) 
 				continue
 			}
 
-			session, err := smux.Client(conn, s.smuxConfig)
-			if err != nil {
-				s.logger.Errorf("failed to create MUX session for connection %s: %v", conn.RemoteAddr().String(), err)
-				conn.Close()
+			// Backpack: a proved session admits a pooled connection by its tag.
+			if session := g.session.Load(); session != nil {
+				go func() {
+					if !core.CheckPoolTag(g.ctx, conn, session) {
+						s.logger.Debugf("pool connection from %s without this session's tag, discarding", conn.RemoteAddr())
+						conn.Close()
+						return
+					}
+					s.addSession(g, conn)
+				}()
 				continue
 			}
-
-			select {
-			case g.tunnelChannel <- session: // ok
-			default:
-				s.logger.Warnf("tunnel listener channel is full, discarding TCP connection from %s", conn.LocalAddr().String())
-				session.Close()
-			}
+			s.addSession(g, conn)
 		}
+	}
+}
+
+// addSession opens a mux session on a pooled connection and queues it.
+func (s *TcpMuxTransport) addSession(g *tcpMuxGen, conn net.Conn) {
+	session, err := smux.Client(conn, s.smuxConfig)
+	if err != nil {
+		s.logger.Errorf("failed to create MUX session for connection %s: %v", conn.RemoteAddr().String(), err)
+		conn.Close()
+		return
+	}
+
+	select {
+	case g.tunnelChannel <- session: // ok
+	default:
+		s.logger.Warnf("tunnel listener channel is full, discarding TCP connection from %s", conn.LocalAddr().String())
+		session.Close()
 	}
 }
 
@@ -604,7 +647,7 @@ func (s *TcpMuxTransport) handleSession(g *tcpMuxGen, session *smux.Session) {
 			}
 
 			// Send the target port over the tunnel connection
-			if err := core.SendBinaryString(stream, incomingConn.target()); err != nil {
+			if err := core.SendBinaryString(stream, g.session.Load().SealTarget(incomingConn.target())); err != nil {
 				s.logger.Tracef("failed to send address over stream: %v", err)
 				// Put local connection back to local channel
 				g.localChannel <- incomingConn

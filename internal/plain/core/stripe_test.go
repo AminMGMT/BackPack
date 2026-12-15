@@ -356,3 +356,38 @@ func TestStripeOpensItsSocketsOnce(t *testing.T) {
 		t.Fatalf("four bundles of eight opened %d sockets", n)
 	}
 }
+
+// Iran forgets an ended bundle from a goroutine of its own. A join that lands
+// before it has must be refused all the same: answered, the socket closed at
+// once and the kharej dialled the next one straight away, round and round.
+func TestStripeRefusesAJoinToAnEndedBundleStillListed(t *testing.T) {
+	r := newStripeRig(t, config.EncNone, 4)
+	kharej, iran := r.open(t)
+	r.waitSockets(t, 4)
+	b := iran.(*stripeConn)
+	forget := make(chan struct{})
+	b.mu.Lock()
+	done := b.onDone
+	b.onDone = func() { <-forget; done() }
+	b.finishLocked(errors.New("the Iran server restarted"))
+	b.mu.Unlock()
+	defer close(forget)
+	start := r.dials.Load()
+
+	ended := make(chan error, 1)
+	go func() {
+		_, err := kharej.Read(make([]byte, 1))
+		ended <- err
+	}()
+	select {
+	case err := <-ended:
+		if err == nil {
+			t.Fatal("a dropped bundle read on")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the kharej kept a bundle Iran had ended")
+	}
+	if n := r.dials.Load() - start; n > 8 {
+		t.Fatalf("the kharej dialled %d sockets for a bundle Iran had ended", n)
+	}
+}

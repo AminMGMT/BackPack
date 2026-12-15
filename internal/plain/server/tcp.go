@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
 	"runtime"
 	"sync"
@@ -36,6 +37,8 @@ type tcpGen struct {
 	tunnelChannel  chan net.Conn
 	localChannel   chan LocalTCPConn
 	reqNewConnChan chan struct{}
+	// session is set once the kharej has proved itself; nil is the plain wire.
+	session        atomic.Pointer[network.PeerSession]
 	controlChannel netControl
 	usageMonitor   *web.Usage
 	rtt            atomic.Int64 // in ms, for UDP
@@ -63,6 +66,8 @@ type TcpConfig struct {
 	// OnLegacyClaim is called when a client claims the control channel the
 	// Backpack v2.0.0 way, so the tunnel can serve it on that engine.
 	OnLegacyClaim func()
+	// Guard says whether the kharej must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 	// Admit takes a forwarded connection under the tunnel's limits
 	// (max_connections, bandwidth_mbps) and returns the one to carry, or false
 	// to refuse it. nil admits everything. Backpack.
@@ -72,6 +77,9 @@ type TcpConfig struct {
 }
 
 func NewTCPServer(parentCtx context.Context, config *TcpConfig, logger *logrus.Logger) *TcpTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	server := &TcpTransport{
 		config:    config,
 		parentctx: parentCtx,
@@ -144,7 +152,7 @@ func (s *TcpTransport) Restart() {
 	s.logger.Info("restarting server...")
 
 	// for removing timeout logs
-	level := s.logger.Level
+	level := s.logger.GetLevel()
 	s.logger.SetLevel(logrus.FatalLevel)
 
 	old := s.gen.Load()
@@ -195,7 +203,7 @@ func (s *TcpTransport) channelHandshake(g *tcpGen) {
 				s.config.OnLegacyClaim()
 				continue
 			}
-			if transport != core.SG_Chan {
+			if transport != core.SG_Chan && transport != core.SG_PlainAuth {
 				s.logger.Errorf("invalid signal received for channel, Discarding connection")
 				conn.Close()
 				continue
@@ -211,17 +219,35 @@ func (s *TcpTransport) channelHandshake(g *tcpGen) {
 
 			conn.SetReadDeadline(time.Time{})
 
-			if msg != s.config.Token {
-				s.logger.Warnf("invalid security token received: %s", msg)
-				conn.Close()
-				continue
-			}
+			// Backpack: see core/auth.go.
+			if transport == core.SG_PlainAuth {
+				session, err := core.ServerProve(conn, s.config.Guard.Key(), "tcp", msg)
+				if err != nil {
+					s.logger.Warnf("control channel from %s refused: %v", conn.RemoteAddr(), err)
+					conn.Close()
+					continue
+				}
+				s.config.Guard.Proved()
+				g.session.Store(session)
+			} else {
+				if s.config.Guard.Strict() {
+					s.logger.Warnf("control channel from %s refused: it sent the token as it is, and this tunnel requires proof. "+
+						"Update the kharej, or remove peer_auth and %s", conn.RemoteAddr(), s.config.Guard.PinPath())
+					conn.Close()
+					continue
+				}
+				if msg != s.config.Token {
+					s.logger.Warnf("invalid security token received: %s", msg)
+					conn.Close()
+					continue
+				}
 
-			err = core.SendBinaryTransportString(conn, s.config.Token, core.SG_Chan)
-			if err != nil {
-				s.logger.Errorf("failed to send security token: %v", err)
-				conn.Close()
-				continue
+				err = core.SendBinaryTransportString(conn, s.config.Token, core.SG_Chan)
+				if err != nil {
+					s.logger.Errorf("failed to send security token: %v", err)
+					conn.Close()
+					continue
+				}
 			}
 
 			g.controlChannel.Set(conn)
@@ -389,13 +415,29 @@ func (s *TcpTransport) acceptTunnelConn(g *tcpGen, listener net.Listener) {
 				s.logger.Warnf("failed to set TCP keep-alive period for %s: %v", tcpConn.RemoteAddr().String(), err)
 			}
 
-			select {
-			case g.tunnelChannel <- conn:
-			default: // The channel is full, do nothing
-				s.logger.Warnf("tunnel listener channel is full, discarding TCP connection from %s", conn.LocalAddr().String())
-				conn.Close()
+			// Backpack: a proved session admits a pooled connection by its tag.
+			if session := g.session.Load(); session != nil {
+				go func() {
+					if !core.CheckPoolTag(g.ctx, conn, session) {
+						s.logger.Debugf("pool connection from %s without this session's tag, discarding", conn.RemoteAddr())
+						conn.Close()
+						return
+					}
+					s.queueTunnelConn(g, provedConn{conn})
+				}()
+				continue
 			}
+			s.queueTunnelConn(g, conn)
 		}
+	}
+}
+
+func (s *TcpTransport) queueTunnelConn(g *tcpGen, conn net.Conn) {
+	select {
+	case g.tunnelChannel <- conn:
+	default: // The channel is full, do nothing
+		s.logger.Warnf("tunnel listener channel is full, discarding TCP connection from %s", conn.LocalAddr().String())
+		conn.Close()
 	}
 }
 
@@ -513,9 +555,14 @@ func (s *TcpTransport) handleLoop(g *tcpGen) {
 				case <-g.ctx.Done():
 					return
 
-				case tunnelConn := <-g.tunnelChannel:
+				case queued := <-g.tunnelChannel:
+					session := g.session.Load()
+					tunnelConn, ok := pooled(queued, session)
+					if !ok {
+						continue loop
+					}
 					// Send the target addr over the connection
-					if err := core.SendBinaryTransportString(tunnelConn, localConn.remoteAddr, core.SG_TCP); err != nil {
+					if err := core.SendBinaryTransportString(tunnelConn, session.SealTarget(localConn.remoteAddr), core.SG_TCP); err != nil {
 						s.logger.Errorf("%v", err)
 						tunnelConn.Close()
 						continue loop

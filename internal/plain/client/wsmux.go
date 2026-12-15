@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -57,9 +59,17 @@ type WsMuxConfig struct {
 	Route *core.Route
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// SimpleAuth: a trusted proxy ends the TLS, so the proof is not bound
+	// to the session.
+	SimpleAuth bool
+	// Guard says whether the server must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 }
 
 func NewWSMuxClient(parentCtx context.Context, config *WsMuxConfig, logger *logrus.Logger) *WsMuxTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	client := &WsMuxTransport{
 		smuxConfig: &smux.Config{
 			Version:           config.MuxVersion,
@@ -102,7 +112,7 @@ func (c *WsMuxTransport) Restart() {
 
 	c.logger.Info("restarting client...")
 
-	level := c.logger.Level
+	level := c.logger.GetLevel()
 	c.logger.SetLevel(logrus.FatalLevel)
 
 	old := c.gen.Load()
@@ -132,12 +142,25 @@ func (c *WsMuxTransport) Restart() {
 func (c *WsMuxTransport) channelDialer(g *clientGen) {
 	c.logger.Infof("attempting to establish a new %s control channel connection", c.config.Mode)
 
+	unanswered := 0
 	for {
 		select {
 		case <-g.ctx.Done():
 			return
 		default:
-			tunnelWSConn, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Control(c.config.RemoteAddr), c.config.EdgeIP, "/channel", c.config.DialTimeOut, c.config.KeepAlive, true, c.config.Layer.Bearer(c.config.Token), c.config.Mode, 3, 0, 0)
+			// Backpack: a strict end proves and is proved; see core/authws.go.
+			bearer, strict := c.config.Layer.Bearer(c.config.Token), c.config.Guard.Strict()
+			var hello network.PeerHello
+			if strict {
+				var err error
+				if hello, err = c.config.Guard.Key().NewPeerHello("wsmux"); err != nil {
+					c.logger.Errorf("control channel dialer: %v", err)
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				bearer = core.WSClaim(hello)
+			}
+			tunnelWSConn, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Control(c.config.RemoteAddr), c.config.EdgeIP, "/channel", c.config.DialTimeOut, c.config.KeepAlive, true, bearer, c.config.Mode, 3, 0, 0)
 			var he *core.HandshakeError
 			if err != nil && errors.As(err, &he) && he.LegacyServerAnswer() && c.config.OnLegacyServer != nil {
 				// Backpack: a v2.0.0 Iran server answers this claim with its
@@ -146,11 +169,42 @@ func (c *WsMuxTransport) channelDialer(g *clientGen) {
 				c.config.OnLegacyServer()
 				return
 			}
+			if strict && he != nil && he.Status == http.StatusUnauthorized {
+				if proveFailed(c.logger, fmt.Errorf("%w: %v", core.ErrNotAnswered, err), &unanswered, c.config.OnLegacyServer) {
+					return
+				}
+				time.Sleep(c.config.RetryInterval)
+				continue
+			}
 			if err != nil {
 				c.config.Route.ControlFailed(c.logger)
 				c.logger.Errorf("control channel dialer: %v", err)
 				time.Sleep(c.config.RetryInterval)
 				continue
+			}
+			if strict {
+				state := core.TLSState(tunnelWSConn)
+				if c.config.SimpleAuth {
+					state = nil
+				}
+				bound, err := core.BoundLabel("wsmux", state)
+				if err != nil {
+					tunnelWSConn.Close()
+					c.logger.Errorf("control channel dialer: %v", err)
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				session, err := core.ClientProveWS(tunnelWSConn, c.config.Guard.Key(), hello, bound)
+				if err != nil {
+					tunnelWSConn.Close()
+					if proveFailed(c.logger, err, &unanswered, c.config.OnLegacyServer) {
+						return
+					}
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				c.config.Guard.Proved()
+				g.session.Store(session)
 			}
 			// Backpack: the tunnel's encryption on the control messages.
 			control, err := c.config.Layer.WSClient(tunnelWSConn)
@@ -185,7 +239,7 @@ func (c *WsMuxTransport) channelHandler(g *clientGen) {
 func (c *WsMuxTransport) tunnelDialer(g *clientGen) {
 	c.logger.Debugf("initiating new %s tunnel connection to address %s", c.config.Mode, c.config.RemoteAddr)
 
-	tunnelWSConn, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Data(c.config.RemoteAddr), c.config.EdgeIP, "/tunnel", c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, c.config.Layer.Bearer(c.config.Token), c.config.Mode, 3, 2*1024*1024, 2*1024*1024)
+	tunnelWSConn, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Data(c.config.RemoteAddr), c.config.EdgeIP, "/tunnel", c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, core.WSPoolBearer(g.session.Load(), c.config.Layer.Bearer(c.config.Token)), c.config.Mode, 3, 2*1024*1024, 2*1024*1024)
 	if err != nil {
 		c.logger.Errorf("tunnel server dialer: %v", err)
 		return
@@ -235,6 +289,12 @@ func (c *WsMuxTransport) handleSession(g *clientGen, tunnelConn *websocket.Conn,
 			remoteAddr, err := core.ReceiveBinaryString(stream)
 			if err != nil {
 				c.logger.Errorf("unable to get port from stream connection %s: %v", tunnelConn.RemoteAddr().String(), err)
+				stream.Close()
+				continue
+			}
+			// Backpack: under a proved session only a sealed destination is dialled.
+			if remoteAddr, err = g.session.Load().OpenTarget(remoteAddr); err != nil {
+				c.logger.Error(err)
 				stream.Close()
 				continue
 			}

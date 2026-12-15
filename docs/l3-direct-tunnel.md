@@ -445,6 +445,7 @@ be the other end.
 | `mtu` | `1400` | Interface MTU. On `gre` / `ip6gre`, `0` (the default there) is the outgoing interface's MTU less GRE's own |
 | `sockbuf` | 4 MiB | Carrier socket buffers. On `pck`, the capture ring (the preset's) |
 | `pck_conns`, `pck_kcp_mode`, `pck_kcp_mtu`, `pck_kcp_sndwnd`, `pck_kcp_rcvwnd`, `pck_kcp_block` | the preset's | `pck` only: the engine's tuning, each optional — see [Direct PCK](direct-pck.md#fine-tune) |
+| `fec_auth` | `false` | Sign every error-correction frame, so a forged one is dropped. Needs both `fec_data` and `fec_parity`, on both ends |
 | `fec_data` | `0` | Error correction: data packets per group. Both keys or neither — see [Error correction](#error-correction) |
 | `fec_parity` | `0` | Error correction: spare packets per group |
 | `sni_domain` | built-in | The domain the `sni` carrier announces. `sni` only |
@@ -534,6 +535,14 @@ fec_parity = 3
 - The recommended pair (10/3) is what the wizard's *Turn on error correction*
   and the panel's checkbox write. The exact numbers are a manual tuning; the
   Link Test can also size them to a measured loss.
+
+#### Signing the frames: `fec_auth`
+
+The error-correction framing sits outside the tunnel's encryption, so a forged
+frame can take a real one's place in its group and spoil what parity would have
+rebuilt. `fec_auth = true` signs every data and parity frame with the tunnel
+token, and an unsigned or wrongly signed frame is dropped. It costs 16 bytes of
+MTU. Set it on **both** ends; a Setup Link carries it.
 
 ### Tuning
 

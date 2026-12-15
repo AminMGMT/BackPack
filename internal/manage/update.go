@@ -492,6 +492,10 @@ func extractBinaryTo(archive, dest string) error {
 // snapshot is rolled back automatically — so a broken release can never leave
 // the server without working tunnels.
 func ApplyUpdate(logf func(string)) error {
+	return whileUpdating(logf, func() error { return applyUpdate(logf) })
+}
+
+func applyUpdate(logf func(string)) error {
 	if logf == nil {
 		logf = func(string) {}
 	}
@@ -551,6 +555,12 @@ func ApplyUpdate(logf func(string)) error {
 
 	// Snapshot BEFORE touching anything, so we can always get back.
 	logf("Taking a safety snapshot...")
+	// A payload check that fails now must stop the update before the binary
+	// is replaced; see updatehealth.go.
+	healthPolicy, err := prepareUpdateHealth(logf)
+	if err != nil {
+		return err
+	}
 	snap, err := backup.TakeSnapshot("pre-update")
 	if err != nil {
 		// A snapshot we cannot take is a good reason not to proceed blindly.
@@ -610,20 +620,11 @@ func ApplyUpdate(logf func(string)) error {
 	ok, failed, later := RestartForNewBinary(logf)
 	logf(fmt.Sprintf("Restarted %d tunnels (%d failed).", ok, failed))
 
-	// Health check: every tunnel that has a unit must come back active.
-	logf("Checking health...")
-	if bad := unhealthyAfterUpdate(later); len(bad) > 0 {
-		logf("Health check FAILED for: " + strings.Join(bad, ", "))
-		logf("Rolling back to the previous version...")
-		if rerr := backup.RestoreSnapshot(snap, logf); rerr != nil {
-			return fmt.Errorf("update failed AND rollback failed: %v (rollback: %v) — "+
-				"restore manually from %s", strings.Join(bad, ", "), rerr, snap.Dir)
-		}
-		return fmt.Errorf("update to %s failed health check (%s) — rolled back to %s",
-			tag, strings.Join(bad, ", "), snap.Meta.Version)
+	// Health check: every tunnel that has a unit must come back active, and
+	// carry its configured payload.
+	if err := finishUpdateHealth(snap, healthPolicy, later, logf); err != nil {
+		return fmt.Errorf("update to %s: %w", tag, err)
 	}
-
-	logf("Health check passed.")
 	logf("Update complete — now running " + tag + ".")
 	restartLast(later, logf)
 	return nil
@@ -671,5 +672,5 @@ func unhealthyAfterUpdate(skip []string) []string {
 
 // RollbackUpdate restores a snapshot on demand (menu: Update → Rollback).
 func RollbackUpdate(s Snapshot, logf func(string)) error {
-	return backup.RestoreSnapshot(s, logf)
+	return whileUpdating(logf, func() error { return backup.RestoreSnapshot(s, logf) })
 }
