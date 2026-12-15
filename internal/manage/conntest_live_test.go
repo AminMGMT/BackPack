@@ -88,7 +88,7 @@ func TestTheConnectionTestAcrossARealPath(t *testing.T) {
 				// always reach them; every other carrier is an ordinary socket
 				// the filter sees.
 				raw := r.Transport == "pck" || r.Kind == "spoof" || ctDirectCarrier(r.Transport) == "xdi" ||
-					(r.Kind == "direct" && r.Transport == "sni")
+					(r.Kind == "direct" && r.Transport == "sni") || ctIsNativeTransport(r.Transport)
 				switch {
 				case path.filter == "" && r.Status != ctOK:
 					t.Errorf("clean path: %s %s is %s (%s) — %d/%d", r.Kind, r.Transport, r.Status, r.Detail, r.OK, r.Tried)
@@ -218,6 +218,13 @@ func TestTheConnectionTestAcrossAnIPv6OnlyPath(t *testing.T) {
 		// xDi, direct and reverse (xDiRvs), runs over ICMPv6; the rest of
 		// the raw carriers do not.
 		unsupported := r.Kind == "spoof" || r.Transport == "pck" || r.Transport == "sni"
+		if ctIsNativeTransport(r.Transport) {
+			// AmneziaWG and the kernel tunnels bind IPv4 endpoints only.
+			if r.Status != ctSkipped {
+				t.Errorf("native IPv6 verdict: %+v", r)
+			}
+			continue
+		}
 		if unsupported {
 			if r.Status != ctSkipped || !strings.Contains(r.Detail, "IPv6 is not supported") {
 				t.Errorf("raw IPv6 verdict: %+v", r)
