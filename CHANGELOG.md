@@ -133,6 +133,10 @@ Not a release yet: the version and date are set when it is tagged.
 - **A flaky auth test no longer exits the whole test binary:** the plain-engine
   auth tests took a port by listening on `:0` and closing, which could hand
   two tests the same port; they claim it through `testport` now.
+- **`[kernel]` and `[awg]` tunnels are listed and checked.** The tunnel list,
+  Status and Delete see them (`kernel/<method>`, `awg`), and
+  `backpack check` reads such a file as one tunnel and runs the engine's own
+  checks on it instead of reporting "describes no tunnel".
 - **A strict `wss` tunnel finds out something ending its TLS.** The proof is
   bound to the TLS session. Behind a CDN or a TLS-terminating proxy, set
   `simple_auth = true` on both ends.

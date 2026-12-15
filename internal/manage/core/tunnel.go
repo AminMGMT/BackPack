@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -102,6 +103,21 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 	// management screen, which is worse than not working: nothing would say
 	// why. The same holds for the two kinds that can no longer run — they
 	// are listed with the reason, so they can still be fixed or deleted.
+	// The two Linux-network engines. They are exclusive with everything else
+	// (the engine refuses a file that mixes them), and listed so that a tunnel
+	// that runs is never one no management screen shows.
+	case cfg.Kernel.Enabled():
+		t.Role = strings.ToLower(strings.TrimSpace(cfg.Kernel.Role))
+		t.Transport = "kernel/" + strings.ToLower(strings.TrimSpace(cfg.Kernel.Method))
+		t.Addr = cfg.Kernel.RemoteAddr
+		t.Ports = cfg.Kernel.Ports
+	case cfg.AWG.Enabled():
+		t.Role, t.Transport = "server", "awg"
+		t.Addr = ":" + strconv.Itoa(cfg.AWG.ListenPort)
+		if cfg.AWG.Endpoint != "" {
+			t.Role, t.Addr = "client", cfg.AWG.Endpoint
+		}
+		t.Ports = cfg.AWG.Ports
 	case cfg.L3.Enabled():
 		t.Role = L3Role(cfg.L3.Mode)
 		t.Transport = "l3/" + OrDefault(cfg.L3.Carrier, "udp")

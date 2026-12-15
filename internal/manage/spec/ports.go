@@ -8,6 +8,8 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"github.com/backpack/backpack/config"
+	"github.com/backpack/backpack/internal/amneziawg"
+	"github.com/backpack/backpack/internal/tunnel/kernel"
 	"github.com/backpack/backpack/internal/tunnel/l3"
 )
 
@@ -116,7 +118,7 @@ func ValidateConfigFile(path string) []string {
 
 	kinds := 0
 	for _, on := range []bool{cfg.Server.BindAddr != "", cfg.Client.RemoteAddr != "",
-		cfg.L3.Enabled(), cfg.Direct.Present()} {
+		cfg.L3.Enabled(), cfg.Direct.Present(), cfg.Kernel.Enabled(), cfg.AWG.Enabled()} {
 		if on {
 			kinds++
 		}
@@ -124,7 +126,7 @@ func ValidateConfigFile(path string) []string {
 	switch {
 	case kinds == 0:
 		add("this file describes no tunnel: it has no [server] bind_addr, no [client] " +
-			"remote_addr and no [l3] mode")
+			"remote_addr, no [l3] mode, and no [kernel] or [awg] table")
 	case kinds > 1:
 		add("this file describes %d tunnels at once. One config is one tunnel — the "+
 			"engine picks [l3], then [direct], then [server]/[client], and the others "+
@@ -159,6 +161,18 @@ func ValidateConfigFile(path string) []string {
 		}
 		if strings.TrimSpace(cfg.Client.Token) == "" {
 			add("token is empty; both ends must carry the same one")
+		}
+	}
+	// Pure checks only, as for the others here: what the engine itself
+	// refuses before it opens anything, without root or an interface.
+	if cfg.Kernel.Enabled() {
+		if _, err := kernel.Resolve(cfg.Kernel); err != nil {
+			add("%v", err)
+		}
+	}
+	if cfg.AWG.Enabled() {
+		if err := amneziawg.Config(cfg.AWG).Validate(); err != nil {
+			add("%v", err)
 		}
 	}
 	if cfg.L3.Enabled() {
