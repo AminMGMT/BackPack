@@ -167,6 +167,10 @@ type Config struct {
 	// operator already knows mean the same thing here.
 	Spoof config.SpoofConfig
 
+	// Masque holds the TLS and target settings of the "masque" carrier.
+	// Ignored for every other carrier.
+	Masque config.MasqueConfig
+
 	// Pck tunes the packet-level TCP carrier. Ignored unless Carrier is
 	// "pck" or "sni", and every field is optional: the carrier works out its
 	// own egress from the route to the peer.
@@ -258,6 +262,11 @@ func (c *Config) Validate() error {
 	// peer really is, because every packet it receives carries a forged
 	// source. Catching that here beats a tunnel that comes up and sends its
 	// replies nowhere.
+	if c.Carrier == CarrierMasque {
+		if err := c.Masque.Validate(c.Mode == ModeListen); err != nil {
+			return fmt.Errorf("l3: carrier %q: %w", CarrierMasque, err)
+		}
+	}
 	if c.Carrier == CarrierSpoof && c.Mode == ModeListen && c.Spoof.SpoofPeerIP == "" {
 		return fmt.Errorf("l3: carrier %q needs spoof_peer_ip when listening, "+
 			"because the peer forges the source of every packet it sends", CarrierSpoof)
@@ -424,6 +433,7 @@ func ConfigFromTable(table config.L3Config) (Config, error) {
 		PckRemoteTargets: table.PckRemoteTargets,
 		FEC:              FECConfig{Data: table.FECData, Parity: table.FECParity, Auth: table.FECAuth},
 		Spoof:            table.SpoofConfig,
+		Masque:           table.MasqueConfig,
 		SNIDomain:        table.SNIDomain,
 		Pck: network.PcapCarrier{
 			Interface:  table.PckInterface,

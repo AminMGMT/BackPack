@@ -229,6 +229,10 @@ type L3Config struct {
 	// carrier = "pck".
 	PckConfig
 
+	// Embedded the same way for the masque_* keys, read only when
+	// carrier = "masque". Verified TLS and a loopback-only UDP target.
+	MasqueConfig
+
 	// The pck_* keys below tune the PCK engine and are read only when carrier is
 	// "pck". Every one is optional: left out, it comes from the preset the file
 	// names (see Preset), which is how a file written by an older version —
