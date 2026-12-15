@@ -67,6 +67,9 @@ Not a release yet: the version and date are set when it is tagged.
 - **Encryption on the stream transports:** `encryption = "stealth"`,
   `"stealth+"` or, on tcp and tcpmux, `"scrap"`, and `splash = true`. Asked at
   setup and in Edit; both ends must match. See docs/encryption.md.
+- **Updates can check that traffic still passes.** Name an HTTP address behind
+  a tunnel in `update-health.json` and an update that stops it rolls back. From
+  Hoseyn's fork ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **`port_protocol = "tcp" | "udp" | "both"`** on every reverse transport and
   on direct tunnels, asked at setup.
 - **Forwarded UDP on tcpmux, ws, wss, wsmux and wssmux.**
