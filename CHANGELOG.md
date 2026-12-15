@@ -120,6 +120,7 @@ Not a release yet: the version and date are set when it is tagged.
   Ported in part from Hoseyn's fork
   ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)). See
   `docs/masque-carrier.md`.
+- **Kernel tunnels gain xgre,** plain GRE with the whole 32-bit key, a fixed TTL, the inner TOS and no path-MTU discovery, for joining an existing GRE peer. The key and `gre_ignore_df` are set on the tunnel; the sysctls it needs are set on its own interface only. Ported in part from the dr-hoseyn/BackPack fork (Hoseyn).
 - **Kernel tunnels:** a `[kernel]` table runs one of four standard Linux IP
   tunnels, `fou-gre`, `gue-ipip`, `ipip` or `sit`, as the kernel's own
   devices set up with `ip`. Unencrypted by design; the interface and route

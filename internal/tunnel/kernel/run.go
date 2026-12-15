@@ -104,6 +104,13 @@ func RunManaged(ctx context.Context, input config.KernelConfig, ready func(bool)
 		return err
 	}
 	defer func() { err = errors.Join(err, clean()) }()
+	if c.Method == "xgre" {
+		// Confined to the interface this tunnel owns, which takes them away
+		// with it. The host's own forwarding and firewall policy stay as they are.
+		if _, err = command(ctx, "sysctl", []string{"-w", "net.ipv4.conf." + c.Interface + ".rp_filter=2", "net.ipv4.conf." + c.Interface + ".forwarding=1"}, nil); err != nil {
+			return err
+		}
+	}
 	forwarder, err := Forwarder(c)
 	if err != nil {
 		return err
