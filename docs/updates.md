@@ -19,6 +19,31 @@ Before touching anything, Update saves a **restore point**. After installing it
 health-checks the result and **rolls back by itself** if anything fails to come
 back up. You can also roll back on demand from **Update → Restore points**.
 
+### Checking that traffic still passes
+
+A service can come back "active" and carry nothing. To make an update prove
+otherwise, name an HTTP address behind a tunnel in
+`/etc/backpack/update-health.json`, on the server that forwards the port:
+
+```json
+{
+  "grace_seconds": 45,
+  "checks": [
+    {
+      "tunnel": "server-8443",
+      "url": "http://127.0.0.1:18080/health",
+      "expected_body": "ok"
+    }
+  ]
+}
+```
+
+The URL is a loopback address on a port that tunnel forwards, and the answer
+must be `200` with exactly that body. The check runs **before** installing (if
+it already fails, nothing is installed) and again after the restarts; if it
+does not pass within the grace period, the update rolls back. Without this
+file, only the services are checked.
+
 ## Channels
 
 Follow **stable** (default) or **beta** under **Update → Release channel**.

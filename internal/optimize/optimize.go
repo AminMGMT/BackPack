@@ -161,23 +161,37 @@ func Apply(logf func(string), reserve []int) {
 		return
 	}
 
+	// Startup, CLI tuning and updates can be separate processes. Hold the same
+	// lock through persistence and live sysctls so restore cannot lose its
+	// original snapshot or be followed by a stale wider-range write.
+	unlock, err := lockKernelPolicy()
+	if err != nil {
+		logf("Could not lock kernel tuning: " + err.Error())
+		return
+	}
+	defer unlock()
+
 	loadBBRModule(logf)
 
 	// The static table plus whatever this machine has to keep. Built here
 	// rather than in the table because it depends on the tunnels configured.
-	rows := append([][2]string(nil), sysctls...)
+	rows, persistedRows, err := capacityTuningRows(reserve)
+	if err != nil {
+		logf("Could not refresh port reservations: " + err.Error())
+	}
 	if list := reservedList(reserve); list != "" {
-		rows = append(rows, [2]string{"net.ipv4.ip_local_reserved_ports", list})
 		logf("Reserving ports this server listens on: " + list)
 	}
 
 	// Persist sysctl settings.
 	var b strings.Builder
 	b.WriteString("# Managed by backpack — network optimizations\n")
-	for _, kv := range rows {
+	for _, kv := range persistedRows {
 		fmt.Fprintf(&b, "%s = %s\n", kv[0], kv[1])
 	}
-	if err := os.WriteFile(sysctlFile, []byte(b.String()), 0644); err != nil {
+	if persistedRows == nil {
+		logf("Kept existing persistent settings in " + sysctlFile)
+	} else if err := atomicCapacityWrite(sysctlFile, []byte(b.String()), 0644); err != nil {
 		logf("Could not write " + sysctlFile + ": " + err.Error())
 	} else {
 		logf("Wrote persistent settings to " + sysctlFile)

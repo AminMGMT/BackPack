@@ -34,6 +34,11 @@ func Apply(s Spec) error {
 	}
 	wasActive := core.IsActive(service)
 
+	// The terminal shows what is about to change; see review.go.
+	if err := Reviewed(prev, []byte(s.Render())); err != nil {
+		return err
+	}
+
 	if _, err := s.Save(); err != nil {
 		// Save failed — put the original file back untouched.
 		_ = app.WriteFileAtomic(path, prev, app.TunnelConfigMode)

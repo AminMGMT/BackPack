@@ -148,6 +148,10 @@ type L3Config struct {
 	// FECParity is how many parity packets accompany each group. Both ends must
 	// agree on this and on fec_data.
 	FECParity int `toml:"fec_parity"`
+	// FECAuth signs every data and parity frame with the tunnel token, so a
+	// forged one cannot spoil a group. It needs fec_data and fec_parity, costs
+	// 16 bytes of MTU, and both ends must set it the same.
+	FECAuth bool `toml:"fec_auth"`
 
 	// Preset is the name of the tuning profile the two keys below came from.
 	// It is a label: the engine reads the values, not this.
