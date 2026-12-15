@@ -210,7 +210,7 @@ type plusConn struct {
 	readMu  sync.Mutex
 	recv    *noise.CipherState
 	readBuf []byte
-	inBuf   []byte
+	in      noiseFrameReader
 }
 
 // NetConn is the socket under the record layer and the mask.
@@ -257,11 +257,10 @@ func (c *plusConn) Read(p []byte) (int, error) {
 	c.readMu.Lock()
 	defer c.readMu.Unlock()
 	for len(c.readBuf) == 0 {
-		frame, err := readNoiseFrameInto(c.Conn, c.inBuf)
+		frame, err := c.in.read(c.Conn)
 		if err != nil {
 			return 0, err
 		}
-		c.inBuf = frame
 		plain, err := c.recv.Decrypt(frame[:0], nil, frame)
 		if err != nil {
 			return 0, fmt.Errorf("stealth+: record failed authentication: %w", err)

@@ -101,6 +101,8 @@ Not a release yet: the version and date are set when it is tagged.
 
 - **The web panel hung phones with many tunnels** (#129). Every card was
   rebuilt on nearly every poll; only what changed is written now.
+- **Stripe could redial in a tight loop** when the Iran server had just ended a
+  bundle: a joining socket was answered and closed at once.
 - **Built with Go 1.26.12.** It fixes five standard library vulnerabilities
   `govulncheck` found reachable on 1.26.11. The installer's build-from-source
   fallback pins the same version. `golang.org/x/net` moves to v0.64.0 for
@@ -112,6 +114,9 @@ Not a release yet: the version and date are set when it is tagged.
   helper's own connections to Iran, not a probe connection to its TLS port:
   those showed up in Iran's log as failed handshakes, and when one was slow
   the card showed a working tunnel as offline.
+- **The panel and setup links showed an inside address as the server's** (#130),
+  such as 11.76.0.1. Addresses on tunnel interfaces, and Defense Department
+  blocks used as private space, no longer count as public.
 - **A kharej could not get an HTTPS tunnel from the panel.** **Add a tunnel**
   now takes a setup link, which builds this end of any tunnel, as
   `backpack link apply` does. XHTTP made in the panel on an IP gets a TLS
@@ -120,6 +125,8 @@ Not a release yet: the version and date are set when it is tagged.
   closed its tunnel port until the tunnel was restarted. It now waits until
   descriptors are free and goes on. The plain transports' accept loops also
   back off instead of spinning a core while descriptors are short.
+- **The source builds on macOS again.** Stripe's round-trip sample used a
+  Linux-only socket option in a file every platform compiled.
 - **Every time the kharej reconnected, the Iran server kept a few sockets
   open** on the plain transports (tcp most: four or more each time): pooled
   tunnel connections the ended generation never used. Only the garbage
@@ -134,11 +141,20 @@ Not a release yet: the version and date are set when it is tagged.
   (`proxy`, `local_addr`, `interface`, `so_mark`), backend lists (`a|b`) and
   IPv6 targets (`[2001:db8::1]:443`)** were accepted and never applied, or
   failed every connection. All of them work again.
+- **A tunnel behind an HTTP proxy was refused when the far end spoke first.**
+  Bytes arriving with the proxy's `CONNECT` answer are now kept for the
+  tunnel. Thanks to Hoseyn ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)),
+  whose fork had this fixed first; the tests here are adapted from it.
 - **One busy forwarded port no longer takes the tunnel down.** The plain
   engine ended the process on it; the port is now tried again every 5 s and
   the others stay up.
+- **Two updates can no longer run at once.** The menu, the panel and the
+  Telegram bot share a lock for updating and rolling back.
 - **A `mux_version` that differs between the two ends is said in the log.**
   The tunnel reported itself up and carried nothing.
+- **A tunnel whose path went dead without closing now reconnects** on tcp,
+  tcpmux, ws, wss, wsmux and wssmux: the kharej gives the control channel up
+  after three missed heartbeats, and at least a minute.
 - **The kharej keeps its Connection Test tunnels up for the longest the test
   can take**, so the tunnels measured last are not stopped mid-measurement.
 - **Direct xDi measures its path MTU correctly.** The raw socket split every
@@ -149,6 +165,11 @@ Not a release yet: the version and date are set when it is tagged.
   no more stalls; over IPv4, with FEC 126 → 223 Mbps.
 - **A stopped kharej closes its idle pool connections at once** on the plain
   transports, instead of leaving them on the Iran server until it dropped them.
+- **An encrypted connection lost its stream if a read timed out mid-record**
+  (Stealth and Stealth+). The part already read is now kept and the record is
+  finished on the next read. Thanks to Hoseyn
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)), whose fork had
+  the fix first.
 
 ## v2.0.0 — 2026-11-20
 

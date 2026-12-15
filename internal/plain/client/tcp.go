@@ -88,7 +88,7 @@ func (c *TcpTransport) Restart() {
 
 	c.logger.Info("restarting client...")
 
-	level := c.logger.Level
+	level := c.logger.GetLevel()
 	c.logger.SetLevel(logrus.FatalLevel)
 
 	old := c.gen.Load()
@@ -200,6 +200,7 @@ func (c *TcpTransport) channelHandler(g *clientGen) {
 	control := g.controlChannel.Get()
 	msgChan := make(chan byte, 1000)
 
+	var watch core.BeatWatch
 	go func() {
 		for {
 			select {
@@ -212,6 +213,8 @@ func (c *TcpTransport) channelHandler(g *clientGen) {
 					go c.Restart()
 					return
 				}
+				// Backpack: a channel gone silent is given up on.
+				_ = control.SetReadDeadline(watch.Deadline(msg, time.Now()))
 				msgChan <- msg
 			}
 		}

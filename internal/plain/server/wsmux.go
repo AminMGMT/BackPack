@@ -147,7 +147,7 @@ func (s *WsMuxTransport) Restart() {
 
 	s.logger.Info("restarting server...")
 
-	level := s.logger.Level
+	level := s.logger.GetLevel()
 	s.logger.SetLevel(logrus.FatalLevel)
 
 	old := s.gen.Load()
