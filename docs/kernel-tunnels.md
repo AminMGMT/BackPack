@@ -20,6 +20,12 @@ The underlay (`local_addr`, `remote_addr`) is IPv4. There is no key exchange
 and no authentication on the wire, so anyone who can reach the port can send
 into the tunnel: filter it to the peer's address.
 
+## Panel
+
+The panel lists a kernel tunnel, shows its settings and edits forwarded ports,
+TCP/UDP, limits and MTU. Creating one is done from the menu or a setup link;
+the method and addresses are never edited on one end alone.
+
 `xgre` is for joining an existing GRE peer. Its `id` is the whole 32-bit GRE key,
 so copy the other end's key into it; the MTU defaults to 1472; and
 `gre_ignore_df` sets whether the local end ignores the inner DF bit. It
