@@ -233,6 +233,7 @@ func validateConfig(cfg *config.Config) error {
 		checkGRE,
 		checkFallbackChain,
 		checkPeerAuth,
+		checkDefaultToken,
 		checkPortProtocol,
 		checkEncryption,
 		checkSpeed,
@@ -242,6 +243,27 @@ func validateConfig(cfg *config.Config) error {
 	} {
 		if err := check(cfg); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// checkDefaultToken refuses wss and wssmux on the built-in token. These face
+// the internet as a web server, and the token is in the public source, so
+// anybody could claim such a tunnel.
+func checkDefaultToken(cfg *config.Config) error {
+	for _, side := range []struct {
+		name, addr, token string
+		tr                config.TransportType
+	}{
+		{"server", cfg.Server.BindAddr, cfg.Server.Token, cfg.Server.Transport},
+		{"client", cfg.Client.RemoteAddr, cfg.Client.Token, cfg.Client.Transport},
+	} {
+		if side.addr == "" || (side.tr != config.WSS && side.tr != config.WSSMUX) {
+			continue
+		}
+		if side.token == "" || side.token == defaultToken {
+			return fmt.Errorf("[%s] token: %s needs a token of your own — the built-in default is public. Set the same long random token on both ends", side.name, side.tr)
 		}
 	}
 	return nil

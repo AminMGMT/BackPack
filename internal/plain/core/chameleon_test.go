@@ -159,7 +159,9 @@ func TestChameleonDialsEachCoverOnItsPort(t *testing.T) {
 	tunnelPort := r.ln.Addr().(*net.TCPAddr).Port
 	byMode := map[string]string{config.EncSudoku: config.CoverSudoku, modeEntropy: config.CoverEntropy, config.EncStealthPlus: config.CoverStealth}
 	seen := map[string]bool{}
-	for range 16 {
+	// The cover is picked at random, so a fixed count can leave one out. Go on
+	// until all four have been dialled; the bound only stops a broken picker.
+	for i := 0; i < 64 && len(seen) < 4; i++ {
 		kharej, iran, cover, port, _ := r.open(t, false)
 		seen[cover] = true
 		want := tunnelPort
@@ -172,7 +174,7 @@ func TestChameleonDialsEachCoverOnItsPort(t *testing.T) {
 		roundTrip(t, kharej, iran, 16<<10)
 	}
 	if len(seen) != 4 {
-		t.Fatalf("16 connections took only %v", seen)
+		t.Fatalf("64 connections took only %v", seen)
 	}
 	for range 4 {
 		_, _, cover, port, _ := r.open(t, true)
