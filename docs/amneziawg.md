@@ -87,3 +87,20 @@ rejected preshared keys. CI additionally uses real Linux TUN devices in isolated
 network/mount namespaces, byte-identical transfers in both directions, duplicate
 interface refusal, peer restart, a lossy path and cleanup after shutdown. These
 tests establish implementation behavior, not resistance to every censor.
+
+## خلاصهٔ فارسی
+
+<div dir="rtl">
+
+دستور `backpack awg` یک موتور اختیاری و مستقل لایه ۳ بین دو سرور است که IP را با پروتکل احراز هویت‌شدهٔ خود AmneziaWG حمل می‌کند. به دانلود ابزار جانبی یا ماژول کرنل نیاز نیست.
+
+روی لینوکس با `/dev/net/tun`، دسترسی `CAP_NET_ADMIN` (معمولاً root) و `iproute2` کار می‌کند و UDP باید بین دو سرور عبور کند. مبهم‌سازی آی‌پی یا مسیر UDP مسدودشده را باز نمی‌کند و تضمینی نیست که هر اپراتوری این ترافیک را عبور دهد.
+
+</div>
+
+---
+[← Back to the docs index](README.md)
+
+---
+
+*Last verified against Backpack v2.0.0.*
