@@ -106,7 +106,7 @@ func Free(t *testing.T) int {
 		if next >= high {
 			next = low
 		}
-		if issued[port] || !IsFree(port) {
+		if issued[port] || !IsFree(port) || !claim(port) {
 			continue
 		}
 		issued[port] = true

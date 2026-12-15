@@ -450,6 +450,9 @@ func (f ConnTune) apply(s *TunnelSpec, defaultPort string) error {
 	// nothing for either to do. Failover wins where both are asked for, which
 	// is the engine's rule rather than a choice made here.
 	haveBackups := len(s.FallbackAddrs) > 0
+	if f.HealthFailover && haveBackups && !supportsAddressHealth(s) {
+		return errNoAddressHealth
+	}
 	s.HealthFailover = f.HealthFailover && haveBackups
 	s.LoadBalance = f.LoadBalance && haveBackups && !s.HealthFailover
 	return nil

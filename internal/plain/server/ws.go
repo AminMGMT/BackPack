@@ -41,6 +41,8 @@ type wsGen struct {
 	reqNewConnChan chan struct{}
 	controlChannel wsControl
 	usageMonitor   *web.Usage
+	// session is set once the kharej has proved itself; nil is the plain wire.
+	session atomic.Pointer[network.PeerSession]
 }
 
 type WsConfig struct {
@@ -77,9 +79,17 @@ type WsConfig struct {
 	Admit func(ctx context.Context, conn net.Conn) (net.Conn, bool)
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// SimpleAuth: a trusted proxy ends the TLS, so the proof is not bound
+	// to the session.
+	SimpleAuth bool
+	// Guard says whether the kharej must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 }
 
 func NewWSServer(parentCtx context.Context, config *WsConfig, logger *logrus.Logger) *WsTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	server := &WsTransport{
 		config:    config,
 		parentctx: parentCtx,
@@ -129,7 +139,7 @@ func (s *WsTransport) Restart() {
 
 	s.logger.Info("restarting server...")
 
-	level := s.logger.Level
+	level := s.logger.GetLevel()
 	s.logger.SetLevel(logrus.FatalLevel)
 
 	old := s.gen.Load()
@@ -257,16 +267,58 @@ func (s *WsTransport) tunnelListener(g *wsGen) {
 				s.config.OnLegacyClaim()
 				return
 			}
-			if !s.config.Layer.BearerOK(authHeader, s.config.Token) {
-				s.logger.Warnf("unauthorized request from %s, closing connection", r.RemoteAddr)
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
-				return
+			// Backpack: a claim made with proof, a pooled connection under one,
+			// or the plain engine's token where proof is not required.
+			var hello network.PeerHello
+			claimed := false
+			if r.URL.Path == "/channel" {
+				var valid bool
+				hello, claimed, valid = core.ReadWSClaim(authHeader, s.config.Guard.Key(), "ws")
+				if claimed && !valid {
+					s.logger.Warnf("unauthorized request from %s, closing connection", r.RemoteAddr)
+					http.Error(w, "unauthorized", http.StatusUnauthorized)
+					return
+				}
+			}
+			if !claimed {
+				session := g.session.Load()
+				admitted := core.CheckWSPoolBearer(authHeader, session) && r.URL.Path != "/channel"
+				if session == nil && !s.config.Guard.Strict() {
+					admitted = s.config.Layer.BearerOK(authHeader, s.config.Token)
+				} else if r.URL.Path == "/channel" {
+					s.logger.Warnf("control channel from %s refused: it sent the token as it is, and this tunnel requires proof. "+
+						"Update the kharej, or remove peer_auth and %s", r.RemoteAddr, s.config.Guard.PinPath())
+				}
+				if !admitted {
+					s.logger.Warnf("unauthorized request from %s, closing connection", r.RemoteAddr)
+					http.Error(w, "unauthorized", http.StatusUnauthorized)
+					return
+				}
 			}
 
 			raw, err := upgrader.Upgrade(w, r, nil)
 			if err != nil {
 				s.logger.Errorf("failed to upgrade connection from %s: %v", r.RemoteAddr, err)
 				return
+			}
+			// Backpack: nothing is replaced or restarted for a claim until it
+			// is proved; see core/authws.go.
+			var proved *network.PeerSession
+			if claimed {
+				state := r.TLS
+				if s.config.SimpleAuth {
+					state = nil
+				}
+				var bound string
+				if bound, err = core.BoundLabel("ws", state); err == nil {
+					proved, err = core.ServerProveWS(raw, s.config.Guard.Key(), hello, bound)
+				}
+				if err != nil {
+					s.logger.Warnf("control channel from %s refused: %v", r.RemoteAddr, err)
+					raw.Close()
+					return
+				}
+				s.config.Guard.Proved()
 			}
 			// Backpack: the tunnel's encryption on the websocket's messages.
 			conn, err := s.config.Layer.WSServer(raw)
@@ -282,6 +334,9 @@ func (s *WsTransport) tunnelListener(g *wsGen) {
 					conn.Close()
 					go s.Restart()
 					return
+				}
+				if proved != nil {
+					g.session.Store(proved)
 				}
 				g.controlChannel.Set(conn)
 
@@ -512,7 +567,7 @@ func (s *WsTransport) handleLoop(g *wsGen) {
 				case tunnelConnection := <-g.tunnelChannel:
 					close(tunnelConnection.ping)
 					tunnelConnection.mu.Lock()
-					if err := tunnelConnection.conn.WriteMessage(websocket.TextMessage, []byte(localConn.target())); err != nil {
+					if err := tunnelConnection.conn.WriteMessage(websocket.TextMessage, []byte(g.session.Load().SealTarget(localConn.target()))); err != nil {
 						s.logger.Debugf("%v", err) // failed to send port number
 						tunnelConnection.conn.Close()
 						continue loop

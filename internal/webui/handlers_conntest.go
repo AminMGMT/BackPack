@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/backpack/backpack/internal/manage"
+	"github.com/backpack/backpack/internal/utils"
 )
 
 // conntestState is where a test is.
@@ -212,6 +213,9 @@ func (c *conntestRunner) start(parent context.Context, hosts []string, preset st
 				}
 			})
 		})
+		if err := manage.SaveConnTestHistory("iran", preset, paths, ctx.Err() == nil); err != nil {
+			utils.NewLogger("info").Warnf("could not save the connection test history: %v", err)
+		}
 		best := manage.ConnTestSuiteBest(paths)
 		c.update(func(v *conntestView) {
 			v.State, v.Finished = ctFinished, time.Now().Unix()
