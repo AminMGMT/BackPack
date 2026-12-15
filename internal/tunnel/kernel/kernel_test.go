@@ -70,8 +70,8 @@ func TestFouMethodsOpenAndCloseTheirPort(t *testing.T) {
 
 func TestResolveRefusesWhatTheMethodCannotCarry(t *testing.T) {
 	cases := map[string]func(*config.KernelConfig){
-		"unknown method":        func(c *config.KernelConfig) { c.Method = "gre" },
-		"xgre is not offered":   func(c *config.KernelConfig) { c.Method = "xgre" },
+		"unknown method":        func(c *config.KernelConfig) { c.Method = "wireguard" },
+		"gre is not offered":    func(c *config.KernelConfig) { c.Method = "gre" },
 		"bad role":              func(c *config.KernelConfig) { c.Role = "both" },
 		"short token":           func(c *config.KernelConfig) { c.Token = "short" },
 		"same underlay address": func(c *config.KernelConfig) { c.RemoteAddr = c.LocalAddr },
@@ -172,12 +172,12 @@ func TestOurOwnLeftoverIsReplaced(t *testing.T) {
 	}
 }
 
-func TestMethodsListsExactlyFour(t *testing.T) {
+func TestMethodsListsExactlyFive(t *testing.T) {
 	var names []string
 	for _, m := range Methods() {
 		names = append(names, m.Name)
 	}
-	if !reflect.DeepEqual(names, []string{"fou-gre", "gue-ipip", "ipip", "sit"}) {
+	if !reflect.DeepEqual(names, []string{"fou-gre", "gue-ipip", "ipip", "sit", "xgre"}) {
 		t.Fatalf("methods: %v", names)
 	}
 }

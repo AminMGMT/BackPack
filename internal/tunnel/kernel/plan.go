@@ -41,6 +41,14 @@ func Build(input config.KernelConfig) (Plan, error) {
 			[]string{"fou", "del", "port", number(c.Port), "local", c.LocalAddr})
 		args = append([]string{"type", "gre"}, base...)
 		args = append(args, "key", id(c.ID), "encap", "fou", "encap-sport", "auto", "encap-dport", number(c.Port))
+	case "xgre":
+		// Plain GRE, keyed, with the settings an existing GRE peer is known to
+		// use: a fixed TTL, the inner TOS, and no path-MTU discovery.
+		args = append([]string{"type", "gre"}, base...)
+		args = append(args, "key", id(c.ID), "ttl", "255", "tos", "inherit", "nopmtudisc")
+		if *c.GREIgnoreDF {
+			args = append(args, "ignore-df")
+		}
 	case "gue-ipip":
 		p.step([]string{"fou", "add", "port", number(c.Port), "gue", "local", c.LocalAddr},
 			[]string{"fou", "del", "port", number(c.Port), "local", c.LocalAddr})

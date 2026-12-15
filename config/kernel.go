@@ -5,7 +5,7 @@ package config
 // with any standard endpoint. They are not encrypted and do not use the Noise
 // wire of [l3].
 type KernelConfig struct {
-	// Method is fou-gre, gue-ipip, ipip or sit.
+	// Method is fou-gre, xgre, gue-ipip, ipip or sit.
 	Method string `toml:"method"`
 	// Role is iran or kharej. It is independent of which end connects.
 	Role string `toml:"role"`
@@ -24,10 +24,14 @@ type KernelConfig struct {
 	Token string `toml:"token"`
 	// Port is the UDP port for fou-gre and gue-ipip; zero means 5555.
 	Port int `toml:"port"`
-	// MTU is the tunnel interface MTU; zero means 1380.
+	// MTU is the tunnel interface MTU; zero means 1380, or 1472 for xgre.
 	MTU int `toml:"mtu"`
-	// ID is the shared GRE key for fou-gre; zero derives one from Token.
+	// ID is the shared GRE key for fou-gre and xgre; zero derives one from
+	// Token. xgre takes the full 32-bit range so it can join an existing peer.
 	ID uint32 `toml:"id"`
+	// GREIgnoreDF overrides xgre's local DF policy. Unset means true on Iran
+	// and false on Kharej; a peer link recomputes its own end's default.
+	GREIgnoreDF *bool `toml:"gre_ignore_df" json:",omitempty"`
 	// Ports lists the Iran-side forwarded ports.
 	Ports []string `toml:"ports"`
 	// AcceptUDP enables UDP alongside TCP on forwarded ports.
