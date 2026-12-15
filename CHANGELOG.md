@@ -99,6 +99,8 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **The web panel hung phones with many tunnels** (#129). Every card was
+  rebuilt on nearly every poll; only what changed is written now.
 - **Stripe could redial in a tight loop** when the Iran server had just ended a
   bundle: a joining socket was answered and closed at once.
 - **Built with Go 1.26.12.** It fixes five standard library vulnerabilities
