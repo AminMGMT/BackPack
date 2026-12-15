@@ -2,8 +2,10 @@ package cmd
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -202,6 +204,10 @@ func runEngine(cfg *config.Config, ctx context.Context, configPath string, apply
 		runKernelTunnel(cfg, ctx, configPath)
 		return
 	}
+	if cfg.AWG.Enabled() {
+		runAWGTunnel(cfg, ctx, configPath)
+		return
+	}
 	if cfg.L3.Enabled() {
 		runL3Tunnel(cfg, ctx, configPath)
 		return
@@ -296,6 +302,15 @@ func loadConfig(configPath string) (*config.Config, error) {
 	var cfg config.Config
 	if _, err := toml.DecodeFile(configPath, &cfg); err != nil {
 		return &cfg, err
+	}
+	if cfg.AWG.Enabled() && runtime.GOOS != "windows" {
+		st, err := os.Stat(configPath)
+		if err != nil {
+			return &cfg, err
+		}
+		if !st.Mode().IsRegular() || st.Mode().Perm()&0077 != 0 {
+			return &cfg, fmt.Errorf("AmneziaWG configuration contains private keys; use a regular file with mode 0600")
+		}
 	}
 	return &cfg, nil
 }

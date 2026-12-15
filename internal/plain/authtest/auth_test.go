@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/backpack/backpack/internal/plain/client"
 	"github.com/backpack/backpack/internal/plain/core"
 	"github.com/backpack/backpack/internal/plain/server"
+	"github.com/backpack/backpack/internal/testport"
 	"github.com/backpack/backpack/internal/utils/network"
 	"github.com/gorilla/websocket"
 	"github.com/sirupsen/logrus"
@@ -21,14 +23,13 @@ import (
 
 const token = "a-long-private-token-for-these-tests"
 
+// freeAddr hands out a port the test can bind itself. It used to listen on :0
+// and close, which let two tests, or two packages' tests, be given the same
+// port; the server then failed to bind and exited the whole test binary.
+// testport claims it across processes.
 func freeAddr(t *testing.T) string {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
-	return ln.Addr().String()
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(testport.Free(t)))
 }
 
 // backend echoes, and counts who reached it.

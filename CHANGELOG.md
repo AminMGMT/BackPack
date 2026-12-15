@@ -123,6 +123,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A flaky auth test no longer exits the whole test binary:** the plain-engine
+  auth tests took a port by listening on `:0` and closing, which could hand
+  two tests the same port; they claim it through `testport` now.
 - **A strict `wss` tunnel finds out something ending its TLS.** The proof is
   bound to the TLS session. Behind a CDN or a TLS-terminating proxy, set
   `simple_auth = true` on both ends.
@@ -139,6 +142,10 @@ Not a release yet: the version and date are set when it is tagged.
   `govulncheck` found reachable on 1.26.11. The installer's build-from-source
   fallback pins the same version. `golang.org/x/net` moves to v0.64.0 for
   one more (GO-2026-7051).
+- **AmneziaWG engine** (experimental): `backpack awg init|check|run` makes and
+  runs a point-to-point pair on AmneziaWG's own protocol, and an `[awg]` table
+  runs one as a service. It is not in the menus, setup links or panel yet. From
+  Hoseyn's fork ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
