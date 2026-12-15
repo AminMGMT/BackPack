@@ -34,6 +34,10 @@ func TestWhatCountsAsPublic(t *testing.T) {
 		"100.64.0.1",
 		"100.100.50.1",
 		"100.127.255.255",
+		// Defense Department space used as private addressing (#130).
+		"11.76.0.1",
+		"21.0.0.1",
+		"30.10.10.2",
 	}
 
 	for _, s := range public {
@@ -111,6 +115,19 @@ func TestLocalPublicIPsAreSortedAndOfOneFamily(t *testing.T) {
 			if i > 0 && got[i-1] > s {
 				t.Errorf("localPublicIPs(%v) is not sorted: %s came before %s", v4, got[i-1], s)
 			}
+		}
+	}
+}
+
+// A tunnel's own end is never the address users reach the server at.
+func TestTunnelInterfacesHoldNoServerAddress(t *testing.T) {
+	for flags, want := range map[net.Flags]bool{
+		net.FlagUp | net.FlagBroadcast:    true,
+		net.FlagUp | net.FlagPointToPoint: false,
+		net.FlagBroadcast:                 false,
+	} {
+		if got := holdsServerAddresses(flags); got != want {
+			t.Errorf("holdsServerAddresses(%v) = %v, want %v", flags, got, want)
 		}
 	}
 }

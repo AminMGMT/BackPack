@@ -70,6 +70,7 @@ func (s *Server) startPlain(ctx context.Context, tr config.TransportType, onLega
 			SO_SNDBUF:     c.SO_SNDBUF,
 			ProxyProtocol: c.ProxyProtocol,
 			OnLegacyClaim: onLegacy,
+			Guard:         s.guard,
 			Admit:         admit,
 			Layer:         layer,
 		}, s.logger)
@@ -100,6 +101,7 @@ func (s *Server) startPlain(ctx context.Context, tr config.TransportType, onLega
 			AcceptUDP:        c.ForwardsUDP(),
 			UDPOnly:          !c.ForwardsTCP(),
 			OnLegacyClaim:    onLegacy,
+			Guard:            s.guard,
 			Admit:            admit,
 			Layer:            layer,
 			Lifetime:         layer.Lifetime,
@@ -128,6 +130,8 @@ func (s *Server) startPlain(ctx context.Context, tr config.TransportType, onLega
 			AcceptUDP:     c.ForwardsUDP(),
 			UDPOnly:       !c.ForwardsTCP(),
 			OnLegacyClaim: onLegacy,
+			SimpleAuth:    c.SimpleAuth,
+			Guard:         s.guard,
 			Admit:         admit,
 			Layer:         layer,
 		}, s.logger)
@@ -161,6 +165,8 @@ func (s *Server) startPlain(ctx context.Context, tr config.TransportType, onLega
 			AcceptUDP:        c.ForwardsUDP(),
 			UDPOnly:          !c.ForwardsTCP(),
 			OnLegacyClaim:    onLegacy,
+			SimpleAuth:       c.SimpleAuth,
+			Guard:            s.guard,
 			Admit:            admit,
 			Layer:            layer,
 		}, s.logger)

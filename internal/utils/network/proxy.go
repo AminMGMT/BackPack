@@ -2,7 +2,10 @@ package network
 
 import (
 	"bufio"
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -150,25 +153,53 @@ func httpConnect(conn net.Conn, p *ProxyConfig, target string, timeout time.Dura
 		return fmt.Errorf("proxy: sending CONNECT: %w", err)
 	}
 
-	// The reader is deliberately not kept. A proxy that answers 200 must send
-	// nothing further before the tunnelled bytes, so anything buffered past the
-	// response would be tunnel data — and dropping the reader would drop it.
-	// bufio only reads ahead when asked to, and ReadResponse on a CONNECT with
-	// no body stops at the header, so there is nothing held back.
-	br := bufio.NewReader(conn)
-	resp, err := http.ReadResponse(br, req)
-	if err != nil {
-		return fmt.Errorf("proxy: reading the CONNECT response: %w", err)
+	// The far end may speak first — a server greeting can arrive in the same
+	// packet as the proxy's answer. Those bytes belong to the tunnel, so the
+	// answer is read without taking anything past its blank line.
+	budget := maxConnectResponse
+	for {
+		head, err := readResponseHead(conn, &budget)
+		if err != nil {
+			return fmt.Errorf("proxy: reading the CONNECT response: %w", err)
+		}
+		// The body is never read or closed: a CONNECT that succeeded has
+		// none, and whatever follows the header is the tunnel's.
+		resp, err := http.ReadResponse(bufio.NewReader(bytes.NewReader(head)), req)
+		if err != nil {
+			return fmt.Errorf("proxy: reading the CONNECT response: %w", err)
+		}
+		switch {
+		case resp.StatusCode >= 100 && resp.StatusCode < 200 && resp.StatusCode != http.StatusSwitchingProtocols:
+			continue // informational; the answer follows
+		case resp.StatusCode < 200 || resp.StatusCode >= 300:
+			return fmt.Errorf("proxy: CONNECT to %s refused: %s", target, resp.Status)
+		}
+		return nil
 	}
-	defer resp.Body.Close()
+}
 
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("proxy: CONNECT to %s refused: %s", target, resp.Status)
+// maxConnectResponse bounds what a proxy may send before the tunnel starts,
+// informational responses included.
+const maxConnectResponse = 64 << 10
+
+// readResponseHead reads one status line and its headers, up to and including
+// the blank line, a byte at a time so that nothing after it leaves the socket.
+// It runs once per connection, on a few hundred bytes.
+func readResponseHead(r io.Reader, budget *int) ([]byte, error) {
+	var head []byte
+	var one [1]byte
+	for !bytes.HasSuffix(head, []byte("\r\n\r\n")) && !bytes.HasSuffix(head, []byte("\n\n")) {
+		if *budget == 0 {
+			return nil, fmt.Errorf("response headers exceed %d bytes", maxConnectResponse)
+		}
+		if _, err := io.ReadFull(r, one[:]); err != nil {
+			if errors.Is(err, io.EOF) && len(head) > 0 {
+				err = io.ErrUnexpectedEOF
+			}
+			return nil, err
+		}
+		head = append(head, one[0])
+		*budget--
 	}
-	if n := br.Buffered(); n > 0 {
-		// Should not happen against a well-behaved proxy, and silently losing
-		// the first bytes of the tunnel would look like a corrupt stream.
-		return fmt.Errorf("proxy: %d bytes arrived before the tunnel started; refusing to lose them", n)
-	}
-	return nil
+	return head, nil
 }

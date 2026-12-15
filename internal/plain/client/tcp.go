@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
 	"strings"
 	"sync"
@@ -45,6 +46,8 @@ type TcpConfig struct {
 	// OnLegacyServer is called when the Iran server answers as Backpack v2.0.0
 	// does, so the tunnel can run on that engine.
 	OnLegacyServer func()
+	// Guard says whether the server must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 	// Route is where tunnel connections go and how: fallback_addrs,
 	// load_balance, health_failover and the outbound settings. nil dials
 	// remote_addr directly. Backpack.
@@ -54,6 +57,9 @@ type TcpConfig struct {
 }
 
 func NewTCPClient(parentCtx context.Context, config *TcpConfig, logger *logrus.Logger) *TcpTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	client := &TcpTransport{
 		config:    config,
 		parentctx: parentCtx,
@@ -88,7 +94,7 @@ func (c *TcpTransport) Restart() {
 
 	c.logger.Info("restarting client...")
 
-	level := c.logger.Level
+	level := c.logger.GetLevel()
 	c.logger.SetLevel(logrus.FatalLevel)
 
 	old := c.gen.Load()
@@ -118,6 +124,7 @@ func (c *TcpTransport) Restart() {
 func (c *TcpTransport) channelDialer(g *clientGen) {
 	c.logger.Info("attempting to establish a new control channel connection...")
 
+	unanswered := 0
 	for {
 		select {
 		case <-g.ctx.Done():
@@ -135,6 +142,28 @@ func (c *TcpTransport) channelDialer(g *clientGen) {
 				c.logger.Errorf("channel dialer: %s handshake: %v", c.config.Layer.Mode(), err)
 				time.Sleep(c.config.RetryInterval)
 				continue
+			}
+
+			// Backpack: a strict end proves and is proved; see core/auth.go.
+			if c.config.Guard.Strict() {
+				session, err := core.ClientProve(tunnelTCPConn, c.config.Guard.Key(), "tcp")
+				if err != nil {
+					tunnelTCPConn.Close()
+					if proveFailed(c.logger, err, &unanswered, c.config.OnLegacyServer) {
+						return
+					}
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				c.config.Guard.Proved()
+				g.session.Store(session)
+				g.controlChannel.Set(tunnelTCPConn)
+				c.logger.Info("control channel established successfully (both ends proved)")
+				c.status.Set("Connected (TCP)")
+				core.Seated(tunnelTCPConn.RemoteAddr().String())
+				go c.poolMaintainer(g)
+				go c.channelHandler(g)
+				return
 			}
 
 			err = core.SendBinaryTransportString(tunnelTCPConn, c.config.Token, core.SG_Chan)
@@ -200,6 +229,7 @@ func (c *TcpTransport) channelHandler(g *clientGen) {
 	control := g.controlChannel.Get()
 	msgChan := make(chan byte, 1000)
 
+	var watch core.BeatWatch
 	go func() {
 		for {
 			select {
@@ -212,6 +242,8 @@ func (c *TcpTransport) channelHandler(g *clientGen) {
 					go c.Restart()
 					return
 				}
+				// Backpack: a channel gone silent is given up on.
+				_ = control.SetReadDeadline(watch.Deadline(msg, time.Now()))
 				msgChan <- msg
 			}
 		}
@@ -274,6 +306,14 @@ func (c *TcpTransport) tunnelDialer(g *clientGen) {
 	}
 	tcpConn := conns[0]
 
+	// Backpack: a proved session is shown on each pooled connection.
+	session := g.session.Load()
+	if err := core.SendPoolTag(tcpConn, session); err != nil {
+		c.logger.Errorf("tunnel server dialer: %v", err)
+		tcpConn.Close()
+		return
+	}
+
 	// Increment active connections counter
 	atomic.AddInt32(&g.poolConnections, 1)
 
@@ -291,6 +331,13 @@ func (c *TcpTransport) tunnelDialer(g *clientGen) {
 
 	if err != nil {
 		c.logger.Debugf("failed to receive port from tunnel connection %s: %v", tcpConn.RemoteAddr().String(), err)
+		tcpConn.Close()
+		return
+	}
+
+	// Backpack: under a proved session only a sealed destination is dialled.
+	if remoteAddr, err = session.OpenTarget(remoteAddr); err != nil {
+		c.logger.Error(err)
 		tcpConn.Close()
 		return
 	}
@@ -345,9 +392,11 @@ func (c *TcpTransport) localDialer(g *clientGen, tcpConn net.Conn, resolvedAddr 
 // clientGen is one run of a client transport: what a Restart
 // re-initialises.
 type clientGen struct {
-	ctx             context.Context
-	cancel          context.CancelFunc
-	controlChannel  netControl
+	ctx            context.Context
+	cancel         context.CancelFunc
+	controlChannel netControl
+	// session is set once the server has proved itself; nil is the plain wire.
+	session         atomic.Pointer[network.PeerSession]
 	wsControl       wsControl
 	usageMonitor    *web.Usage
 	poolConnections int32

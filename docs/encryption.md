@@ -28,6 +28,20 @@ Under the [HTTPS carriers](transports.md#https-setup) (Native, XHTTP and
 Vision) the encryption runs inside the helper, end to end between the two
 engines; they take no `scrap` or `splash`.
 
+## Proving both ends without encryption
+
+The plain wire sends the token as it is, and the kharej dials whatever address
+the other end names. `peer_auth = "required"` on an end changes that for the
+tunnel: the token never crosses the wire, the kharej dials only addresses
+sealed by a server that proved it holds the token, and a pooled connection is
+admitted by a tag from that session. A Setup Link writes it on the kharej, and
+each end remembers a peer that has proved itself (`.<name>.peer` beside its
+config) and refuses anything weaker from then on. It does not encrypt: for
+that, use an `encryption` above. See [ADR 0007](adr/0007-plain-engine-proofs-are-opt-in.md).
+
+A strict end needs the other end on a build that knows this handshake, or on
+v2.0.0, whose engine proves both ends too.
+
 ## Splash
 
 `splash = true` pads the first records of each connection, Vision-style, so
