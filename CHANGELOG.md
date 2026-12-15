@@ -103,6 +103,10 @@ Not a release yet: the version and date are set when it is tagged.
   `govulncheck` found reachable on 1.26.11. The installer's build-from-source
   fallback pins the same version. `golang.org/x/net` moves to v0.64.0 for
   one more (GO-2026-7051).
+- **AmneziaWG engine** (experimental): `backpack awg init|check|run` makes and
+  runs a point-to-point pair on AmneziaWG's own protocol, and an `[awg]` table
+  runs one as a service. It is not in the menus, setup links or panel yet. From
+  Hoseyn's fork ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **The panel's cards for HTTPS tunnels said TCP, showed no ping and the
   wrong port.** They name the carrier (Native, XHTTP, Vision), and find,
   ping and locate the far end on the helper's public address rather than
