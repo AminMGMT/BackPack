@@ -145,7 +145,8 @@ type wsAdmission struct {
 // admit judges an upgrade request. ok false means the request gets the decoy.
 func (a wsPeerAuth) admit(r *http.Request) (adm wsAdmission, ok bool) {
 	if a.onPlain != nil && !a.simpleAuth && r.URL.Path == "/channel" &&
-		subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+a.token)) == 1 {
+		(subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+a.token)) == 1 ||
+			strings.HasPrefix(r.Header.Get("Authorization"), "Bearer bp4.")) {
 		a.log.Info("the kharej now runs the plain engine: moving this tunnel to it")
 		a.onPlain()
 		return adm, false

@@ -102,7 +102,7 @@ var chosenInJS = map[string]bool{
 // mirrored across (manage.MirrorForPeer), never typed; the form not offering
 // them is the point.
 var fromTheOtherSide = map[string]bool{
-	"fecData": true, "fecParity": true, "mtu": true, "mssClamp": true, "autoMtu": true,
+	"fecData": true, "fecParity": true, "fecAuth": true, "mtu": true, "mssClamp": true, "autoMtu": true,
 }
 
 // superseded are keys the server still accepts for older callers while the

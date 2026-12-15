@@ -152,6 +152,10 @@ func openCarrierContext(ctx context.Context, cfg Config) (DatagramCarrier, net.A
 	// Error correction wraps whichever carrier was opened, so the scheme is the
 	// same over spoof, pck, sni and xdi and the MTU calculation picks up its
 	// cost through Overhead(). Disabled, this hands the carrier straight back.
+	// fec_auth signs the frames the FEC layer makes, under it.
+	if cfg.FEC.Auth {
+		carrier = newShardAuth(carrier, cfg.Token, cfg.Mode == ModeDial)
+	}
 	wrapped, err := newFECCarrier(carrier, cfg.FEC)
 	if err != nil {
 		carrier.Close()

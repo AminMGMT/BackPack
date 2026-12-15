@@ -73,6 +73,13 @@ func uninstallMenu() {
 		repo = app.InstallDir
 	}
 
+	// Uninstalling must not leave the machine's port policy changed.
+	if optimize.HighConcurrencyEnabled() {
+		if err := optimize.RestoreHighConcurrency(); err != nil {
+			tui.Error("Could Not Restore The Original Port Policy: " + err.Error())
+			return
+		}
+	}
 	for _, t := range manage.List() {
 		_ = manage.Delete(t.Name)
 	}
