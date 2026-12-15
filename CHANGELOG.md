@@ -145,6 +145,13 @@ Not a release yet: the version and date are set when it is tagged.
   or refused, and the probe settles on what fits. Over IPv6 on a 1400-byte
   path with two CPUs: Direct xDi 157 → 265 Mbps, with FEC 120 → 210 Mbps and
   no more stalls; over IPv4, with FEC 126 → 223 Mbps.
+- **A rollback no longer half-applies.** Restoring a snapshot (an update that
+  failed its health check, or **Restore**) stages the configuration first, puts
+  the old binary back if the configuration cannot be installed, and says when a
+  service could not be restarted instead of reporting success. Snapshots made
+  in the same second no longer share a folder. The idea is from Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)); its lock
+  between edits and snapshots is not part of this.
 - **A stopped kharej closes its idle pool connections at once** on the plain
   transports, instead of leaving them on the Iran server until it dropped them.
 
