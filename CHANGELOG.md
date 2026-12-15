@@ -101,6 +101,8 @@ Not a release yet: the version and date are set when it is tagged.
 
 - **Stripe could redial in a tight loop** when the Iran server had just ended a
   bundle: a joining socket was answered and closed at once.
+- **The web panel hung phones with many tunnels** (#129). Every card was
+  rebuilt on nearly every poll; only what changed is written now.
 - **Built with Go 1.26.12.** It fixes five standard library vulnerabilities
   `govulncheck` found reachable on 1.26.11. The installer's build-from-source
   fallback pins the same version. `golang.org/x/net` moves to v0.64.0 for
