@@ -145,6 +145,11 @@ Not a release yet: the version and date are set when it is tagged.
   or refused, and the probe settles on what fits. Over IPv6 on a 1400-byte
   path with two CPUs: Direct xDi 157 → 265 Mbps, with FEC 120 → 210 Mbps and
   no more stalls; over IPv4, with FEC 126 → 223 Mbps.
+- **Automatic address failover no longer moves a working KCP, QUIC, xDi or spoof
+  tunnel onto an address that only answers ping.** It is left out on those
+  (the log says so) and not offered for them; backup addresses are still tried
+  when a connection fails. From Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **A stopped kharej closes its idle pool connections at once** on the plain
   transports, instead of leaving them on the Iran server until it dropped them.
 
