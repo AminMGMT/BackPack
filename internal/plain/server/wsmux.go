@@ -46,6 +46,8 @@ type wsMuxGen struct {
 	usageMonitor   *web.Usage
 	streamCounter  int32
 	sessionCounter int32
+	// session is set once the kharej has proved itself; nil is the plain wire.
+	session atomic.Pointer[network.PeerSession]
 }
 
 type WsMuxConfig struct {
@@ -87,9 +89,17 @@ type WsMuxConfig struct {
 	Admit func(ctx context.Context, conn net.Conn) (net.Conn, bool)
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// SimpleAuth: a trusted proxy ends the TLS, so the proof is not bound
+	// to the session.
+	SimpleAuth bool
+	// Guard says whether the kharej must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 }
 
 func NewWSMuxServer(parentCtx context.Context, config *WsMuxConfig, logger *logrus.Logger) *WsMuxTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	server := &WsMuxTransport{
 		smuxConfig: &smux.Config{
 			Version:           config.MuxVersion,
@@ -147,7 +157,7 @@ func (s *WsMuxTransport) Restart() {
 
 	s.logger.Info("restarting server...")
 
-	level := s.logger.Level
+	level := s.logger.GetLevel()
 	s.logger.SetLevel(logrus.FatalLevel)
 
 	old := s.gen.Load()
@@ -275,16 +285,58 @@ func (s *WsMuxTransport) tunnelListener(g *wsMuxGen) {
 				s.config.OnLegacyClaim()
 				return
 			}
-			if !s.config.Layer.BearerOK(authHeader, s.config.Token) {
-				s.logger.Warnf("unauthorized request from %s, closing connection", r.RemoteAddr)
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
-				return
+			// Backpack: a claim made with proof, a pooled connection under one,
+			// or the plain engine's token where proof is not required.
+			var hello network.PeerHello
+			claimed := false
+			if r.URL.Path == "/channel" {
+				var valid bool
+				hello, claimed, valid = core.ReadWSClaim(authHeader, s.config.Guard.Key(), "wsmux")
+				if claimed && !valid {
+					s.logger.Warnf("unauthorized request from %s, closing connection", r.RemoteAddr)
+					http.Error(w, "unauthorized", http.StatusUnauthorized)
+					return
+				}
+			}
+			if !claimed {
+				session := g.session.Load()
+				admitted := core.CheckWSPoolBearer(authHeader, session) && r.URL.Path != "/channel"
+				if session == nil && !s.config.Guard.Strict() {
+					admitted = s.config.Layer.BearerOK(authHeader, s.config.Token)
+				} else if r.URL.Path == "/channel" {
+					s.logger.Warnf("control channel from %s refused: it sent the token as it is, and this tunnel requires proof. "+
+						"Update the kharej, or remove peer_auth and %s", r.RemoteAddr, s.config.Guard.PinPath())
+				}
+				if !admitted {
+					s.logger.Warnf("unauthorized request from %s, closing connection", r.RemoteAddr)
+					http.Error(w, "unauthorized", http.StatusUnauthorized)
+					return
+				}
 			}
 
 			raw, err := upgrader.Upgrade(w, r, nil)
 			if err != nil {
 				s.logger.Errorf("failed to upgrade connection from %s: %v", r.RemoteAddr, err)
 				return
+			}
+			// Backpack: nothing is replaced or restarted for a claim until it
+			// is proved; see core/authws.go.
+			var proved *network.PeerSession
+			if claimed {
+				state := r.TLS
+				if s.config.SimpleAuth {
+					state = nil
+				}
+				var bound string
+				if bound, err = core.BoundLabel("wsmux", state); err == nil {
+					proved, err = core.ServerProveWS(raw, s.config.Guard.Key(), hello, bound)
+				}
+				if err != nil {
+					s.logger.Warnf("control channel from %s refused: %v", r.RemoteAddr, err)
+					raw.Close()
+					return
+				}
+				s.config.Guard.Proved()
 			}
 
 			if r.URL.Path == "/channel" {
@@ -300,6 +352,9 @@ func (s *WsMuxTransport) tunnelListener(g *wsMuxGen) {
 					conn.Close()
 					go s.Restart()
 					return
+				}
+				if proved != nil {
+					g.session.Store(proved)
 				}
 				g.controlChannel.Set(conn)
 
@@ -565,7 +620,7 @@ func (s *WsMuxTransport) handleSession(g *wsMuxGen, session *smux.Session) {
 				return
 			}
 
-			if err := core.SendBinaryString(stream, incomingConn.target()); err != nil {
+			if err := core.SendBinaryString(stream, g.session.Load().SealTarget(incomingConn.target())); err != nil {
 				s.logger.Tracef("failed to send address over stream: %v", err)
 				g.localChannel <- incomingConn
 				continue

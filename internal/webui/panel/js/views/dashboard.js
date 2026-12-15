@@ -266,8 +266,8 @@ ${field(t, idx)}
   <!-- The headline is the ping: the one figure that says how this tunnel is
        behaving right now. What it has carried is a total, and a total is a
        fact about the past — it goes under, at the size of one. -->
-  <div class="headline${hasPing ? '' : ' none'}">${hasPing ? t.ping : '—'}<em>${hasPing ? 'ms' : 'no ping'}</em></div>
-  <div class="hcap">${esc(bytes(t.totalBytes || 0))}${t.uptime ? ` · up ${esc(t.uptime)}` : ''}</div>
+  <div class="headline${hasPing ? '' : ' none'}">${headlineHTML(t)}</div>
+  <div class="hcap">${hcapHTML(t)}</div>
 
   <div class="lines">
     <span class="ip">${esc(ip || '—')}</span><span class="sep"></span>
@@ -288,7 +288,7 @@ ${field(t, idx)}
 </div>
 
 <div class="foot">
-  <span class="tot"><i>↓</i>${esc(bytes(t.inBytes || 0))}<i>↑</i>${esc(bytes(t.outBytes || 0))}</span>
+  <span class="tot">${totHTML(t)}</span>
   <span class="sp2"></span>
   <button class="btn" data-act="edit"   title="Edit">${BTN.edit}</button>
   <button class="btn" data-act="logs"   title="Logs">${BTN.logs}</button>
@@ -337,8 +337,8 @@ function updateSpark(el, t, idx) {
   if (!svg) return;
   const id = svg.querySelector('linearGradient')?.id || ('L' + idx);
   const defs = svg.querySelector('defs');
-  svg.innerHTML = (defs ? defs.outerHTML : '') +
-    chartSVG(series, cardView.get(t.name) || 'curve', id);
+  setHTML(svg, (defs ? defs.outerHTML : '') +
+    chartSVG(series, cardView.get(t.name) || 'curve', id));
   paintTrend(el, t);
 }
 
@@ -364,13 +364,13 @@ function paintTrend(el, t) {
   const tr = el.querySelector('.trend');
   if (tr) {
     const flat = Math.abs(st.pct) < NEUTRAL_PCT;
-    tr.innerHTML = (flat ? TREND.flat : st.net >= 0 ? TREND.up : TREND.down) +
-                   trendText(st, periodOf(t.name).unit);
+    setHTML(tr, (flat ? TREND.flat : st.net >= 0 ? TREND.up : TREND.down) +
+                trendText(st, periodOf(t.name).unit));
   }
   const lbl = el.querySelector('[data-per-open]');
   if (lbl) {
     const p = periodOf(t.name);
-    lbl.innerHTML = esc(p.label) + (periodReady(t) ? '' : ' ·') + CHEV;
+    setHTML(lbl, esc(p.label) + (periodReady(t) ? '' : ' ·') + CHEV);
   }
 }
 
@@ -400,21 +400,51 @@ function quotaMeter(t) {
   <button class="qm-ed" data-act="quota" title="${lim ? 'Change the traffic limit' : 'Set a traffic limit'}">${PEN}</button>`;
 }
 
-/* What a card draws, minus the chart.
+/* What decides a card's shape: what is there to draw, not the figures in it.
  *
- * The chart is left out on purpose. Its points change on every poll, so a
- * signature that included them would never match and the card would be rebuilt
- * every few seconds — which is the fault this exists to stop. The line is
- * updated in place instead; see paint.
+ * The figures and the chart are left out on purpose. Bytes, uptime, ping and
+ * the chart's points move on nearly every poll, so a signature holding them
+ * never matched and every card was rebuilt every few seconds: thousands of
+ * elements and every entrance animation again, enough to hang a phone's
+ * browser with a dozen tunnels (#129). They are written into the card that is
+ * already there instead; see updateFigures and updateSpark.
  */
 function cardSig(t) {
   return JSON.stringify([
     t.state, t.serviceDown, t.unrunnable, t.role, t.direction, t.transport, t.carrier, t.addr, t.ports,
-    t.ping, t.uptime, t.bytesIn, t.bytesOut, t.bytesTotal, t.country, t.peerCountry,
-    t.peerLocation, t.peerISP, t.botRelay, t.botRelayPort, t.tunnelPort,
-    t.kcpLossPercent, t.pool, t.preset, t.certType, t.certDomain, t.certExpiry,
+    t.ping !== undefined && t.ping >= 0, t.kcpLossPercent > 2, seriesOf(t).length >= 2,
+    t.country, t.peerCountry, t.peerLocation, t.peerISP, t.botRelay, t.botRelayPort, t.tunnelPort,
+    t.preset, t.certType, t.certDomain, t.certExpiry,
     t.maxConnections, t.bandwidthMbps, t.quotaLimit, t.quotaHit, t.quotaSettable,
   ]);
+}
+
+/* Markup is written only when it differs from what was last written there. */
+const drawn = new WeakMap();
+function setHTML(el, html) {
+  if (!el || drawn.get(el) === html) return;
+  drawn.set(el, html);
+  el.innerHTML = html;
+}
+
+function headlineHTML(t) {
+  const hasPing = t.ping !== undefined && t.ping >= 0;
+  return `${hasPing ? t.ping : '—'}<em>${hasPing ? 'ms' : 'no ping'}</em>`;
+}
+const hcapHTML = t => `${esc(bytes(t.totalBytes || 0))}${t.uptime ? ` · up ${esc(t.uptime)}` : ''}`;
+const totHTML = t => `<i>↓</i>${esc(bytes(t.inBytes || 0))}<i>↑</i>${esc(bytes(t.outBytes || 0))}`;
+
+function updateFigures(el, t) {
+  setHTML(el.querySelector('.headline'), headlineHTML(t));
+  setHTML(el.querySelector('.hcap'), hcapHTML(t));
+  setHTML(el.querySelector('.tot'), totHTML(t));
+  if (!t.quotaSettable) return;
+  const meter = el.querySelector('.mfoot .qm');
+  if (!meter) return;
+  const box = document.createElement('div');
+  box.innerHTML = quotaMeter(t);
+  const fresh = box.querySelector('.qm');
+  if (meter.outerHTML !== fresh.outerHTML) meter.replaceWith(fresh);
 }
 
 export function dashboard(ctx) {
@@ -477,6 +507,7 @@ export function dashboard(ctx) {
         if (at ? h.el.previousElementSibling !== at : grid.firstElementChild !== h.el) {
           if (at) at.after(h.el); else grid.prepend(h.el);
         }
+        updateFigures(h.el, t);
         updateSpark(h.el, t, i);
       }
       at = h.el;
