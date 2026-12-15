@@ -45,6 +45,7 @@ type L3Spec struct {
 	SockBuf    int
 	FECData    int
 	FECParity  int
+	FECAuth    bool
 	MSSClamp   int
 	Preset     string
 	TxQueueLen int
@@ -175,6 +176,9 @@ func (s L3Spec) Render() string {
 	if s.FECData > 0 && s.FECParity > 0 {
 		writeKV(&b, "fec_data", fmt.Sprint(s.FECData))
 		writeKV(&b, "fec_parity", fmt.Sprint(s.FECParity))
+		if s.FECAuth {
+			writeKV(&b, "fec_auth", "true")
+		}
 	}
 	// Only when it is not the automatic default, so an ordinary file stays
 	// short and the key appears exactly when somebody chose it.

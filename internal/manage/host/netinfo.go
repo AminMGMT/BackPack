@@ -101,24 +101,47 @@ func publicAddr(v4 bool) (string, string) {
 // localPublicIPs returns the globally routable addresses bound on this
 // machine's interfaces, sorted so the answer does not move between calls.
 func localPublicIPs(v4 bool) []string {
-	addrs, err := net.InterfaceAddrs()
+	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
 	}
 	var out []string
-	for _, a := range addrs {
-		ipnet, ok := a.(*net.IPNet)
-		if !ok || !globallyRoutable(ipnet.IP) {
+	for _, iface := range ifaces {
+		if !holdsServerAddresses(iface.Flags) {
 			continue
 		}
-		if isV4 := ipnet.IP.To4() != nil; isV4 != v4 {
+		addrs, err := iface.Addrs()
+		if err != nil {
 			continue
 		}
-		out = append(out, ipnet.IP.String())
+		for _, a := range addrs {
+			ipnet, ok := a.(*net.IPNet)
+			if !ok || !globallyRoutable(ipnet.IP) {
+				continue
+			}
+			if isV4 := ipnet.IP.To4() != nil; isV4 != v4 {
+				continue
+			}
+			out = append(out, ipnet.IP.String())
+		}
 	}
 	sort.Strings(out)
 	return out
 }
+
+// holdsServerAddresses reports whether an interface can hold an address users
+// reach this server at. A point-to-point one is a tunnel's end (TUN, WireGuard,
+// PPP): its address belongs to the tunnel, whatever range it was taken from.
+func holdsServerAddresses(flags net.Flags) bool {
+	return flags&net.FlagUp != 0 && flags&net.FlagPointToPoint == 0
+}
+
+// unannouncedV4 are US Department of Defense blocks that networks, many in
+// Iran among them, number their insides from as if they were private. An
+// interface holding one is not holding a public address. (#130: a panel and
+// its setup links showed 11.76.0.1.)
+var unannouncedV4 = [256]bool{6: true, 7: true, 11: true, 21: true, 22: true,
+	26: true, 28: true, 29: true, 30: true, 33: true, 55: true, 214: true, 215: true}
 
 // pickLocal chooses between several routable addresses on one machine.
 //
@@ -172,6 +195,9 @@ func globallyRoutable(ip net.IP) bool {
 		return false
 	}
 	if v4 := ip.To4(); v4 != nil {
+		if unannouncedV4[v4[0]] {
+			return false
+		}
 		// 100.64.0.0/10, RFC 6598.
 		if v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127 {
 			return false

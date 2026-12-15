@@ -183,11 +183,11 @@ jobs:
         run: |
           # sudo starts a clean environment: without the cgo variables the
           # libpcap action exported, the build cannot find pcap.h.
-          # The run takes 8.5-9 minutes now that xDi is measured over IPv6
-          # too; 10m left too little room on a slow runner.
+          # Passing runs of this step take 13.5-15 minutes, so 15m was no
+          # longer a margin: a slow runner timed the test out.
           sudo env PATH="$PATH" GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)" BP_L3_LIVE=1 \
             CGO_ENABLED="$CGO_ENABLED" CGO_CFLAGS="$CGO_CFLAGS" CGO_LDFLAGS="$CGO_LDFLAGS" \
-            go test ./internal/manage -run '^TestTheConnectionTestAcrossAnIPv6OnlyPath$' -count=1 -v -timeout 15m
+            go test ./internal/manage -run '^TestTheConnectionTestAcrossAnIPv6OnlyPath$' -count=1 -v -timeout 22m
 
   audit:
     name: Vulnerabilities and static analysis
