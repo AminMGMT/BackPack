@@ -69,7 +69,7 @@ func TestTheConnectionTestAcrossARealPath(t *testing.T) {
 			// Every reverse transport, every direct carrier, and IP spoofing
 			// both ways.
 			// ONLY narrows the run to one tunnel or a few (see conntestlive.sh).
-			if os.Getenv("ONLY") == "" && len(results) != len(connTestReverse)+len(connTestDirect)+2 {
+			if os.Getenv("ONLY") == "" && len(results) != len(connTestReverse)+len(connTestDirect)+ctNativeCases()+2 {
 				t.Fatalf("%d results\n%s", len(results), out)
 			}
 			if !strings.Contains(string(out), "Works Steadily:") {
@@ -211,7 +211,7 @@ func TestTheConnectionTestAcrossAnIPv6OnlyPath(t *testing.T) {
 	if err := json.Unmarshal(raw, &rows); err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != len(connTestReverse)+len(connTestDirect)+2 {
+	if len(rows) != len(connTestReverse)+len(connTestDirect)+ctNativeCases()+2 {
 		t.Fatalf("missing IPv6 results: %+v", rows)
 	}
 	for _, r := range rows {

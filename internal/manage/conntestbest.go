@@ -166,6 +166,10 @@ func ctComputeBest(results []ConnTestResult, cases []*connTestCase, pmtu int, lo
 		if r.Kind == "spoof" || r.Status == ctSkipped || r.Tried == 0 || r.OK == 0 {
 			continue
 		}
+		if ctIsNativeTransport(r.Transport) {
+			// Measured, not recommended: Setup From Test cannot build these.
+			continue
+		}
 		if best < 0 {
 			best = i
 			continue

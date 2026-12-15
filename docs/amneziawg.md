@@ -82,6 +82,14 @@ Use `awg check` before `awg run`; it validates configuration without creating an
 interface, opening network sockets or modifying routes. `init` and `check` also
 work on platforms where running the engine is unsupported.
 
+## Connection Test
+
+With direct tests on, the Connection Test adds an AmneziaWG row and one row per
+kernel method (`kernel-fou-gre`, `kernel-gue-ipip`, `kernel-ipip`,
+`kernel-sit`). Both servers need root; each row carries traffic through the
+tunnel interface and is judged like any direct row. These rows are
+measurements only: the recommendation and Setup From Test do not choose them.
+
 ## Verification
 
 The test suite checks paired identities, invalid settings, file permissions,
