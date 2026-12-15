@@ -73,6 +73,9 @@ Not a release yet: the version and date are set when it is tagged.
 - **The menu's Edit shows what will change before it writes**, with
   credentials hidden, and can be cancelled. The panel does not show this yet.
   The idea is from Hoseyn's fork
+- **`backpack tune`**: an opt-in high-concurrency profile for servers that run
+  out of source ports (`high-concurrency`, `restore`), and `path-mtu` to clamp
+  a tunnel's MSS from a measured path. From Hoseyn's fork
   ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **`port_protocol = "tcp" | "udp" | "both"`** on every reverse transport and
   on direct tunnels, asked at setup.
