@@ -129,6 +129,7 @@ Not a release yet: the version and date are set when it is tagged.
   ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)). See
   `docs/kernel-tunnels.md`.
 
+- **The Connection Test measures AmneziaWG and the four kernel methods** as extra direct rows (`awg`, `kernel-fou-gre`, `kernel-gue-ipip`, `kernel-ipip`, `kernel-sit`). They need root on both servers, are skipped otherwise, and are never the recommended tunnel. Partly ported from the dr-hoseyn/BackPack fork.
 - **AmneziaWG and kernel tunnels can be set up from the menu and a setup link.** Setup Iran and Setup Kharej offer AmneziaWG and Kernel Tunnel (fou-gre, gue-ipip, ipip, sit); Iran prints a setup link and `backpack link apply` builds the other end. The peer link carries the peer's own identity only, never the listener's private key. Tunnels of both kinds are edited from the tunnel menu (forwarded ports, UDP, and for kernel the MTU and port). Partly ported from the dr-hoseyn/BackPack fork.
 ### Fixed
 

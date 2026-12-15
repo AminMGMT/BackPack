@@ -40,7 +40,7 @@ func ctStabilityTime() time.Duration {
 }
 
 // ctSpeedTunnels is how many tunnels the speed phase is counted for.
-func ctSpeedTunnels() int { return len(connTestReverse) - 1 + len(connTestDirect) }
+func ctSpeedTunnels() int { return len(connTestReverse) - 1 + len(connTestDirect) + ctNativeCases() }
 
 // ctSpeedTunnelLimit is the most one tunnel's two speed passes take: the first
 // is cut off at ctSpeedBudget, and the second measures each direction once,

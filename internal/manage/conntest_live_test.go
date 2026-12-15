@@ -69,7 +69,7 @@ func TestTheConnectionTestAcrossARealPath(t *testing.T) {
 			// Every reverse transport, every direct carrier, and IP spoofing
 			// both ways.
 			// ONLY narrows the run to one tunnel or a few (see conntestlive.sh).
-			if os.Getenv("ONLY") == "" && len(results) != len(connTestReverse)+len(connTestDirect)+2 {
+			if os.Getenv("ONLY") == "" && len(results) != len(connTestReverse)+len(connTestDirect)+ctNativeCases()+2 {
 				t.Fatalf("%d results\n%s", len(results), out)
 			}
 			if !strings.Contains(string(out), "Works Steadily:") {
@@ -88,7 +88,7 @@ func TestTheConnectionTestAcrossARealPath(t *testing.T) {
 				// always reach them; every other carrier is an ordinary socket
 				// the filter sees.
 				raw := r.Transport == "pck" || r.Kind == "spoof" || ctDirectCarrier(r.Transport) == "xdi" ||
-					(r.Kind == "direct" && r.Transport == "sni")
+					(r.Kind == "direct" && r.Transport == "sni") || ctIsNativeTransport(r.Transport)
 				switch {
 				case path.filter == "" && r.Status != ctOK:
 					t.Errorf("clean path: %s %s is %s (%s) — %d/%d", r.Kind, r.Transport, r.Status, r.Detail, r.OK, r.Tried)
@@ -211,13 +211,20 @@ func TestTheConnectionTestAcrossAnIPv6OnlyPath(t *testing.T) {
 	if err := json.Unmarshal(raw, &rows); err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != len(connTestReverse)+len(connTestDirect)+2 {
+	if len(rows) != len(connTestReverse)+len(connTestDirect)+ctNativeCases()+2 {
 		t.Fatalf("missing IPv6 results: %+v", rows)
 	}
 	for _, r := range rows {
 		// xDi, direct and reverse (xDiRvs), runs over ICMPv6; the rest of
 		// the raw carriers do not.
 		unsupported := r.Kind == "spoof" || r.Transport == "pck" || r.Transport == "sni"
+		if ctIsNativeTransport(r.Transport) {
+			// AmneziaWG and the kernel tunnels bind IPv4 endpoints only.
+			if r.Status != ctSkipped {
+				t.Errorf("native IPv6 verdict: %+v", r)
+			}
+			continue
+		}
 		if unsupported {
 			if r.Status != ctSkipped || !strings.Contains(r.Detail, "IPv6 is not supported") {
 				t.Errorf("raw IPv6 verdict: %+v", r)

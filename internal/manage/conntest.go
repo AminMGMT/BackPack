@@ -288,6 +288,10 @@ func ctNewSecret() string {
 func ctCaseToken(secret, kind, tr string) string {
 	m := hmac.New(sha256.New, []byte(secret))
 	m.Write([]byte("backpack-conntest/" + kind + "/" + tr))
+	if kind == "awg" {
+		// AmneziaWG's preshared key is exactly 32 bytes, base64.
+		return base64.StdEncoding.EncodeToString(m.Sum(nil))
+	}
 	return hex.EncodeToString(m.Sum(nil))[:32]
 }
 
@@ -417,14 +421,18 @@ func ctNeedsV2Note(kind, tr string) string {
 
 // connTestCase is one tunnel under test, as the Iran side holds it.
 type connTestCase struct {
-	kind, tr   string
-	name       string
-	udp        bool   // the forwarded traffic is UDP (the udp transport)
-	entry      int    // reverse: where on this server the tunnel's users arrive
-	peerIP     string // direct: the kharej's tunnel address, where its echo listens
-	l3         l3Spec // direct: this side's spec, finished once the kharej's address is known
-	link       ShareLink
-	skip       string
+	kind, tr string
+	name     string
+	udp      bool   // the forwarded traffic is UDP (the udp transport)
+	entry    int    // reverse: where on this server the tunnel's users arrive
+	peerIP   string // direct: the kharej's tunnel address, where its echo listens
+	l3       l3Spec // direct: this side's spec, finished once the kharej's address is known
+	link     ShareLink
+	skip     string
+	// ready: the Iran engine is already running. native builds its config once
+	// the kharej's address is known (see conntestnative.go).
+	ready      bool
+	native     func(kharej string) (string, error)
 	httpsProbe string          // frozen from the authenticated coordinator before measurements start
 	rtts       []time.Duration // every echo's round trip, for the recommendation
 }
@@ -467,6 +475,10 @@ type ConnTestOptions struct {
 	// SpoofSrc is the forged source the IP Spoofing Tester sends from, both
 	// ways between the two servers (see ctSpoofProbe). Empty leaves it out.
 	SpoofSrc string
+
+	// skipNative leaves out the AmneziaWG and kernel cases, for fixtures that
+	// exercise the other carriers on a machine that cannot run them.
+	skipNative bool
 }
 
 // ConnTestSpoofSource is the forged source a Connection Test probes with.
@@ -676,6 +688,15 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 			}
 			c.link.Name, c.link.Tr = c.name, tr
 			s.cases = append(s.cases, c)
+		}
+	}
+	if o.Direct && !o.skipNative {
+		k := len(connTestDirect) + 1
+		if err := s.startAWGCase(ctx, id, used, k); err != nil {
+			return fail(err)
+		}
+		if err := s.startKernelCases(ctx, id, used, k+1); err != nil {
+			return fail(err)
 		}
 	}
 	// IP spoofing, checked the way Manage → IP Spoofing Tester checks it: a
@@ -1151,7 +1172,22 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 	}
 	s.coord.mu.Unlock()
 	for _, c := range s.cases {
-		if c.kind != "direct" || c.skip != "" {
+		if c.kind != "direct" || c.skip != "" || c.ready {
+			continue
+		}
+		if c.native != nil {
+			body, err := c.native(kharej)
+			if err == nil {
+				var e *ctEngine
+				if e, err = startCTEngine(s.dir, c.name, body); err == nil {
+					s.mu.Lock()
+					s.engines = append(s.engines, e)
+					s.mu.Unlock()
+				}
+			}
+			if err != nil {
+				c.skip = "could not start here: " + err.Error()
+			}
 			continue
 		}
 		if l3.KernelCarrier(c.l3.Carrier) {
@@ -2155,6 +2191,9 @@ func ctSkippableCase(value string) bool {
 	if !ok {
 		return false
 	}
+	if kind == "direct" && ctIsNativeTransport(tr) {
+		return true
+	}
 	var cases []string
 	switch kind {
 	case "direct":
@@ -2333,9 +2372,44 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 	usedDirectPorts := map[int]bool{link.TCP: true, link.UDP: true, link.L3: true}
 	for i, c := range link.Cases {
 		name := c.Name
-		caseOf[name] = c.Kind + "/" + ctTestName(c)
+		key := c.Kind + "/" + ctTestName(c)
+		if ctNativeKind(c.Kind) {
+			// Iran's row for these is a direct one.
+			key = "direct/" + ctNativeRow(c)
+		}
+		caseOf[name] = key
 		var body string
 		switch c.Kind {
+		case "awg":
+			if !root {
+				local[key] = "needs root"
+				continue
+			}
+			peer, err := ctAWGKharej(ctx, link, c, name)
+			if err != nil {
+				local[key] = err.Error()
+				continue
+			}
+			if body, err = awgBody(peer); err != nil {
+				local[key] = err.Error()
+				continue
+			}
+			echoes.l3(ctx, hostOf(peer.Address), link.L3)
+		case "kernel":
+			if !root {
+				local[key] = "needs root"
+				continue
+			}
+			kc, err := ctKernelKharej(link, c, name)
+			if err != nil {
+				local[key] = err.Error()
+				continue
+			}
+			if body, err = kernelBody(kc); err != nil {
+				local[key] = err.Error()
+				continue
+			}
+			echoes.l3(ctx, hostOf(kc.LocalIP), link.L3)
 		case "reverse":
 			if connTestNeedsRoot(c.Tr) && !root {
 				local[c.Kind+"/"+ctTestName(c)] = "needs root"
@@ -2410,7 +2484,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 		}
 		e, err := startCTEngine(dir, name, body)
 		if err != nil {
-			local[c.Kind+"/"+ctTestName(c)] = err.Error()
+			local[key] = err.Error()
 			if managedTransport(c.Tr) {
 				_, _ = ctAskContext(ctx, link.Host, link.Coord, "skip "+link.Tok+" "+c.Tr)
 			}
