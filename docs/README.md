@@ -22,6 +22,7 @@ Reference pages: what each part of Backpack **is**, and every setting it has.
 - [TCP + PCK](tcp-pck.md) — TCP without the kernel's TCP stack (the reverse transport)
 - [Direct PCK](direct-pck.md) — port forwarding over KCP in crafted TCP packets, on paqet (the direct carrier)
 - [The MASQUE carrier](masque-carrier.md) — `carrier = "masque"`: the tunnel inside HTTP/3 CONNECT-UDP, verified TLS, no CAP_NET_RAW
+- [Kernel tunnels](kernel-tunnels.md) — `[kernel]`: fou-gre, gue-ipip, ipip and sit, the kernel's own tunnel devices
 - [IP Spoofing](ip-spoofing.md) — the forged-source carrier, setting by setting
 - [Encryption on the stream transports](encryption.md) — stealth, stealth+, scrap and splash on TCP, TCP Mux and the WebSocket ones
 - [Speed: Stripe](speed.md) — one tunnel connection over several sockets, for throttled or lossy paths

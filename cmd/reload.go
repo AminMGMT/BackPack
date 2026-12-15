@@ -257,6 +257,12 @@ func bindingIsFree(binding listenerBinding) bool {
 // server that actually needs waiting for.
 func portsInUse(cfg *config.Config) []listenerBinding {
 	var bindings []listenerBinding
+	if cfg.Kernel.Enabled() && cfg.Kernel.Port > 0 {
+		bindings = append(bindings, listenerBinding{network: "udp", address: net.JoinHostPort("0.0.0.0", itoa(cfg.Kernel.Port))})
+	}
+	if cfg.AWG.Enabled() && cfg.AWG.ListenPort > 0 {
+		bindings = append(bindings, listenerBinding{network: "udp", address: net.JoinHostPort("0.0.0.0", itoa(cfg.AWG.ListenPort))})
+	}
 	if cfg.Server.BindAddr != "" {
 		if cfg.Server.Naive.Enabled() {
 			bindings = append(bindings, listenerBinding{network: "tcp", address: cfg.Server.Naive.Listen})
