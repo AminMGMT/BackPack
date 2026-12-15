@@ -172,12 +172,12 @@ func TestOurOwnLeftoverIsReplaced(t *testing.T) {
 	}
 }
 
-func TestMethodsListsExactlyFour(t *testing.T) {
+func TestMethodsListsExactlyFive(t *testing.T) {
 	var names []string
 	for _, m := range Methods() {
 		names = append(names, m.Name)
 	}
-	if !reflect.DeepEqual(names, []string{"fou-gre", "gue-ipip", "ipip", "sit"}) {
+	if !reflect.DeepEqual(names, []string{"fou-gre", "gue-ipip", "ipip", "sit", "xgre"}) {
 		t.Fatalf("methods: %v", names)
 	}
 }

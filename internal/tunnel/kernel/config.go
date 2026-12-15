@@ -30,10 +30,10 @@ type Method struct {
 
 var methods = []Method{
 	{Name: "fou-gre", UDPPort: true},
-	{Name: "xgre"},
 	{Name: "gue-ipip", InnerV4Only: true, UDPPort: true},
 	{Name: "ipip", InnerV4Only: true},
 	{Name: "sit", InnerV6Only: true},
+	{Name: "xgre"},
 }
 
 // Methods lists the supported methods.
