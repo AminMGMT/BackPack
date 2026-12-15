@@ -69,10 +69,12 @@ availability verdict: test actual payload transfer in both directions. Normal
 WireGuard rekey behavior applies; after a peer loses its session state, recovery
 may wait for the next handshake. Existing application connections may time out.
 
-The standalone JSON command does not install services or use `[l3]`
-configuration. Use managed setup above for menus, links, forwarding, services
-and metrics. General routed subnets and endpoint failover remain outside this
-bounded peer-only engine.
+The standalone JSON command does not install services. A tunnel run as a
+service uses an `[awg]` table in a tunnel config file instead, which the engine
+starts with `backpack -c file.toml`, with port forwarding and metrics. That file
+holds private keys, so it must be a regular file with mode `0600`. The menus,
+setup links and the panel do not know this engine yet. General routed subnets
+and endpoint failover remain outside this bounded peer-only engine.
 Use `awg check` before `awg run`; it validates configuration without creating an
 interface, opening network sockets or modifying routes. `init` and `check` also
 work on platforms where running the engine is unsupported.
