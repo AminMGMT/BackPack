@@ -146,6 +146,8 @@ Not a release yet: the version and date are set when it is tagged.
 - **One busy forwarded port no longer takes the tunnel down.** The plain
   engine ended the process on it; the port is now tried again every 5 s and
   the others stay up.
+- **Two updates can no longer run at once.** The menu, the panel and the
+  Telegram bot share a lock for updating and rolling back.
 - **A `mux_version` that differs between the two ends is said in the log.**
   The tunnel reported itself up and carried nothing.
 - **The kharej keeps its Connection Test tunnels up for the longest the test
