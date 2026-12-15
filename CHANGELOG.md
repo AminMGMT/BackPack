@@ -70,6 +70,10 @@ Not a release yet: the version and date are set when it is tagged.
 - **Updates can check that traffic still passes.** Name an HTTP address behind
   a tunnel in `update-health.json` and an update that stops it rolls back. From
   Hoseyn's fork ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
+- **The menu's Edit shows what will change before it writes**, with
+  credentials hidden, and can be cancelled. The panel does not show this yet.
+  The idea is from Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **`port_protocol = "tcp" | "udp" | "both"`** on every reverse transport and
   on direct tunnels, asked at setup.
 - **Forwarded UDP on tcpmux, ws, wss, wsmux and wssmux.**
