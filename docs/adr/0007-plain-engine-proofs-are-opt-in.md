@@ -36,5 +36,8 @@ proves both ends itself. A wrong answer never moves it.
 - Traffic is not encrypted. On plain `tcp` and `ws` the session tag can be
   read off the path, as on v2.0.0; it admits a pooled connection only from the
   control channel's address, for that session.
-- `wss` uses the same handshake inside TLS, which is not yet bound to the TLS
-  session.
+- On `wss` and `wssmux` the server's answer and the confirm are also bound to
+  the TLS session (its exporter, RFC 5705), so something that ends the TLS and
+  opens its own is found out without checking a certificate. Behind a CDN or a
+  proxy that ends the TLS, `simple_auth = true` on both ends leaves the binding
+  out, as on v2.0.0; the token is still not sent.

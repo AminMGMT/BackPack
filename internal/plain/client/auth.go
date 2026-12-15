@@ -16,7 +16,7 @@ import (
 // answer never moves the tunnel.
 func proveFailed(logger *logrus.Logger, err error, unanswered *int, onLegacy func()) bool {
 	if errors.Is(err, core.ErrNotProven) {
-		logger.Errorf("control channel refused: %v", err)
+		logger.Errorf("control channel refused: %v. Behind a CDN or a proxy that ends the TLS, set simple_auth = true on both ends", err)
 		return false
 	}
 	logger.Warnf("control channel: %v", err)
