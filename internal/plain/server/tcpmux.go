@@ -165,7 +165,7 @@ func (s *TcpMuxTransport) Restart() {
 	old := s.gen.Load()
 	old.cancel()
 
-	level := s.logger.Level
+	level := s.logger.GetLevel()
 	s.logger.SetLevel(logrus.FatalLevel)
 
 	if control := old.controlChannel.Get(); control != nil {

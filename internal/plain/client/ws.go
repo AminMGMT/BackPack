@@ -89,7 +89,7 @@ func (c *WsTransport) Restart() {
 
 	c.logger.Info("restarting client...")
 
-	level := c.logger.Level
+	level := c.logger.GetLevel()
 	c.logger.SetLevel(logrus.FatalLevel)
 
 	old := c.gen.Load()
