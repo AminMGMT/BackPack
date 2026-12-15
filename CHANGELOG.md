@@ -120,6 +120,8 @@ Not a release yet: the version and date are set when it is tagged.
   closed its tunnel port until the tunnel was restarted. It now waits until
   descriptors are free and goes on. The plain transports' accept loops also
   back off instead of spinning a core while descriptors are short.
+- **The source builds on macOS again.** Stripe's round-trip sample used a
+  Linux-only socket option in a file every platform compiled.
 - **Every time the kharej reconnected, the Iran server kept a few sockets
   open** on the plain transports (tcp most: four or more each time): pooled
   tunnel connections the ended generation never used. Only the garbage
