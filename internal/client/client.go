@@ -85,7 +85,12 @@ func (c *Client) Start() {
 	// keeps traffic on the healthiest one — the multi-exit gaming behaviour.
 	// It overrides spread (it concentrates on one exit on purpose), so it is
 	// checked last and wins when both are set.
-	if c.config.HealthFailover && endpoints.Len() > 1 {
+	healthOK := config.ChainHasTCPControl(c.config.Transport, c.config.FallbackTransports)
+	if c.config.HealthFailover && endpoints.Len() > 1 && !healthOK {
+		c.logger.Warnf("health_failover is ignored on %s: an address that answers ping and serves nothing "+
+			"could not be told from a healthy one. A backup address is still tried when a connection fails.", c.config.Transport)
+	}
+	if c.config.HealthFailover && endpoints.Len() > 1 && healthOK {
 		endpoints.EnableHealthSteering(c.ctx, 5*time.Second, func(m string) { c.logger.Info(m) })
 		c.logger.Infof("automatic health failover enabled across %d endpoints", endpoints.Len())
 	}
@@ -407,9 +412,5 @@ func (c *Client) startEngine(ctx context.Context, tr config.TransportType, endpo
 // tcpPortTransport reports whether a transport's tunnel port is TCP, so a
 // connection to it says whether it answers.
 func tcpPortTransport(tr config.TransportType) bool {
-	switch tr {
-	case config.TCP, config.TCPMUX, config.WS, config.WSS, config.WSMUX, config.WSSMUX, config.STEALTH:
-		return true
-	}
-	return false
+	return config.HasTCPControl(tr)
 }

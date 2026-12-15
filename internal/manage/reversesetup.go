@@ -379,7 +379,10 @@ func askConnectionOptions(s *TunnelSpec, remotePort string) {
 	if len(s.FallbackAddrs) > 0 {
 		// Every address must reach the SAME server — a second IP of it,
 		// another port, or a CDN edge in front of it.
-		if tui.Confirm("Automatic Failover To The Healthiest Address", false) {
+		if !supportsAddressHealth(s) {
+			tui.Info("Automatic Failover Is Not Offered On This Transport (No TCP Port To Check); A Backup Is Still Tried When A Connection Fails.")
+			s.LoadBalance = tui.Confirm("Load Balance Over All Addresses", false)
+		} else if tui.Confirm("Automatic Failover To The Healthiest Address", false) {
 			s.HealthFailover = true
 		} else {
 			s.LoadBalance = tui.Confirm("Load Balance Over All Addresses", false)
@@ -499,7 +502,7 @@ func reverseClientFromLink(link ShareLink, host string) TunnelSpec {
 		}
 		s.FallbackAddrs = append(s.FallbackAddrs, h)
 	}
-	if len(s.FallbackAddrs) > 0 {
+	if len(s.FallbackAddrs) > 0 && supportsAddressHealth(&s) {
 		s.HealthFailover = true
 	}
 	// The carrier chain is paired: the kharej sweeps the list the Iran side

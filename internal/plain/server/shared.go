@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -116,4 +117,22 @@ func admit(a func(context.Context, net.Conn) (net.Conn, bool), ctx context.Conte
 		return nil, false
 	}
 	return admitted, true
+}
+
+// Backpack: a pooled connection that showed this session's tag. Under a proved
+// session only these are paired; anything queued before the proof is not.
+type provedConn struct{ net.Conn }
+
+// pooled is conn as a pooled connection of the current session, or false when
+// the session asks for proof and conn gave none.
+func pooled(conn net.Conn, session *network.PeerSession) (net.Conn, bool) {
+	if session == nil {
+		return conn, true
+	}
+	p, ok := conn.(provedConn)
+	if !ok {
+		conn.Close()
+		return nil, false
+	}
+	return p.Conn, true
 }

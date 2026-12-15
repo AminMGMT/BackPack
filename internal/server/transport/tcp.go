@@ -298,7 +298,8 @@ func (s *TcpTransport) admitTunnelConn(g *tcpGen, raw net.Conn) {
 	}
 
 	switch {
-	case isControlSignal(ann.signal) || ann.signal == utils.SG_ChanAuth:
+	case isControlSignal(ann.signal) || ann.signal == utils.SG_ChanAuth,
+		ann.signal == utils.SG_PlainAuth && s.config.OnPlainClaim != nil:
 		s.admitControlChannel(g, conn, ann)
 
 	case ann.signal == utils.SG_Pool:
@@ -336,7 +337,7 @@ func (s *TcpTransport) admitControlChannel(g *tcpGen, conn net.Conn, ann announc
 		}
 		ack, nonce, session = authAck(0), sess.PoolTag(), sess
 	} else {
-		if ann.signal == utils.SG_Chan && s.config.OnPlainClaim != nil {
+		if (ann.signal == utils.SG_Chan || ann.signal == utils.SG_PlainAuth) && s.config.OnPlainClaim != nil {
 			s.logger.Info("the kharej now runs the plain engine: moving this tunnel to it")
 			conn.Close()
 			s.config.OnPlainClaim()

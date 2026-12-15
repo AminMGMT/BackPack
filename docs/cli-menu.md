@@ -56,6 +56,17 @@ cached answer, so a slow or blocked GitHub never delays the menu.
 
 ---
 
+### Connection Test history
+
+Tests run from the menu or the panel are kept under
+`/etc/backpack/connection-tests` (the newest 100, measurements only: no links,
+tokens or error text). **Connection Test → History** shows them, and so does:
+
+```bash
+backpack test history [--json]
+backpack test compare [--json]   # each tunnel across the completed runs
+```
+
 ## 1 & 2 — the setup wizards
 
 The questions, in the order they are asked. `[Y/n]` marks the default.
@@ -486,6 +497,24 @@ range back.
 ---
 
 <div dir="rtl">
+
+## Many connections: `backpack tune`
+
+```bash
+sudo backpack tune high-concurrency --reserve-ports 62050,62051
+sudo backpack tune restore
+sudo backpack tune path-mtu <tunnel-name> <measured-ipv4-mtu>
+```
+
+`high-concurrency` is for a server that runs out of source ports, which one
+busy local backend can cause. It first reserves what is already reserved, the
+TCP ports something is listening on and the tunnels' ports, then widens the
+ephemeral range to 10240-65535 and turns busy polling off. Name fixed UDP
+services and stopped services yourself with `--reserve-ports`. It is opt-in,
+survives a reboot and Optimize, and `restore` puts the original values back.
+
+`path-mtu` sets the tunnel's TCP MSS from a measured path MTU (MTU − 40) and
+restarts that tunnel. Run it on both ends; `0` clears it.
 
 ## خلاصهٔ فارسی
 
