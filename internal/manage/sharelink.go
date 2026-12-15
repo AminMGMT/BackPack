@@ -186,6 +186,11 @@ type ShareLink struct {
 	HelperShortID   string `json:"hsid,omitempty"`
 	HelperCA        string `json:"hca,omitempty"`
 
+	// The AmneziaWG and kernel engines hand the peer a whole configuration,
+	// as JSON, because their two ends share more than a token.
+	AWGPeer    string `json:"awgp,omitempty"`
+	KernelPeer string `json:"krp,omitempty"`
+
 	// The PCK engine's tuning, direct pck only. The preset above is what sets
 	// them; these are what an operator set over it. Two of them are paired —
 	// the cipher, which the two ends must agree on to read each other at all,
@@ -328,7 +333,7 @@ func checkShareLink(out ShareLink) error {
 		return fmt.Errorf("the setup link is missing the token or the transport — it was not made by this version")
 	}
 	switch out.Kind {
-	case "reverse", "direct":
+	case "reverse", "direct", "awg", "kernel":
 	default:
 		return fmt.Errorf("the setup link does not say what kind of tunnel it is")
 	}
@@ -428,7 +433,7 @@ type PeerForm struct {
 // and so needs the link's Host.
 func (l ShareLink) PeerNeedsAddress() bool {
 	side := l.PeerSide()
-	return (l.Kind == "reverse" && side == "kharej") || (l.Kind == "direct" && side == "iran")
+	return ((l.Kind == "reverse" || l.Kind == "awg") && side == "kharej") || (l.Kind == "direct" && side == "iran")
 }
 
 // NeedsServerAddr reports whether the side this form builds dials the other.
@@ -730,6 +735,12 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 	}
 	l := ShareLink{Name: name, Host: strings.TrimSpace(host)}
 
+	if cfg.Kernel.Enabled() {
+		return kernelLink(name, cfg.Kernel)
+	}
+	if cfg.AWG.Enabled() {
+		return awgLink(name, strings.TrimSpace(host), cfg.AWG)
+	}
 	switch {
 	case cfg.L3.Enabled():
 		l.Kind = "direct"

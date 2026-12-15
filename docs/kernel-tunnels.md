@@ -21,6 +21,10 @@ into the tunnel: filter it to the peer's address.
 
 ## Setup
 
+The menu does it too: Setup Iran → Kernel Tunnel asks for the method and the
+addresses and prints a setup link; on the kharej, Setup Kharej → Kernel Tunnel
+(or `sudo backpack link apply '<link>'`) builds the other end.
+
 Both ends need Linux, root (`CAP_NET_ADMIN`) and `iproute2`. `fou-gre` and
 `gue-ipip` also need the `fou` module, which Backpack loads if it can.
 

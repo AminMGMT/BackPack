@@ -73,7 +73,10 @@ The standalone JSON command does not install services. A tunnel run as a
 service uses an `[awg]` table in a tunnel config file instead, which the engine
 starts with `backpack -c file.toml`, with port forwarding and metrics. That file
 holds private keys, so it must be a regular file with mode `0600`. The menus,
-setup links and the panel do not know this engine yet. General routed subnets
+setup links know it: under Setup Iran / Setup Kharej choose AmneziaWG, and
+Iran prints a setup link that carries the peer's own identity (never the
+listener's private key) for `sudo backpack link apply '<link>'` on the kharej.
+The panel does not know this engine yet. General routed subnets
 and endpoint failover remain outside this bounded peer-only engine.
 Use `awg check` before `awg run`; it validates configuration without creating an
 interface, opening network sockets or modifying routes. `init` and `check` also

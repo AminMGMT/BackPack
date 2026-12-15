@@ -99,6 +99,12 @@ func ApplySetupLink(raw string, o LinkApplyOptions) (LinkApplied, error) {
 	if err != nil {
 		return LinkApplied{}, err
 	}
+	if link.Kind == "kernel" {
+		return applyKernelLink(link, o)
+	}
+	if link.Kind == "awg" {
+		return applyAWGLink(link, o)
+	}
 	if !strings.EqualFold(link.From, "iran") {
 		return LinkApplied{}, fmt.Errorf("this link was made on a kharej server and is for the Iran side: " +
 			"paste it there, under sudo backpack → Setup from a link")

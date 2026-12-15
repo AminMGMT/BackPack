@@ -107,6 +107,14 @@ func manageOne(t Tunnel) {
 			// The reverse editor reads [server] and [client], which a direct
 			// config does not have. Sending one there would show an empty
 			// screen and, worse, could write a reverse-shaped file over it.
+			if strings.HasPrefix(t.Transport, "kernel/") {
+				editKernel(t)
+				break
+			}
+			if t.Transport == "awg" {
+				editAWG(t)
+				break
+			}
 			if IsDirectKind(t) {
 				editDirectMenu(t)
 			} else {
