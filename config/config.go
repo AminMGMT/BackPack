@@ -382,10 +382,10 @@ type ServerConfig struct {
 	// its two servers are upgraded one after the other, until the other end
 	// has once proved itself the new way; from then on the old handshake is
 	// refused anyway (remembered beside this file). Setup Links from v2.0.0
-	// write "required". Since tcp, tcpmux, ws and wsmux moved to the plain
-	// engine it acts on udp, and on v2.0.0's engine where an updated server
-	// runs it for a v2.0.0 peer; the plain engine's own handshake does not
-	// read it.
+	// write "required". On tcp, tcpmux, ws, wss, wsmux and wssmux, "required"
+	// (or a peer seen to prove itself) makes this end use a handshake where
+	// the token never crosses the wire and every destination is sealed; an end
+	// that is neither keeps the plain engine's wire, which sends the token.
 	PeerAuth string `toml:"peer_auth"`
 	// PeerPinPath is where the engine remembers that the other end has proved
 	// itself; set from the config file's path at start, never from the file.
@@ -619,10 +619,10 @@ type ClientConfig struct {
 	// its two servers are upgraded one after the other, until the other end
 	// has once proved itself the new way; from then on the old handshake is
 	// refused anyway (remembered beside this file). Setup Links from v2.0.0
-	// write "required". Since tcp, tcpmux, ws and wsmux moved to the plain
-	// engine it acts on udp, and on v2.0.0's engine where an updated server
-	// runs it for a v2.0.0 peer; the plain engine's own handshake does not
-	// read it.
+	// write "required". On tcp, tcpmux, ws, wss, wsmux and wssmux, "required"
+	// (or a peer seen to prove itself) makes this end use a handshake where
+	// the token never crosses the wire and every destination is sealed; an end
+	// that is neither keeps the plain engine's wire, which sends the token.
 	PeerAuth string `toml:"peer_auth"`
 	// PeerPinPath is where the engine remembers that the other end has proved
 	// itself; set from the config file's path at start, never from the file.

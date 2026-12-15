@@ -163,9 +163,14 @@ func (s *TcpTransport) handleUDPLoop(g *tcpGen, udpChan chan *LocalAcceptUDPConn
 				case <-g.ctx.Done():
 					return
 
-				case tunnelConn := <-g.tunnelChannel:
+				case queued := <-g.tunnelChannel:
+					session := g.session.Load()
+					tunnelConn, ok := pooled(queued, session)
+					if !ok {
+						continue loop
+					}
 					// Send the target addr over the connection
-					if err := core.SendBinaryTransportString(tunnelConn, localConn.remoteAddr, core.SG_UDP); err != nil {
+					if err := core.SendBinaryTransportString(tunnelConn, session.SealTarget(localConn.remoteAddr), core.SG_UDP); err != nil {
 						s.logger.Errorf("%v", err)
 						tunnelConn.Close()
 						continue loop

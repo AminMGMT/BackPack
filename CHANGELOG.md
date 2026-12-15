@@ -99,6 +99,11 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **`peer_auth = "required"` works on tcp, tcpmux, ws, wss, wsmux and
+  wssmux again.** A strict end no longer sends the token, the kharej dials only
+  destinations sealed by a server that proved it, and pooled connections are
+  tagged. Tunnels built from a Setup Link are strict on the kharej; others keep
+  the plain wire until it is set.
 - **The web panel hung phones with many tunnels** (#129). Every card was
   rebuilt on nearly every poll; only what changed is written now.
 - **Stripe could redial in a tight loop** when the Iran server had just ended a

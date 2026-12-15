@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
 	"strings"
 	"sync"
@@ -47,6 +48,8 @@ type TcpMuxConfig struct {
 	SO_SNDBUF        int
 	// OnLegacyServer: see TcpConfig.OnLegacyServer.
 	OnLegacyServer func()
+	// Guard: see TcpConfig.Guard.
+	Guard *network.PeerGuard
 	// Route is where tunnel connections go and how: fallback_addrs,
 	// load_balance, health_failover and the outbound settings. nil dials
 	// remote_addr directly. Backpack.
@@ -56,6 +59,9 @@ type TcpMuxConfig struct {
 }
 
 func NewMuxClient(parentCtx context.Context, config *TcpMuxConfig, logger *logrus.Logger) *TcpMuxTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	client := &TcpMuxTransport{
 		smuxConfig: &smux.Config{
 			Version:           config.MuxVersion,
@@ -128,6 +134,7 @@ func (c *TcpMuxTransport) Restart() {
 func (c *TcpMuxTransport) channelDialer(g *clientGen) {
 	c.logger.Info("attempting to establish a new tcpmux control channel connection...")
 
+	unanswered := 0
 	for {
 		select {
 		case <-g.ctx.Done():
@@ -148,6 +155,28 @@ func (c *TcpMuxTransport) channelDialer(g *clientGen) {
 				c.logger.Errorf("channel dialer: %s handshake: %v", c.config.Layer.Mode(), err)
 				time.Sleep(c.config.RetryInterval)
 				continue
+			}
+
+			// Backpack: a strict end proves and is proved; see core/auth.go.
+			if c.config.Guard.Strict() {
+				session, err := core.ClientProve(tunnelConn, c.config.Guard.Key(), "tcpmux")
+				if err != nil {
+					tunnelConn.Close()
+					if proveFailed(c.logger, err, &unanswered, c.config.OnLegacyServer) {
+						return
+					}
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				c.config.Guard.Proved()
+				g.session.Store(session)
+				g.controlChannel.Set(tunnelConn)
+				c.logger.Info("control channel established successfully (both ends proved)")
+				c.status.Set("Connected (TCPMux)")
+				core.Seated(tunnelConn.RemoteAddr().String())
+				go c.poolMaintainer(g)
+				go c.channelHandler(g)
+				return
 			}
 
 			err = core.SendBinaryTransportString(tunnelConn, c.config.Token, core.SG_Chan)
@@ -289,6 +318,18 @@ func (c *TcpMuxTransport) tunnelDialer(g *clientGen) {
 		return
 	}
 
+	// Backpack: a proved session is shown on each pooled connection.
+	session := g.session.Load()
+	for _, conn := range conns {
+		if err := core.SendPoolTag(conn, session); err != nil {
+			c.logger.Errorf("tunnel server dialer: %v", err)
+			for _, open := range conns {
+				open.Close()
+			}
+			return
+		}
+	}
+
 	atomic.AddInt32(&g.poolConnections, int32(len(conns)))
 	for _, more := range conns[1:] {
 		go c.handleSession(g, more)
@@ -328,6 +369,12 @@ func (c *TcpMuxTransport) handleSession(g *clientGen, tunnelConn net.Conn) {
 			remoteAddr, err := core.ReceiveBinaryString(stream)
 			if err != nil {
 				c.logger.Errorf("unable to get port from stream connection %s: %v", tunnelConn.RemoteAddr().String(), err)
+				stream.Close()
+				continue
+			}
+			// Backpack: under a proved session only a sealed destination is dialled.
+			if remoteAddr, err = g.session.Load().OpenTarget(remoteAddr); err != nil {
+				c.logger.Error(err)
 				stream.Close()
 				continue
 			}

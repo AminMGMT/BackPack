@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/backpack/backpack/internal/utils/network"
 	"net"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -52,9 +54,14 @@ type WsConfig struct {
 	Route *core.Route
 	// Layer is the tunnel's encryption (Backpack); nil is none.
 	Layer *core.Layer
+	// Guard says whether the server must prove itself; nil is the plain wire.
+	Guard *network.PeerGuard
 }
 
 func NewWSClient(parentCtx context.Context, config *WsConfig, logger *logrus.Logger) *WsTransport {
+	if config.Guard == nil {
+		config.Guard = network.NewPeerGuard(config.Token, "", "")
+	}
 	client := &WsTransport{
 		config:    config,
 		parentctx: parentCtx,
@@ -119,12 +126,25 @@ func (c *WsTransport) Restart() {
 func (c *WsTransport) channelDialer(g *clientGen) {
 	c.logger.Info("attempting to establish a new websocket control channel connection")
 
+	unanswered := 0
 	for {
 		select {
 		case <-g.ctx.Done():
 			return
 		default:
-			tunnelWSConn, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Control(c.config.RemoteAddr), c.config.EdgeIP, "/channel", c.config.DialTimeOut, c.config.KeepAlive, true, c.config.Layer.Bearer(c.config.Token), c.config.Mode, 3, 0, 0)
+			// Backpack: a strict end proves and is proved; see core/authws.go.
+			bearer, strict := c.config.Layer.Bearer(c.config.Token), c.config.Guard.Strict()
+			var hello network.PeerHello
+			if strict {
+				var err error
+				if hello, err = c.config.Guard.Key().NewPeerHello("ws"); err != nil {
+					c.logger.Errorf("control channel dialer: %v", err)
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				bearer = core.WSClaim(hello)
+			}
+			tunnelWSConn, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Control(c.config.RemoteAddr), c.config.EdgeIP, "/channel", c.config.DialTimeOut, c.config.KeepAlive, true, bearer, c.config.Mode, 3, 0, 0)
 			var he *core.HandshakeError
 			if err != nil && errors.As(err, &he) && he.LegacyServerAnswer() && c.config.OnLegacyServer != nil {
 				// Backpack: a v2.0.0 Iran server answers this claim with its
@@ -133,11 +153,31 @@ func (c *WsTransport) channelDialer(g *clientGen) {
 				c.config.OnLegacyServer()
 				return
 			}
+			if strict && he != nil && he.Status == http.StatusUnauthorized {
+				if proveFailed(c.logger, fmt.Errorf("%w: %v", core.ErrNotAnswered, err), &unanswered, c.config.OnLegacyServer) {
+					return
+				}
+				time.Sleep(c.config.RetryInterval)
+				continue
+			}
 			if err != nil {
 				c.config.Route.ControlFailed(c.logger)
 				c.logger.Errorf("control channel dialer: %v", err)
 				time.Sleep(c.config.RetryInterval)
 				continue
+			}
+			if strict {
+				session, err := core.ClientProveWS(tunnelWSConn, c.config.Guard.Key(), hello, "ws")
+				if err != nil {
+					tunnelWSConn.Close()
+					if proveFailed(c.logger, err, &unanswered, c.config.OnLegacyServer) {
+						return
+					}
+					time.Sleep(c.config.RetryInterval)
+					continue
+				}
+				c.config.Guard.Proved()
+				g.session.Store(session)
 			}
 			// Backpack: the tunnel's encryption on the control messages.
 			control, err := c.config.Layer.WSClient(tunnelWSConn)
@@ -242,7 +282,7 @@ func wsChannelHandler(g *clientGen, logger *logrus.Logger, restart func(), dial 
 func (c *WsTransport) tunnelDialer(g *clientGen) {
 	c.logger.Debugf("initiating new websocket tunnel connection to address %s", c.config.RemoteAddr)
 
-	rawWS, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Data(c.config.RemoteAddr), c.config.EdgeIP, "/tunnel", c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, c.config.Layer.Bearer(c.config.Token), c.config.Mode, 3, 1024*1024, 1024*1024)
+	rawWS, err := core.WebSocketDialer(g.ctx, c.config.Route, c.config.Route.Data(c.config.RemoteAddr), c.config.EdgeIP, "/tunnel", c.config.DialTimeOut, c.config.KeepAlive, c.config.Nodelay, core.WSPoolBearer(g.session.Load(), c.config.Layer.Bearer(c.config.Token)), c.config.Mode, 3, 1024*1024, 1024*1024)
 	if err != nil {
 		c.logger.Errorf("tunnel server dialer: %v", err)
 		return
@@ -287,7 +327,14 @@ func (c *WsTransport) tunnelDialer(g *clientGen) {
 			atomic.AddInt32(&g.poolConnections, -1)
 			idle()
 
-			remoteAddr, udp := core.SplitTarget(string(remoteAddrBytes))
+			// Backpack: under a proved session only a sealed destination is dialled.
+			target, err := g.session.Load().OpenTarget(string(remoteAddrBytes))
+			if err != nil {
+				c.logger.Error(err)
+				tunnelConn.Close()
+				return
+			}
+			remoteAddr, udp := core.SplitTarget(target)
 
 			port, resolvedAddr, err := core.ResolveRemoteAddr(remoteAddr)
 			if err != nil {
