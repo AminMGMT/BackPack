@@ -12,6 +12,7 @@ import (
 
 	"github.com/backpack/backpack/internal/plain/client"
 	"github.com/backpack/backpack/internal/plain/server"
+	"github.com/backpack/backpack/internal/testport"
 	"github.com/sirupsen/logrus"
 )
 
@@ -36,7 +37,8 @@ func TestTcpMuxSessionsRetireWithoutCuttingStreams(t *testing.T) {
 	}()
 
 	// The kharej reaches the server through a relay that counts its sockets.
-	tunnel, relay := listen(t), listen(t)
+	tunnelAddr := fmt.Sprintf("127.0.0.1:%d", testport.Free(t))
+	relay := listen(t)
 	var sockets atomic.Int32
 	go func() {
 		for {
@@ -45,7 +47,7 @@ func TestTcpMuxSessionsRetireWithoutCuttingStreams(t *testing.T) {
 				return
 			}
 			sockets.Add(1)
-			s, err := net.Dial("tcp", tunnel.Addr().String())
+			s, err := net.Dial("tcp", tunnelAddr)
 			if err != nil {
 				c.Close()
 				continue
@@ -54,11 +56,7 @@ func TestTcpMuxSessionsRetireWithoutCuttingStreams(t *testing.T) {
 			go func() { _, _ = io.Copy(c, s); c.Close() }()
 		}
 	}()
-	tunnelAddr := tunnel.Addr().String()
-	tunnel.Close() // the server listens there itself
-	entry := listen(t)
-	entryAddr := entry.Addr().String()
-	entry.Close()
+	entryAddr := fmt.Sprintf("127.0.0.1:%d", testport.Free(t))
 
 	srv := server.NewTcpMuxServer(ctx, &server.TcpMuxConfig{
 		BindAddr: tunnelAddr, Token: "lifetime-token", Ports: []string{entryAddr + "=" + backend.Addr().String()},
