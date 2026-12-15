@@ -136,6 +136,10 @@ Not a release yet: the version and date are set when it is tagged.
   (`proxy`, `local_addr`, `interface`, `so_mark`), backend lists (`a|b`) and
   IPv6 targets (`[2001:db8::1]:443`)** were accepted and never applied, or
   failed every connection. All of them work again.
+- **A tunnel behind an HTTP proxy was refused when the far end spoke first.**
+  Bytes arriving with the proxy's `CONNECT` answer are now kept for the
+  tunnel. Thanks to Hoseyn ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)),
+  whose fork had this fixed first; the tests here are adapted from it.
 - **One busy forwarded port no longer takes the tunnel down.** The plain
   engine ended the process on it; the port is now tried again every 5 s and
   the others stay up.
