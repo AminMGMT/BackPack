@@ -7,6 +7,7 @@ import (
 	"runtime"
 
 	"github.com/backpack/backpack/config"
+	"github.com/backpack/backpack/internal/tunnel/kernel"
 	"github.com/backpack/backpack/internal/tunnel/l3"
 )
 
@@ -15,11 +16,21 @@ import (
 // anything, run early so a reload can refuse a file instead of dying on it.
 func checkEngine(cfg *config.Config) error {
 	switch {
+	case cfg.Kernel.Enabled():
+		if cfg.AWG.Enabled() || cfg.L3.Enabled() || cfg.Server.BindAddr != "" || cfg.Client.RemoteAddr != "" {
+			return errors.New("[kernel] must be the only engine in this configuration")
+		}
+		if runtime.GOOS != "linux" {
+			return errors.New("[kernel] tunnels require Linux and network administration privileges")
+		}
+		_, err := kernel.Resolve(cfg.Kernel)
+		return err
+
 	case cfg.AWG.Enabled():
 		if runtime.GOOS != "linux" {
 			return errors.New("the managed AmneziaWG engine requires Linux TUN and network administration privileges")
 		}
-		if cfg.L3.Enabled() || cfg.Server.BindAddr != "" || cfg.Client.RemoteAddr != "" {
+		if cfg.Kernel.Enabled() || cfg.L3.Enabled() || cfg.Server.BindAddr != "" || cfg.Client.RemoteAddr != "" {
 			return errors.New("[awg] must be the only engine in this configuration")
 		}
 		if err := amneziawg.Config(cfg.AWG).Validate(); err != nil {

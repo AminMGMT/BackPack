@@ -123,6 +123,8 @@ func (e *engineControl) helperContext(ctx context.Context) context.Context {
 // words the metrics file uses for the same tunnel.
 func engineIdentity(cfg *config.Config) (role, transport string) {
 	switch {
+	case cfg.Kernel.Enabled():
+		return strings.ToLower(strings.TrimSpace(cfg.Kernel.Role)), "kernel-" + strings.ToLower(strings.TrimSpace(cfg.Kernel.Method))
 	case cfg.AWG.Enabled():
 		if cfg.AWG.Endpoint == "" {
 			return "server", "awg"

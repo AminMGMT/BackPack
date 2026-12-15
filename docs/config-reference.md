@@ -58,6 +58,7 @@ them both ends have to agree on. This says what exists.
 | `awg` | `AWGConfig` | AWG is the exclusive independent AmneziaWG engine, managed like other tunnels. |
 | `client` | `ClientConfig` | Client is the reverse tunnel's kharej end: it dials the server and delivers each connection to the service behind it. |
 | `direct` | `LegacyDirectConfig` | Direct is the [direct] stream tunnel, removed in v2.0.0. It is read only so that such a file is recognised and refused by name rather than read as empty; see config/legacydirect.go. |
+| `kernel` | `KernelConfig` | Kernel is the exclusive [kernel] engine: a standard Linux IP tunnel (fou-gre, gue-ipip, ipip or sit). See config/kernel.go. |
 | `l3` | `L3Config` | L3 is a direct layer-3 tunnel, and is present only in a configuration that asks for one. It shares nothing with Server and Client: a file without an [l3] table leaves this zero, L3.Enabled() reads false, and the reverse tunnel runs exactly as it always has. See config/l3.go. |
 | `server` | `ServerConfig` | Server is the reverse tunnel's Iran end: it listens for the client and exposes the forwarded ports. Present only in a configuration that asks for one; the three engines are mutually exclusive. |
 
@@ -84,6 +85,26 @@ them both ends have to agree on. This says what exists.
 | `kcp_rcvwnd` | `int` | RcvWnd is the receive window in packets. |
 | `kcp_resend` | `int` | Resend is how many duplicate acknowledgements trigger a fast retransmit. |
 | `kcp_sndwnd` | `int` | SndWnd is the send window in packets. |
+
+## KernelConfig
+
+| Key | Type | Description |
+|---|---|---|
+| `accept_udp` | `bool` | AcceptUDP enables UDP alongside TCP on forwarded ports. |
+| `bandwidth_mbps` | `int` | BandwidthMbps caps forwarded traffic in Mbit/s; zero is unlimited. |
+| `id` | `uint32` | ID is the shared GRE key for fou-gre; zero derives one from Token. |
+| `interface` | `string` | Interface names the tunnel device; empty derives a name from the token. |
+| `local_addr` | `string` | LocalAddr is this endpoint's IPv4 underlay address. |
+| `local_ip` | `string` | LocalIP is this endpoint's tunnel address with its prefix length. |
+| `max_connections` | `int` | MaxConnections caps simultaneous forwarded connections; zero is unlimited. |
+| `method` | `string` | Method is fou-gre, gue-ipip, ipip or sit. |
+| `mtu` | `int` | MTU is the tunnel interface MTU; zero means 1380. |
+| `peer_ip` | `string` | PeerIP is the peer's tunnel address, without a prefix. |
+| `port` | `int` | Port is the UDP port for fou-gre and gue-ipip; zero means 5555. |
+| `ports` | `[]string` | Ports lists the Iran-side forwarded ports. |
+| `remote_addr` | `string` | RemoteAddr is the peer's IPv4 underlay address. |
+| `role` | `string` | Role is iran or kharej. It is independent of which end connects. |
+| `token` | `string` | Token is a random shared value of at least 24 characters. It derives the interface name and the GRE key; it does not encrypt anything. |
 
 ## PckConfig
 

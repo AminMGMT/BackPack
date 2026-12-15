@@ -113,6 +113,13 @@ Not a release yet: the version and date are set when it is tagged.
 - **Connection Test:** xDiRvs is tested, and the speed test climbs 4 → 16 → 32
   → 64 connections while each step is at least 10% faster, so the maximum is
   the path's. About 25–60 s per healthy tunnel.
+- **Kernel tunnels:** a `[kernel]` table runs one of four standard Linux IP
+  tunnels, `fou-gre`, `gue-ipip`, `ipip` or `sit`, as the kernel's own
+  devices set up with `ip`. Unencrypted by design; the interface and route
+  are tagged as the tunnel's and removed on stop, and an interface that is not
+  ours is never touched. Ported in part from Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)). See
+  `docs/kernel-tunnels.md`.
 
 ### Fixed
 

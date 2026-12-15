@@ -724,6 +724,9 @@ type Config struct {
 	// so that such a file is recognised and refused by name rather than read
 	// as empty; see config/legacydirect.go.
 	Direct LegacyDirectConfig `toml:"direct"`
+	// Kernel is the exclusive [kernel] engine: a standard Linux IP tunnel
+	// (fou-gre, gue-ipip, ipip or sit). See config/kernel.go.
+	Kernel KernelConfig `toml:"kernel"`
 	// AWG is the exclusive independent AmneziaWG engine, managed like other tunnels.
 	AWG AWGConfig `toml:"awg"`
 }
