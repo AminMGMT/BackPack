@@ -13,6 +13,7 @@ import (
 
 	"github.com/backpack/backpack/config"
 	"github.com/backpack/backpack/internal/server"
+	"github.com/backpack/backpack/internal/testport"
 	"github.com/backpack/backpack/internal/utils/network"
 )
 
@@ -118,12 +119,7 @@ func TestBothEndsOnTheV2EngineCarryATunnel(t *testing.T) {
 
 func v2FreePort(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	return testport.Free(t)
 }
 
 func v2EchoServer(t *testing.T) string {

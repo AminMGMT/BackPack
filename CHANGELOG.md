@@ -130,6 +130,11 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **Two tests no longer pick their ports by binding and closing.**
+  `TestTcpMuxSessionsRetireWithoutCuttingStreams` and
+  `TestBothEndsOnTheV2EngineCarryATunnel` took a port from the kernel and
+  released it, so a second listener could land on it first and the run failed
+  with `connection refused`. They use `testport.Free` now.
 - **A flaky auth test no longer exits the whole test binary:** the plain-engine
   auth tests took a port by listening on `:0` and closing, which could hand
   two tests the same port; they claim it through `testport` now.
