@@ -689,6 +689,9 @@ func DirectSettingsOf(name string) (DirectSettings, error) {
 	if err != nil {
 		return DirectSettings{}, err
 	}
+	if s, ok := nativeSettings(name, cfg); ok {
+		return s, nil
+	}
 	if !cfg.L3.Enabled() {
 		// A [direct] stream tunnel has nothing left to edit: the engine is
 		// gone, and the panel says so in the engine's words.
@@ -838,8 +841,15 @@ func offeredOnPanel(name string) bool {
 func EditDirectSettings(name string, e DirectEdit) error {
 	// Read through the loader first: it is what refuses a name that is not a
 	// tunnel's, before the path is built from it.
-	if _, err := LoadTunnelConfig(name); err != nil {
+	cfg, err := LoadTunnelConfig(name)
+	if err != nil {
 		return err
+	}
+	if body, ok, err := nativeEditBody(cfg, e); ok {
+		if err != nil {
+			return err
+		}
+		return tunnelspec.ApplyBody(name, body, "panel edit")
 	}
 	raw, err := os.ReadFile(app.ConfigPath(name))
 	if err != nil {

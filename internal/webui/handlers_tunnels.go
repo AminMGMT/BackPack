@@ -111,7 +111,7 @@ func (s *server) handleTunnelSettings(w http.ResponseWriter, r *http.Request) {
 	// A direct tunnel keeps its settings in its own table, and TunnelSettingsOf
 	// reads [server] and [client] — so sending one there came back as "not a
 	// client tunnel" and the Edit button did nothing at all.
-	if t, ok := manage.Find(name); ok && manage.IsDirectKind(t) {
+	if t, ok := manage.Find(name); ok && (manage.IsDirectKind(t) || manage.IsNativeKind(t)) {
 		set, err := manage.DirectSettingsOf(name)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusNotFound)
@@ -158,7 +158,7 @@ func (s *server) handleTunnelEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing name", http.StatusBadRequest)
 		return
 	}
-	if t, ok := manage.Find(req.Name); ok && manage.IsDirectKind(t) {
+	if t, ok := manage.Find(req.Name); ok && (manage.IsDirectKind(t) || manage.IsNativeKind(t)) {
 		if err := manage.EditDirectSettings(req.Name, req.Direct); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

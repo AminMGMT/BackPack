@@ -242,11 +242,21 @@ func editAWG(t Tunnel) {
 }
 
 func applyAWGEdit(c config.AWGConfig, e DirectEdit) (config.AWGConfig, error) {
-	if e.Carrier != nil || e.MTU != nil || e.AutoMTU != nil || e.FEC != nil || e.Spoof != nil || e.Stealth != nil || e.Preset != nil || e.PckConns != nil || e.PckKCPMode != nil || e.PckKCPMTU != nil || e.PckKCPSndWnd != nil || e.PckKCPRcvWnd != nil || e.PckKCPBlock != nil || e.PortProtocol != nil {
+	if e.Carrier != nil || e.MTU != nil || e.AutoMTU != nil || e.FEC != nil || e.Spoof != nil || e.Stealth != nil || e.Preset != nil || e.PckConns != nil || e.PckKCPMode != nil || e.PckKCPMTU != nil || e.PckKCPSndWnd != nil || e.PckKCPRcvWnd != nil || e.PckKCPBlock != nil {
 		return c, fmt.Errorf("AmneziaWG edits support forwarded ports, UDP and forwarding limits; paired identity and MTU changes require matching peer configuration")
 	}
 	if e.Ports != nil {
 		c.Ports = parsePorts(*e.Ports)
+	}
+	if e.PortProtocol != nil {
+		switch *e.PortProtocol {
+		case "tcp":
+			c.AcceptUDP = false
+		case "both":
+			c.AcceptUDP = true
+		default:
+			return c, fmt.Errorf("AmneziaWG forwards TCP, or TCP and UDP")
+		}
 	}
 	if e.AcceptUDP != nil {
 		c.AcceptUDP = *e.AcceptUDP
