@@ -180,6 +180,16 @@ them both ends have to agree on. This says what exists.
 | `token` | `string` | Token is the shared secret. It is the only credential: the handshake derives its pre-shared key from it, and a peer without it is answered with silence. The kernel GRE carriers have no handshake and no secret, and need none. |
 | `txqueuelen` | `int` | TxQueueLen is how many packets the kernel may hold for the interface while the tunnel drains it. Deeper is not better — a queue is latency, and a full one is the jitter. Zero takes the default. |
 
+## [l3] — the MASQUE carrier
+
+| Key | Type | Description |
+|---|---|---|
+| `masque_ca` | `string` | CAFile is an optional PEM trust bundle for a private CA on the dialling side. Empty uses the system trust store. Certificate verification is always enabled. |
+| `masque_cert` | `string` | CertFile is the PEM certificate chain on the listening side. |
+| `masque_key` | `string` | KeyFile is the corresponding PEM private key on the listening side. |
+| `masque_server_name` | `string` | ServerName is the TLS hostname to verify when dialling. Empty uses addr's host. |
+| `masque_target` | `string` | Target is the listener's private loopback UDP address, identical on both ends. Empty takes 127.0.0.1:62101. Use a different port for each MASQUE tunnel. |
+
 ## [l3] — the spoof carrier
 
 | Key | Type | Description |

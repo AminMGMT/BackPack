@@ -44,6 +44,12 @@ const (
 	// so a box that classifies by server name lets the rest through. See
 	// carrier_sni.go.
 	CarrierSNI = "sni"
+	// CarrierMasque carries the tunnel in HTTP Datagrams of a real HTTP/3
+	// CONNECT-UDP request (RFC 9298), over QUIC with verified TLS. Unlike the
+	// raw carriers it needs no CAP_NET_RAW, but it needs a certificate on the
+	// listening side, so a tunnel becomes one by being set up again, not by
+	// changing its carrier alone. See carrier_masque.go.
+	CarrierMasque = "masque"
 )
 
 // Carriers that existed and were taken out, kept by name so a config that
@@ -64,7 +70,7 @@ const (
 // kernel GRE links are last: they are not datagram carriers, but a config names
 // them in the same key — see kernelgre.go.
 func Carriers() []string {
-	return append(DatagramCarriers(), CarrierGRE, CarrierIP6GRE)
+	return append(DatagramCarriers(), CarrierMasque, CarrierGRE, CarrierIP6GRE)
 }
 
 // DatagramCarriers is Carriers without the kernel GRE links: the carriers a
@@ -131,7 +137,7 @@ func KnownCarrier(name string) bool { return knownCarrier(name) }
 // refused before anything is created rather than after.
 func knownCarrier(name string) bool {
 	switch name {
-	case CarrierPck, CarrierXdi, CarrierSpoof, CarrierSNI, CarrierGRE, CarrierIP6GRE:
+	case CarrierPck, CarrierXdi, CarrierSpoof, CarrierSNI, CarrierMasque, CarrierGRE, CarrierIP6GRE:
 		return true
 	}
 	_, ok := testCarriers[name]
@@ -178,6 +184,8 @@ func openBareCarrier(ctx context.Context, cfg Config) (DatagramCarrier, net.Addr
 		return openSpoof(cfg)
 	case CarrierSNI:
 		return openSNI(cfg)
+	case CarrierMasque:
+		return openMasque(ctx, cfg)
 	case CarrierGRE, CarrierIP6GRE:
 		// Run takes the kernel path before it would get here; a caller that
 		// does not is asking a link type for a socket it does not have.

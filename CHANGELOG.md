@@ -113,6 +113,13 @@ Not a release yet: the version and date are set when it is tagged.
 - **Connection Test:** xDiRvs is tested, and the speed test climbs 4 → 16 → 32
   → 64 connections while each step is at least 10% faster, so the maximum is
   the path's. About 25–60 s per healthy tunnel.
+- **MASQUE carrier:** `carrier = "masque"` in `[l3]` carries the tunnel in
+  HTTP Datagrams of a real HTTP/3 CONNECT-UDP request over QUIC with verified
+  TLS. It opens a plain UDP socket (no `CAP_NET_RAW`) and needs a certificate
+  on the listening end. Datagram only; no TCP fallback. Not in the menus yet.
+  Ported in part from Hoseyn's fork
+  ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)). See
+  `docs/masque-carrier.md`.
 
 ### Fixed
 

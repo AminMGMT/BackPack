@@ -164,6 +164,8 @@ func sectionOf(name string) string {
 		return "[server.xray]"
 	case "SpoofConfig":
 		return "[l3] — the spoof carrier"
+	case "MasqueConfig":
+		return "[l3] — the MASQUE carrier"
 	case "KCPConfig":
 		return "KCP tuning"
 	}
