@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/backpack/backpack/cmd"
+	"github.com/backpack/backpack/internal/amneziawg"
 	"github.com/backpack/backpack/internal/app"
 	"github.com/backpack/backpack/internal/cli"
 	"github.com/backpack/backpack/internal/localproxy"
@@ -31,6 +32,15 @@ var logger = utils.NewLogger("info")
 //   - Menu mode:    `backpack`  (no arguments)
 //     Opens the interactive management CLI on the VPS.
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "awg" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := amneziawg.Run(ctx, os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	// Handled before the flags, because it is a subcommand with flags of its
 	// own: `backpack node setup --panel ... --key ...`. The flag package would
 	// stop at "node" and report the rest as unknown.
