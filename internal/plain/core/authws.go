@@ -2,6 +2,8 @@ package core
 
 import (
 	"crypto/subtle"
+	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -69,6 +71,32 @@ func readAuthMessage(c *websocket.Conn) (string, error) {
 func clearDeadlines(c *websocket.Conn) {
 	_ = c.SetReadDeadline(time.Time{})
 	_ = c.SetWriteDeadline(time.Time{})
+}
+
+// BoundLabel is label tied to the TLS session under c: a server's answer and a
+// kharej's confirm made under it only check out on that very session, so
+// something that ends the TLS itself and opens its own to the Iran server is
+// found out. state is nil without TLS, or with simple_auth, where a trusted
+// proxy is what ends it.
+func BoundLabel(label string, state *tls.ConnectionState) (string, error) {
+	if state == nil {
+		return label, nil
+	}
+	material, err := state.ExportKeyingMaterial(network.WSSBindingLabel, nil, 32)
+	if err != nil {
+		return "", fmt.Errorf("could not bind the proof to the TLS session: %w", err)
+	}
+	return label + "|" + hex.EncodeToString(material), nil
+}
+
+// TLSState is the TLS session under a dialled websocket, or nil.
+func TLSState(c *websocket.Conn) *tls.ConnectionState {
+	t, ok := c.NetConn().(*tls.Conn)
+	if !ok {
+		return nil
+	}
+	s := t.ConnectionState()
+	return &s
 }
 
 // ClientProveWS finishes the handshake on a control connection upgraded with

@@ -99,6 +99,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A strict `wss` tunnel finds out something ending its TLS.** The proof is
+  bound to the TLS session. Behind a CDN or a TLS-terminating proxy, set
+  `simple_auth = true` on both ends.
 - **`peer_auth = "required"` works on tcp, tcpmux, ws, wss, wsmux and
   wssmux again.** A strict end no longer sends the token, the kharej dials only
   destinations sealed by a server that proved it, and pooled connections are
