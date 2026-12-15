@@ -20,6 +20,7 @@ func ConnectionTest() {
 	switch tui.ChooseOpt("This Server Is", []tui.Option{
 		{Title: "Iran", Desc: "start here, get the link"},
 		{Title: "Kharej", Desc: "paste the Iran server's link"},
+		{Title: "History", Desc: "saved tests, compared"},
 	}) {
 	case 0:
 		connTestIranMenu()
@@ -30,6 +31,8 @@ func ConnectionTest() {
 		}
 		RunConnTestKharejTUI(raw)
 		tui.PressEnter()
+	case 2:
+		connTestHistoryMenu()
 	}
 }
 
@@ -92,6 +95,7 @@ func connTestIranMenu() {
 	})
 	board.abandon()
 	ctSuiteSummary(os.Stdout, paths)
+	ctSaveHistory("iran", preset, paths, ctx.Err() == nil)
 	if ctx.Err() != nil {
 		tui.Warn("Stopped.")
 	}
@@ -109,6 +113,7 @@ func RunConnTestKharejTUI(raw string) bool {
 		paths, err := runConnTestSuiteKharej(ctx, a.Routes, os.Stdout, board.update)
 		board.abandon()
 		ctSuiteSummary(os.Stdout, paths)
+		ctSaveHistory("kharej", ctHistoryPreset(paths), paths, err == nil && ctx.Err() == nil)
 		if err != nil {
 			tui.Error(err.Error())
 			return false
@@ -143,5 +148,12 @@ func RunConnTestKharejTUI(raw string) bool {
 		board = newCTBoard(os.Stdout, title)
 	}
 	board.finish(results, best)
+	if a, err := parseConnTestLink(raw); err == nil {
+		family := "IPv4"
+		if strings.Contains(a.Host, ":") {
+			family = "IPv6"
+		}
+		ctSaveHistory("kharej", best.Preset, []ConnTestPath{{Host: a.Host, Family: family, State: "done", Rows: results}}, ctx.Err() == nil)
+	}
 	return true
 }

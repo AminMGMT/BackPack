@@ -83,6 +83,8 @@ const usage = `backpack — non-interactive commands
   backpack proxy enable <socks5|http> <port> [--user U --pass P]
   backpack proxy disable | status [--json]
                                         the built-in proxy a tunnel's port forwards to
+  backpack test history|compare [--json]
+                                        saved Connection Tests, and each tunnel across them
   backpack tune high-concurrency [--reserve-ports LIST]
                                         widen the source ports for many connections
   backpack tune restore                 put the original port range back
@@ -116,6 +118,8 @@ func Run(args []string) Result {
 		return runLink(args[1:])
 	case "proxy":
 		return runProxy(args[1:])
+	case "test":
+		return runTestHistory(args[1:])
 	case "tune":
 		return runTune(args[1:])
 	case "version":
@@ -502,7 +506,7 @@ func takeJSONFlag(args []string) (bool, []string) {
 // drifting — a command added below is routable immediately.
 func IsCommand(s string) bool {
 	switch s {
-	case "tunnel", "check", "version", "link", "proxy", "tune":
+	case "tunnel", "check", "version", "link", "proxy", "tune", "test":
 		return true
 	}
 	return false

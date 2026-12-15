@@ -81,6 +81,9 @@ Not a release yet: the version and date are set when it is tagged.
 - **`port_protocol = "tcp" | "udp" | "both"`** on every reverse transport and
   on direct tunnels, asked at setup.
 - **Forwarded UDP on tcpmux, ws, wss, wsmux and wssmux.**
+- **Connection Test history.** Finished tests are kept and compared: under
+  **Connection Test → History** and in `backpack test history|compare`. From
+  Hoseyn's fork ([dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack)).
 - **xDiRvs:** xDi as a reverse transport (`transport = "xdi"`), in the ICMP
   family of the setup menu.
 - **xDi over IPv6** (ICMPv6), direct and reverse: an IPv6 address picks it, and
