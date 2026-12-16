@@ -23,7 +23,10 @@ user id from `@userinfobot`.
 ## What it offers
 
 Buttons and commands for **Status**, **System**, **Alerts**, **Backup**,
-**Web UI** and **Support**. Internal plumbing — the relay port, any SOCKS port,
+**Web UI** and **Support**. **Tunnels → Ping all** measures the path to every
+tunnel's far end at once (TCP latency and loss, each distinct address once) and
+lists them with a green, yellow or red dot, so one glance shows which link is
+slow or down. A tunnel's own screen still has its single **Ping**. Internal plumbing — the relay port, any SOCKS port,
 the API host — never appears in a message.
 
 Once a week, on **Friday from noon Tehran time**, every admin also receives the
