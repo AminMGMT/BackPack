@@ -49,3 +49,16 @@ func TestResolveRemoteAddrBackendListRejectsGarbage(t *testing.T) {
 		t.Fatal("a malformed backend should be an error")
 	}
 }
+
+func TestResolveRemoteAddrBackendListSkipsEmptyEntries(t *testing.T) {
+	port, full, err := ResolveRemoteAddr("|8444|8445")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if port != 8444 || full != "127.0.0.1:8444|127.0.0.1:8445" {
+		t.Fatalf("got %d %q: the reported port must be the first real backend's", port, full)
+	}
+	if _, _, err := ResolveRemoteAddr("| |"); err == nil {
+		t.Fatal("a list with no addresses was accepted")
+	}
+}
