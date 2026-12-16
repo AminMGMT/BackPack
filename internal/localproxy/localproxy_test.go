@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"github.com/backpack/backpack/internal/testport"
 	"io"
 	"net"
 	"net/http"
@@ -36,9 +37,7 @@ func startEcho(t *testing.T) string {
 
 func freePort(t *testing.T) int {
 	t.Helper()
-	l, _ := net.Listen("tcp", "127.0.0.1:0")
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	return testport.Free(t)
 }
 
 func waitListening(t *testing.T, addr string) {
@@ -129,6 +128,49 @@ func TestHTTPProxyConnect(t *testing.T) {
 	}
 	if string(got) != string(msg) {
 		t.Fatalf("echo = %q, want %q", got, msg)
+	}
+}
+
+// A client that sends the first bytes of its stream in the same write as the
+// CONNECT, without waiting for the 200, must still have them delivered.
+func TestHTTPProxyConnectKeepsBytesSentWithTheRequest(t *testing.T) {
+	Dir = t.TempDir()
+	echo := startEcho(t)
+
+	proxyPort := freePort(t)
+	if err := Save(Config{Enabled: true, Type: HTTP, Port: proxyPort}); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go Run(ctx)
+	proxyAddr := fmt.Sprintf("127.0.0.1:%d", proxyPort)
+	waitListening(t, proxyAddr)
+
+	conn, err := net.Dial("tcp", proxyAddr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	early := "early-bytes-with-the-connect"
+	// One write, so the proxy reads the request and the payload together.
+	fmt.Fprintf(conn, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n%s", echo, echo, early)
+
+	br := bufio.NewReader(conn)
+	resp, err := http.ReadResponse(br, &http.Request{Method: "CONNECT"})
+	if err != nil {
+		t.Fatalf("read connect response: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("CONNECT status = %d, want 200", resp.StatusCode)
+	}
+	got := make([]byte, len(early))
+	conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	if _, err := io.ReadFull(br, got); err != nil {
+		t.Fatalf("the bytes sent with the CONNECT never came back: %v", err)
+	}
+	if string(got) != early {
+		t.Fatalf("echo = %q, want %q", got, early)
 	}
 }
 
