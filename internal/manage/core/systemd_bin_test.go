@@ -30,3 +30,10 @@ func TestSystemctlRunsTheRealBinaryName(t *testing.T) {
 		t.Fatalf("Systemctl output = %q", out)
 	}
 }
+
+func TestSystemctlChildDoesNotInheritNotifySocket(t *testing.T) {
+	got := withoutNotifySocket([]string{"PATH=/bin", "NOTIFY_SOCKET=/run/systemd/notify", "HOME=/root"})
+	if len(got) != 2 || got[0] != "PATH=/bin" || got[1] != "HOME=/root" {
+		t.Fatalf("got %v", got)
+	}
+}

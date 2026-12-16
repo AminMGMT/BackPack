@@ -2,11 +2,15 @@ package manage
 
 import (
 	"bytes"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/gif"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -170,5 +174,42 @@ func TestShowcaseOffWithoutAnAddress(t *testing.T) {
 	setShowcase(t, "")
 	if err := RefreshShowcase(); err != nil || LoadShowcase().Present() {
 		t.Errorf("with no address: err %v, present %v", err, LoadShowcase().Present())
+	}
+}
+
+// The manifest the program points at is a file in this repository. A commit
+// that breaks it (a missing image, a type the panel refuses, a file past the
+// size limit) would take the box away from every panel, so it is checked here.
+func TestPublishedShowcaseInTheRepoIsValid(t *testing.T) {
+	if !strings.HasSuffix(ShowcaseURL, "/img/ad.json") {
+		t.Skip("the showcase is not published from this repository")
+	}
+	raw, err := os.ReadFile("../../img/ad.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct{ Image, Link, Title string }
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatalf("img/ad.json: %v", err)
+	}
+	if strings.ContainsAny(m.Image, "/\\") || m.Image == "" {
+		t.Fatalf("image %q must be a file name next to the manifest", m.Image)
+	}
+	img, err := os.ReadFile("../../img/" + m.Image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(img) > showcaseMaxImage {
+		t.Fatalf("%s is %d bytes; the panel refuses more than %d", m.Image, len(img), showcaseMaxImage)
+	}
+	switch http.DetectContentType(img) {
+	case "image/gif", "image/png", "image/jpeg", "image/webp":
+	default:
+		t.Fatalf("%s is not a GIF, PNG, JPEG or WebP", m.Image)
+	}
+	if m.Link != "" {
+		if u, err := url.Parse(m.Link); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			t.Fatalf("link %q is not an http(s) address", m.Link)
+		}
 	}
 }

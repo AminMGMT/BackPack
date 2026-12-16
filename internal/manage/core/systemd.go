@@ -18,8 +18,23 @@ func Systemctl(args ...string) (string, error) { return runSystemctl(args...) }
 // runSystemctl is what Systemctl calls; a variable so a test can record the
 // calls instead of making them.
 var runSystemctl = func(args ...string) (string, error) {
-	out, err := exec.Command("systemctl", args...).CombinedOutput()
+	cmd := exec.Command("systemctl", args...)
+	// systemctl can notify its caller's service manager. The monitor owns
+	// that socket; a child command must not send notifications on its behalf.
+	cmd.Env = withoutNotifySocket(os.Environ())
+	out, err := cmd.CombinedOutput()
 	return strings.TrimSpace(string(out)), err
+}
+
+// withoutNotifySocket drops NOTIFY_SOCKET from an environment.
+func withoutNotifySocket(env []string) []string {
+	out := make([]string, 0, len(env))
+	for _, e := range env {
+		if !strings.HasPrefix(e, "NOTIFY_SOCKET=") {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // DaemonReload reloads the systemd manager configuration.
@@ -114,7 +129,7 @@ func EnsureUnits() int {
 		if have, err := os.ReadFile(path); err == nil && string(have) == want {
 			continue
 		}
-		if os.WriteFile(path, []byte(want), 0644) == nil {
+		if app.WriteFileAtomic(path, []byte(want), 0644) == nil {
 			n++
 		}
 	}
@@ -128,7 +143,8 @@ func EnsureUnits() int {
 // binary in engine mode against its config.
 func WriteUnit(name string) error {
 	path := app.ServiceDir + "/" + app.ServiceName(name)
-	return os.WriteFile(path, []byte(UnitFor(name)), 0644)
+	// A failed write must leave the existing unit as it was.
+	return app.WriteFileAtomic(path, []byte(UnitFor(name)), 0644)
 }
 
 // UnitFor is the unit a tunnel should have. One definition, so EnsureUnits is

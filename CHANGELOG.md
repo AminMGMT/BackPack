@@ -8,6 +8,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **The Sponsored box now comes from this repository.** The manifest is `img/ad.json` and the image it names sits next to it, fetched from `raw.githubusercontent.com` (HTTPS) instead of a fixed IP address, so changing the image, link or title is a commit, not a release. A panel that cannot reach GitHub directly still fetches it through the tunnel relay, as before; the cached copy stays when neither works. A test checks that the published manifest and image stay valid.
 - **tcp, tcpmux, ws, wss, wsmux and wssmux run the plain engine**
   (`internal/plain`), a port of an AGPL-3.0 engine with its wire, handshake
   and signals. Turbo on these six is that engine's default config. An updated
@@ -35,6 +36,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Added
 
+- **The README names its sponsor.** A "This project is sponsored by" banner (`img/banner.gif`, linking to cloudsnap.cloud) sits above "Configure the Iran server" in the English, Russian and Persian READMEs. Replacing the file in `img` changes it everywhere.
 - **Experimental family, with Sudoku:** Stealth written as printable text,
   for paths that flag traffic for looking fully encrypted. A transport in
   the menus, panel, cards and Connection Test; tcpmux with
@@ -136,6 +138,7 @@ Not a release yet: the version and date are set when it is tagged.
 ### Fixed
 
 - **The decoy page answers POST, PUT and OPTIONS the way nginx does.** A non-GET/HEAD request to the index used to be served the welcome page; it now gets 405, and a POST to a missing file stays 404, as nginx's static handler answers them. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
+- **systemctl no longer inherits the monitor's notify socket, and unit files are written atomically.** A `systemctl` started by the monitor service inherited `NOTIFY_SOCKET` and could send notifications on the monitor's behalf; it is now removed from the child's environment. Tunnel, monitor and proxy unit files are written to a temporary file and renamed, so a failed write leaves the existing unit as it was. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
 - **A backend list with an empty first entry no longer reports port 0, and a list with no addresses is refused.** `|8444` used to report port 0 for metrics and logs, and `|` resolved to an empty address. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
 - **Two tests no longer pick their ports by binding and closing.**
   `TestTcpMuxSessionsRetireWithoutCuttingStreams` and
