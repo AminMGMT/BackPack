@@ -100,3 +100,92 @@ func TestTheACMEPathFallsBackToTheSelfSignedCertificate(t *testing.T) {
 		t.Error("with no fallback the handshake unexpectedly succeeded")
 	}
 }
+
+func servedCert(t *testing.T, cfg *tls.Config) []byte {
+	t.Helper()
+	c, err := cfg.GetCertificate(&tls.ClientHelloInfo{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c.Certificate[0]
+}
+
+func replacePair(t *testing.T, certFile, keyFile string) {
+	t.Helper()
+	next, nextKey := writeTestPair(t, t.TempDir())
+	for from, to := range map[string]string{next: certFile, nextKey: keyFile} {
+		b, err := os.ReadFile(from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(to, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A renewal that leaves the certificate file looking untouched — same
+// modification time — but rotates the key must still be picked up.
+func TestFileCertificateReloadsWhenOnlyTheKeyFileChanged(t *testing.T) {
+	certFile, keyFile := writeTestPair(t, t.TempDir())
+	cfg, err := fileTLSConfig(certFile, keyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := servedCert(t, cfg)
+	st, _ := os.Stat(certFile)
+
+	time.Sleep(20 * time.Millisecond)
+	replacePair(t, certFile, keyFile)
+	// The certificate file now looks as it did: same time, whatever its size.
+	if err := os.Chtimes(certFile, st.ModTime(), st.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+
+	if after := servedCert(t, cfg); string(after) == string(before) {
+		t.Fatal("the rotated pair was not picked up when only the key file's metadata changed")
+	}
+}
+
+// A replacement with an older modification time is still a replacement.
+func TestFileCertificateReloadsWhenTheReplacementIsOlder(t *testing.T) {
+	certFile, keyFile := writeTestPair(t, t.TempDir())
+	cfg, err := fileTLSConfig(certFile, keyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := servedCert(t, cfg)
+
+	replacePair(t, certFile, keyFile)
+	old := time.Now().Add(-48 * time.Hour)
+	for _, f := range []string{certFile, keyFile} {
+		if err := os.Chtimes(f, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if after := servedCert(t, cfg); string(after) == string(before) {
+		t.Fatal("a replacement with an older modification time was ignored")
+	}
+}
+
+// A half-written renewal keeps the certificate in memory, and the next
+// handshake tries again instead of treating the broken file as seen.
+func TestFileCertificateKeepsServingThroughABrokenRenewalThenRecovers(t *testing.T) {
+	certFile, keyFile := writeTestPair(t, t.TempDir())
+	cfg, err := fileTLSConfig(certFile, keyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := servedCert(t, cfg)
+
+	if err := os.WriteFile(certFile, []byte("half written"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := servedCert(t, cfg); string(got) != string(before) {
+		t.Fatal("a broken file replaced the certificate in memory")
+	}
+	replacePair(t, certFile, keyFile)
+	if got := servedCert(t, cfg); string(got) == string(before) {
+		t.Fatal("the repaired renewal was not picked up")
+	}
+}

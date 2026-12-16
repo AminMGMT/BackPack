@@ -129,16 +129,36 @@ func pinHTTP11ALPN(cfg *tls.Config) {
 
 // --- file-backed certificates -----------------------------------------------
 
-// certReloader holds a certificate and re-reads it when the file on disk
-// changes, so an externally renewed certificate takes effect on the next
-// handshake instead of at the next restart.
+// certReloader holds a certificate and re-reads it when the certificate or its
+// key changes on disk, so an externally renewed certificate takes effect on the
+// next handshake instead of at the next restart.
 type certReloader struct {
 	certFile string
 	keyFile  string
 
-	mu      sync.RWMutex
-	cert    *tls.Certificate
-	modTime time.Time
+	mu     sync.RWMutex
+	cert   *tls.Certificate
+	stamps [2]fileStamp
+}
+
+// fileStamp is what a file looked like when it was read. Size is there because
+// a replacement can carry the old modification time (a copy that preserves it,
+// or two writes within the filesystem's timestamp resolution).
+type fileStamp struct {
+	mod  time.Time
+	size int64
+}
+
+func stampOf(path string) fileStamp {
+	st, err := os.Stat(path)
+	if err != nil {
+		return fileStamp{}
+	}
+	return fileStamp{mod: st.ModTime(), size: st.Size()}
+}
+
+func (r *certReloader) current() [2]fileStamp {
+	return [2]fileStamp{stampOf(r.certFile), stampOf(r.keyFile)}
 }
 
 func fileTLSConfig(certFile, keyFile string) (*tls.Config, error) {
@@ -155,34 +175,36 @@ func fileTLSConfig(certFile, keyFile string) (*tls.Config, error) {
 }
 
 func (r *certReloader) load() (*tls.Certificate, error) {
+	// The stamps are taken before the files are read. Taken after, a file
+	// replaced between the read and the stamp would be recorded as already
+	// seen and never picked up.
+	stamps := r.current()
 	cert, err := tls.LoadX509KeyPair(r.certFile, r.keyFile)
 	if err != nil {
 		return nil, err
 	}
-	var mod time.Time
-	if st, err := os.Stat(r.certFile); err == nil {
-		mod = st.ModTime()
-	}
 
 	r.mu.Lock()
-	r.cert, r.modTime = &cert, mod
+	r.cert, r.stamps = &cert, stamps
 	r.mu.Unlock()
 	return &cert, nil
 }
 
 func (r *certReloader) get(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 	r.mu.RLock()
-	cert, known := r.cert, r.modTime
+	cert, known := r.cert, r.stamps
 	r.mu.RUnlock()
 
 	// A stat per handshake is cheap next to the handshake itself, and it is
-	// what makes renewal seamless.
-	if st, err := os.Stat(r.certFile); err == nil && st.ModTime().After(known) {
+	// what makes renewal seamless. Either file changing counts: a renewal that
+	// rotates the key alone must not leave the old pair in memory.
+	if r.current() != known {
 		if fresh, err := r.load(); err == nil {
 			return fresh, nil
 		}
 		// A failed reload keeps serving the certificate already in memory: a
-		// half-written file during renewal must not take the listener down.
+		// half-written file during renewal must not take the listener down. The
+		// stamps are unchanged, so the next handshake tries again.
 	}
 	if cert == nil {
 		return nil, fmt.Errorf("no certificate loaded")
