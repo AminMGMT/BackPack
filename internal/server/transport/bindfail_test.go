@@ -177,3 +177,38 @@ func TestATakenTunnelPortIsRetriedUntilItIsFree(t *testing.T) {
 		t.Fatal("a connection on the bound port was never admitted")
 	}
 }
+
+type closeCounter struct{ closed int }
+
+func (c *closeCounter) Close() error { c.closed++; return nil }
+
+// A run that has already ended binds nothing.
+func TestBindTunnelPortDoesNotBindForAnEndedRun(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	binds := 0
+	_, ok := bindTunnelPort(ctx, logrus.New(), "127.0.0.1:1", func() (*closeCounter, error) {
+		binds++
+		return &closeCounter{}, nil
+	})
+	if ok || binds != 0 {
+		t.Fatalf("ok=%v binds=%d: an ended run bound a port", ok, binds)
+	}
+}
+
+// A listener won while the run was ending has no owner, so it is closed
+// rather than left holding the port.
+func TestBindTunnelPortClosesAListenerWonAsTheRunEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	l := &closeCounter{}
+	got, ok := bindTunnelPort(ctx, logrus.New(), "127.0.0.1:1", func() (*closeCounter, error) {
+		cancel() // the run ends while the bind is in flight
+		return l, nil
+	})
+	if ok || got != nil {
+		t.Fatalf("ok=%v got=%v: a listener was handed to a run that had ended", ok, got)
+	}
+	if l.closed != 1 {
+		t.Fatalf("the listener was closed %d times, want once", l.closed)
+	}
+}

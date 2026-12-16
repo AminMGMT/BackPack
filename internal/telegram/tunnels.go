@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/backpack/backpack/internal/app"
@@ -74,7 +75,8 @@ func tunnelsScreen(lang string) reply {
 	}
 
 	rows = append(rows,
-		row(btn{Text: "📊 " + tr(lang, "OVERVIEW"), Data: "nav:overview"}),
+		row(btn{Text: "📊 " + tr(lang, "OVERVIEW"), Data: "nav:overview"},
+			btn{Text: "📡 " + tr(lang, "Ping all"), Data: "t:all:ping"}),
 		row(btn{Text: "🔄 " + tr(lang, "Restart all"), Data: "act:restartall"},
 			btn{Text: "🔃 " + tr(lang, "Refresh"), Data: "nav:tunnels"}),
 		backTo(lang, "nav:home"),
@@ -118,6 +120,10 @@ func tunnelTally(lang string, tunnels []manage.Tunnel, health map[string]manage.
 // the read-only views hanging off it.
 func tunnelRoute(lang, rest string) reply {
 	id, view, _ := strings.Cut(rest, ":")
+	// A tunnel's handle is eight hex digits, so "all" can never be one.
+	if id == "all" && view == "ping" {
+		return pingAllScreen(lang)
+	}
 	t, ok := tunnelByID(id)
 	if !ok {
 		return goneReply(lang)
@@ -441,4 +447,96 @@ func probeTarget(t manage.Tunnel) string {
 		return ""
 	}
 	return snap.Peer
+}
+
+// --- ping all ---------------------------------------------------------------
+
+// pingAllLimit is how many tunnels one message lists. Telegram refuses a
+// message past 4096 characters, and a line is about fifty.
+const pingAllLimit = 60
+
+// pingAllParallel bounds the probes in flight. Each is a handful of short TCP
+// dials, so this keeps a long list from opening a burst of sockets at once.
+const pingAllParallel = 6
+
+// pingAllScreen measures the path to every tunnel's far end and shows them
+// together, so one glance says which link is slow or down.
+//
+// It draws first and measures afterwards, for the reason pingScreen gives.
+func pingAllScreen(lang string) reply {
+	r := measuring(lang, "📡 "+tr(lang, "Ping all"), "t:all:ping", "nav:tunnels")
+	r.after = func(c Config, chat string, messageID int64) {
+		go pushResult(c, chat, messageID, pingAllResult(lang, manage.List(), manage.ProbePath))
+	}
+	return r
+}
+
+// pingAllResult probes each distinct target once, concurrently, and renders
+// the list. probe is a parameter so a test can answer without dialling.
+func pingAllResult(lang string, tunnels []manage.Tunnel, probe func(string) manage.PathQuality) reply {
+	title := b("📡 " + tr(lang, "Ping all"))
+	footer := kb(refreshAndBack(lang, "t:all:ping", "nav:tunnels"))
+	if len(tunnels) == 0 {
+		return screenReply(title+"\n\n"+esc(tr(lang, "No tunnels configured.")), footer)
+	}
+
+	shown := tunnels
+	if len(shown) > pingAllLimit {
+		shown = shown[:pingAllLimit]
+	}
+	targets := make([]string, len(shown))
+	var distinct []string
+	seen := map[string]bool{}
+	for i, t := range shown {
+		targets[i] = probeTarget(t)
+		if targets[i] != "" && !seen[targets[i]] {
+			seen[targets[i]] = true
+			distinct = append(distinct, targets[i])
+		}
+	}
+
+	// The probes write into results while others are still running, so the
+	// list being walked is a slice of its own and only the map is shared.
+	results := make(map[string]manage.PathQuality, len(distinct))
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, pingAllParallel)
+	for _, target := range distinct {
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-slots }()
+			q := probe(target)
+			mu.Lock()
+			results[target] = q
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+
+	var out strings.Builder
+	out.WriteString(title + "\n\n")
+	for i, t := range shown {
+		out.WriteString(pingAllLine(lang, t.Name, targets[i], results[targets[i]]) + "\n")
+	}
+	if extra := len(tunnels) - len(shown); extra > 0 {
+		fmt.Fprintf(&out, "\n"+tr(lang, "+%d more")+"\n", extra)
+	}
+	return screenReply(out.String(), footer)
+}
+
+// pingAllLine is one tunnel's row: a dot, its name, and what was measured.
+func pingAllLine(lang, name, target string, q manage.PathQuality) string {
+	switch {
+	case target == "":
+		return "⚪ " + esc(name) + " — " + esc(tr(lang, "not connected"))
+	case !q.Usable():
+		return "🔴 " + esc(name) + " — " + esc(tr(lang, "no reply"))
+	}
+	dot := "🟢"
+	if q.LossPercent() > 0 {
+		dot = "🟡"
+	}
+	return fmt.Sprintf("%s %s — %d ms · %s %.0f%%", dot, esc(name), q.Avg.Milliseconds(), tr(lang, "Loss"), q.LossPercent())
 }
