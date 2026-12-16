@@ -4,12 +4,15 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/backpack/backpack/internal/manage/core"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/backpack/backpack/internal/app"
@@ -114,6 +117,13 @@ func writeBackupEntries(tw *tar.Writer, root string) error {
 	// and permissions (so 0600 key/config files stay 0600 on restore).
 	return filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
+			// The metrics collectors and the atomic writers publish a file by
+			// writing a temporary one and renaming it, so an entry listed a
+			// moment ago can be gone by the time it is looked at. That is the
+			// directory being live, not a backup that failed.
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
 			return err
 		}
 		rel, err := filepath.Rel(root, path)
@@ -143,6 +153,13 @@ func writeBackupEntries(tw *tar.Writer, root string) error {
 			return nil
 		}
 
+		// A half-written publication is not part of the configuration. It is
+		// either renamed into place a moment later (and archived under its real
+		// name on the next backup) or removed by its writer.
+		if isPublishTemp(rel) {
+			return nil
+		}
+
 		// Anything that is not a directory or an ordinary file is refused
 		// rather than archived. A symlink here produced an entry with no
 		// target recorded and no content behind it — neither the link nor the
@@ -155,35 +172,61 @@ func writeBackupEntries(tw *tar.Writer, root string) error {
 			return fmt.Errorf("refusing to back up %s: not a regular file (%s)", rel, info.Mode().Type())
 		}
 
+		if !info.IsDir() {
+			return writeFileEntry(tw, path, filepath.ToSlash(rel))
+		}
 		hdr, err := tar.FileInfoHeader(info, "")
 		if err != nil {
 			return err
 		}
-		hdr.Name = filepath.ToSlash(rel)
-		if info.IsDir() {
-			hdr.Name += "/"
-			return tw.WriteHeader(hdr)
-		}
-		if err := tw.WriteHeader(hdr); err != nil {
-			return err
-		}
-		return copyFileInto(tw, path)
+		hdr.Name = filepath.ToSlash(rel) + "/"
+		return tw.WriteHeader(hdr)
 	})
 }
 
-// copyFileInto streams one file into the archive and closes it before
-// returning. The close used to be deferred inside the walk callback, which
-// defers to the end of the walk rather than the end of the file: every file in
-// the tree stayed open until the whole archive was written, so a config
-// directory with enough in it ran the process out of descriptors.
-func copyFileInto(tw *tar.Writer, path string) error {
+// isPublishTemp reports whether rel, relative to the config directory, is the
+// temporary half of an atomic publication: "<name>.json.tmp" from the metrics
+// writers, or ".<name>-<random>.tmp" from app.WriteFileAtomic.
+func isPublishTemp(rel string) bool {
+	if filepath.Dir(rel) != "." || !strings.HasSuffix(rel, ".tmp") {
+		return false
+	}
+	return strings.HasSuffix(rel, ".json.tmp") || strings.HasPrefix(rel, ".")
+}
+
+// writeFileEntry archives one file from a single open descriptor. The header's
+// size and the bytes written come from the same file: a collector that renames
+// a new snapshot over this one between the directory walk and here would
+// otherwise leave a header for the old size in front of the new content, and
+// the archive would fail, or be silently wrong, depending on which was longer.
+func writeFileEntry(tw *tar.Writer, path, name string) error {
 	f, err := os.Open(path)
 	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil // replaced and removed since it was listed
+		}
 		return err
 	}
 	defer f.Close()
-	_, err = io.Copy(tw, f)
-	return err
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("refusing to back up %s: not a regular file (%s)", name, info.Mode().Type())
+	}
+	hdr, err := tar.FileInfoHeader(info, "")
+	if err != nil {
+		return err
+	}
+	hdr.Name = name
+	if err := tw.WriteHeader(hdr); err != nil {
+		return err
+	}
+	if _, err := io.CopyN(tw, f, hdr.Size); err != nil {
+		return fmt.Errorf("archive %s: %w", name, err)
+	}
+	return nil
 }
 
 // backupRetention is how many backup archives are kept in the backup folder;

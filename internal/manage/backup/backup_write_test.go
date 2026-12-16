@@ -378,3 +378,90 @@ func archiveNames(t *testing.T, archive []byte) []string {
 	}
 	return out
 }
+
+// The directory is live: the metrics writers and app.WriteFileAtomic publish a
+// file by writing a temporary one and renaming it. A backup taken at that
+// moment must not archive the temporary half, and the real files stay.
+func TestBackupSkipsTheTemporaryHalfOfAnAtomicPublication(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"iran.toml":                "a",
+		"tun.metrics.json":         `{"rx":1}`,
+		"tun.metrics.json.tmp":     `{"rx":`,
+		"retired-traffic.json.tmp": `[`,
+		".webui.json-123456.tmp":   `{`,
+		"sub/notes.tmp":            "kept: only the top level is the publishing directory",
+	} {
+		p := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var buf bytes.Buffer
+	if err := writeBackupTree(&buf, root); err != nil {
+		t.Fatal(err)
+	}
+	got := readArchive(t, buf.Bytes())
+	for _, want := range []string{"iran.toml", "tun.metrics.json", "sub/notes.tmp"} {
+		if _, ok := got[want]; !ok {
+			t.Errorf("%s is missing from the archive", want)
+		}
+	}
+	for _, gone := range []string{"tun.metrics.json.tmp", "retired-traffic.json.tmp", ".webui.json-123456.tmp"} {
+		if _, ok := got[gone]; ok {
+			t.Errorf("%s is a half-written publication and must not be archived", gone)
+		}
+	}
+}
+
+// A file renamed away between the directory listing and the read is the
+// directory being live, not a backup that failed.
+func TestBackupToleratesAFileThatVanishedSinceItWasListed(t *testing.T) {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	if err := writeFileEntry(tw, filepath.Join(t.TempDir(), "gone.json"), "gone.json"); err != nil {
+		t.Fatalf("a vanished file failed the backup: %v", err)
+	}
+	tw.Close()
+	gz.Close()
+}
+
+// A file replaced by a longer one since the walk's stat is archived whole, as
+// the version now at the path: the header is taken from the file that is read,
+// not from the earlier stat. (The interleaving itself cannot be forced from a
+// test; this covers the result of it.)
+func TestBackupArchivesTheCurrentVersionOfAReplacedFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "stats.json")
+	if err := os.WriteFile(path, []byte("0123456789"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	f, err := os.Open(path) // what writeFileEntry holds while a collector renames over the path
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := filepath.Join(dir, "next")
+	if err := os.WriteFile(next, []byte("a different and longer replacement"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(next, path); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if err := writeFileEntry(tw, path, "stats.json"); err != nil {
+		t.Fatal(err)
+	}
+	tw.Close()
+	gz.Close()
+	got := readArchive(t, buf.Bytes())["stats.json"]
+	if got.body != "a different and longer replacement" {
+		t.Errorf("archived %q", got.body)
+	}
+}
