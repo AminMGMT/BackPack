@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/backpack/backpack/config"
+	"github.com/backpack/backpack/internal/testport"
 	"github.com/backpack/backpack/internal/utils"
 )
 
@@ -26,14 +27,12 @@ func testServer(cfg *config.ServerConfig) *Server {
 
 // freePort takes a port the kernel is not using, so two tests never fight over
 // one — the transports here really do bind.
+// freePort draws from the shared range below every platform's ephemeral ports;
+// binding port 0 and closing it hands out a number the suite's own outgoing
+// connections can take before the server under test binds it.
 func freePort(t *testing.T) int {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("finding a free port: %v", err)
-	}
-	defer ln.Close()
-	return ln.Addr().(*net.TCPAddr).Port
+	return testport.Free(t)
 }
 
 func baseConfig(t *testing.T, tr config.TransportType) *config.ServerConfig {
