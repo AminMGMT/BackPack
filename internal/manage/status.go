@@ -55,9 +55,10 @@ func StatusLive() {
 
 // printStatusTable prints a formatted table of tunnel states.
 func printStatusTable(tunnels []Tunnel) {
-	header := fmt.Sprintf("%-16s %-8s %-8s %-8s %s", "NAME", "ROLE", "TRANSP", "STATE", "PORTS / REMOTE")
+	w := transportColumnWidth(tunnels)
+	header := fmt.Sprintf("%-16s %-8s %-*s %-8s %s", "NAME", "ROLE", w, "TRANSP", "STATE", "PORTS / REMOTE")
 	fmt.Println(tui.Bold + header + tui.Reset)
-	fmt.Println(strings.Repeat("─", 72))
+	fmt.Println(strings.Repeat("─", 64+w))
 
 	for _, t := range tunnels {
 		plainState, color := "stopped", tui.Red
@@ -73,9 +74,23 @@ func printStatusTable(tunnels []Tunnel) {
 		if HoldsPorts(t) && len(t.Ports) > 0 {
 			detail = strings.Join(t.Ports, ",")
 		}
-		fmt.Printf("%-16s %-8s %-8s %s %s\n",
-			truncate(t.Name, 16), t.Role, t.Transport, state, detail)
+		fmt.Printf("%-16s %-8s %-*s %s %s\n",
+			truncate(t.Name, 16), t.Role, w, t.Transport, state, detail)
 	}
+}
+
+// transportColumnWidth is as wide as the longest transport in the list, and
+// never narrower than the heading's usual eight. Most names fit in eight, but
+// kernel tunnels are named "kernel/fou-gre" and a fixed column pushed every
+// column after it out of line on any row that held one.
+func transportColumnWidth(tunnels []Tunnel) int {
+	w := 8
+	for _, t := range tunnels {
+		if n := len([]rune(t.Transport)); n > w {
+			w = n
+		}
+	}
+	return w
 }
 
 // colorPad returns a colored value padded to width based on its plain length,
