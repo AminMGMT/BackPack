@@ -112,3 +112,35 @@ func TestKernelSetupLinksMirrorEveryPairedSetting(t *testing.T) {
 		}
 	}
 }
+
+func TestXGRESetupLinkPreservesFullKeyAndLocalDFPolicy(t *testing.T) {
+	c := config.KernelConfig{Method: "xgre", Role: "iran", Token: randomToken(48), LocalAddr: "198.51.100.7", RemoteAddr: "203.0.113.9", LocalIP: "10.77.0.1/30", PeerIP: "10.77.0.2", ID: 0xfedcba98}
+	r, err := kernel.Resolve(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := kernelLink("x", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := DecodeShareLink(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := kernelFromLink(l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != 0xfedcba98 || got.MTU != 1472 {
+		t.Fatalf("key or mtu lost: %+v", got)
+	}
+	if got.GREIgnoreDF == nil || *got.GREIgnoreDF {
+		t.Fatalf("kharej must compute its own DF default (false): %+v", got.GREIgnoreDF)
+	}
+	if v, err := parseXGREKey("0xfedcba98"); err != nil || v != 0xfedcba98 {
+		t.Fatalf("hex key: %v %v", v, err)
+	}
+	if _, err := parseXGREKey("4294967296"); err == nil {
+		t.Fatal("33-bit key accepted")
+	}
+}

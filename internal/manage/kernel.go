@@ -180,6 +180,8 @@ func setupKernel(side directSide) {
 			desc = "bare IP protocol 4 · IPv4 inside · unencrypted"
 		case "sit":
 			desc = "bare IP protocol 41 · IPv6 inside · unencrypted"
+		case "xgre":
+			desc = "plain GRE with a 32-bit key · joins an existing GRE peer · unencrypted"
 		}
 		options[i] = tui.Option{Title: m.Name, Desc: desc}
 	}
@@ -199,7 +201,12 @@ func setupKernel(side directSide) {
 	if m.UDPPort {
 		c.Port = tui.PromptInt("UDP Port (0 = 5555)", 0)
 	}
-	c.MTU = tui.PromptInt("MTU", 1380)
+	mtuDefault := 1380
+	if m.Name == "xgre" {
+		mtuDefault = 1472
+		c.ID = promptXGREKey(0)
+	}
+	c.MTU = tui.PromptInt("MTU", mtuDefault)
 	if !m.InnerV6Only {
 		c.Ports = parsePorts(tui.Prompt("Forwarded Ports (Optional): "))
 		if len(c.Ports) > 0 {
@@ -229,6 +236,27 @@ func setupKernel(side directSide) {
 			}
 		}
 	}
+}
+
+// promptXGREKey asks for the whole 32-bit GRE key, in decimal or 0x hex. Zero
+// derives one from the token, so both ends agree without typing it.
+func promptXGREKey(current uint32) uint32 {
+	for {
+		raw := strings.TrimSpace(tui.PromptDefault("GRE Key (decimal or 0x hex, 0 = derive)", strconv.FormatUint(uint64(current), 10)))
+		v, err := parseXGREKey(raw)
+		if err == nil {
+			return v
+		}
+		tui.Error(err.Error())
+	}
+}
+
+func parseXGREKey(raw string) (uint32, error) {
+	v, err := strconv.ParseUint(strings.TrimSpace(raw), 0, 32)
+	if err != nil {
+		return 0, fmt.Errorf("the GRE key must be a number from 0 to 4294967295")
+	}
+	return uint32(v), nil
 }
 
 func kernelAddressConflict(a, b config.KernelConfig) bool {
@@ -328,6 +356,13 @@ func editKernel(t Tunnel) {
 	c := cfg.Kernel
 	tui.Title("Kernel Tunnel — " + t.Name)
 	tui.Info("Apply paired port and MTU changes on the other server too.")
+	if c.Method == "xgre" {
+		tui.Info("The GRE key must be the same on both ends; change it on the other server too.")
+		c.ID = promptXGREKey(c.ID)
+		ignore := c.GREIgnoreDF != nil && *c.GREIgnoreDF
+		v := tui.Confirm("Ignore The Inner DF Bit On This End", ignore)
+		c.GREIgnoreDF = &v
+	}
 	c.MTU = tui.PromptInt("MTU", c.MTU)
 	if c.Port > 0 {
 		c.Port = tui.PromptInt("Carrier Port", c.Port)
