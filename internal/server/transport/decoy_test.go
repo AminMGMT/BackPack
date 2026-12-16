@@ -162,3 +162,30 @@ func TestDecoyDoesNotSingleOutTheTunnelPath(t *testing.T) {
 		t.Errorf("/channel answers differently from an ordinary missing path:\n got %.120q\nwant %.120q", got, want)
 	}
 }
+
+func TestDecoyAnswersOtherMethodsLikeNginx(t *testing.T) {
+	p := newDecoyProfile("method-token-0123456789abcdef")
+	for _, c := range []struct {
+		method, path string
+		want         int
+	}{
+		{http.MethodGet, "/", http.StatusOK},
+		{http.MethodHead, "/", http.StatusOK},
+		{http.MethodPost, "/", http.StatusMethodNotAllowed},
+		{http.MethodPost, "/index.html", http.StatusMethodNotAllowed},
+		{http.MethodPut, "/", http.StatusMethodNotAllowed},
+		{http.MethodOptions, "/", http.StatusMethodNotAllowed},
+		{http.MethodPost, "/missing", http.StatusNotFound},
+		{http.MethodPut, "/missing", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/missing", http.StatusNotFound},
+	} {
+		rec := httptest.NewRecorder()
+		p.serve(rec, httptest.NewRequest(c.method, c.path, nil))
+		if rec.Code != c.want {
+			t.Errorf("%s %s = %d, want %d", c.method, c.path, rec.Code, c.want)
+		}
+		if c.want == http.StatusMethodNotAllowed && !strings.Contains(rec.Body.String(), "405 Not Allowed") {
+			t.Errorf("%s %s: the 405 page does not say so: %q", c.method, c.path, rec.Body.String())
+		}
+	}
+}
