@@ -37,8 +37,8 @@ func TestPingAllListsEveryTunnelAndProbesEachTargetOnce(t *testing.T) {
 	for _, want := range []string{
 		"🟢 de1 — 42 ms", "🟢 de2 — 42 ms", // shared target, same numbers
 		"🟡 nl1 — 90 ms", // a lossy path is not drawn as healthy
-		"🔴 fr1",          // nothing came back
-		"⚪ idle",          // not connected, never dialled
+		"🔴 fr1",         // nothing came back
+		"⚪ idle",        // not connected, never dialled
 	} {
 		if !strings.Contains(r.text, want) {
 			t.Errorf("missing %q in:\n%s", want, r.text)
