@@ -8,6 +8,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **The Sponsored box now comes from this repository.** The manifest is `img/ad.json` and the image it names sits next to it, fetched from `raw.githubusercontent.com` (HTTPS) instead of a fixed IP address, so changing the image, link or title is a commit, not a release. A panel that cannot reach GitHub directly still fetches it through the tunnel relay, as before; the cached copy stays when neither works. A test checks that the published manifest and image stay valid.
 - **tcp, tcpmux, ws, wss, wsmux and wssmux run the plain engine**
   (`internal/plain`), a port of an AGPL-3.0 engine with its wire, handshake
   and signals. Turbo on these six is that engine's default config. An updated
