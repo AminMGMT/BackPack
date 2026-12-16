@@ -135,6 +135,7 @@ Not a release yet: the version and date are set when it is tagged.
 - **AmneziaWG and kernel tunnels can be set up from the menu and a setup link.** Setup Iran and Setup Kharej offer AmneziaWG and Kernel Tunnel (fou-gre, gue-ipip, ipip, sit); Iran prints a setup link and `backpack link apply` builds the other end. The peer link carries the peer's own identity only, never the listener's private key. Tunnels of both kinds are edited from the tunnel menu (forwarded ports, UDP, and for kernel the MTU and port). Partly ported from the dr-hoseyn/BackPack fork.
 ### Fixed
 
+- **A backend list with an empty first entry no longer reports port 0, and a list with no addresses is refused.** `|8444` used to report port 0 for metrics and logs, and `|` resolved to an empty address. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
 - **Two tests no longer pick their ports by binding and closing.**
   `TestTcpMuxSessionsRetireWithoutCuttingStreams` and
   `TestBothEndsOnTheV2EngineCarryATunnel` took a port from the kernel and
