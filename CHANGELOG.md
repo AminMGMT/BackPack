@@ -36,6 +36,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Added
 
+- **The README names its sponsor.** A "This project is sponsored by" banner (`img/banner.gif`, linking to cloudsnap.cloud) sits above "Configure the Iran server" in the English, Russian and Persian READMEs. Replacing the file in `img` changes it everywhere.
 - **Experimental family, with Sudoku:** Stealth written as printable text,
   for paths that flag traffic for looking fully encrypted. A transport in
   the menus, panel, cards and Connection Test; tcpmux with

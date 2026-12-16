@@ -68,6 +68,11 @@ See [Installation](docs/install.md).
 
 ---
 
+<p align="center">
+  <sub>This project is sponsored by</sub><br>
+  <a href="https://cloudsnap.cloud/"><img src="img/banner.gif" alt="Cloud Snap" width="100%"></a>
+</p>
+
 ## 2. Configure the Iran server
 
 ```bash
