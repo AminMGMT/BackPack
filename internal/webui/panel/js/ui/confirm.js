@@ -74,3 +74,54 @@ export function confirmBox({ title, body, lines = [], go = 'Confirm', danger = f
     scrim.addEventListener('click', ev => { if (ev.target === scrim) done(false); });
   });
 }
+
+/* A question with a typed answer: the same box as confirmBox, with one field.
+ *
+ * check(text) returns the sentence to show under the field when the answer
+ * cannot be used, or nothing when it can. The box stays open on a refusal, so
+ * what was typed is still there to fix rather than typed again. Resolves to the
+ * text, or null when it was cancelled. */
+export function askBox({ title, body, label, placeholder = '', go = 'OK', icon = 'plus', check }) {
+  return new Promise(resolve => {
+    const scrim = el('div', { class: 'cfZ' }, el('div', { class: 'veilZ' }));
+    const input = el('input', { type: 'text', class: 'inZ', placeholder, autocomplete: 'off',
+                                spellcheck: 'false', 'aria-label': label || title });
+    const error = el('div', { class: 'erZ' });
+    const box = el('div', { class: 'boxZ' }, [
+      el('div', { class: 'icZ', html: svg(icon) }),
+      el('h2', { html: title }),
+      body ? el('p', { text: body }) : null,
+      el('div', { class: 'inpZ' }, [label ? el('label', { text: label }) : null, input, error]),
+      el('div', { class: 'actZ' }, [
+        el('button', { on: { click: () => done(null) } }, 'Cancel'),
+        el('button', { class: 'go', on: { click: submit } }, go),
+      ]),
+      el('div', { class: 'escZ', html: '<kbd>Esc</kbd> cancels · <kbd>Enter</kbd> adds' }),
+    ]);
+    scrim.append(box);
+    document.body.append(scrim);
+    paintIcons(scrim);
+    scrim.classList.add('on');
+    requestAnimationFrame(() => input.focus());
+
+    function submit() {
+      const text = input.value.trim();
+      const why = check ? check(text) : '';
+      if (why) { error.textContent = why; input.focus(); return; }
+      done(text);
+    }
+    const key = ev => {
+      if (ev.key === 'Escape') done(null);
+      if (ev.key === 'Enter') submit();
+    };
+    input.addEventListener('input', () => { error.textContent = ''; });
+    function done(answer) {
+      document.removeEventListener('keydown', key);
+      scrim.classList.remove('on');
+      setTimeout(() => scrim.remove(), 280);
+      resolve(answer);
+    }
+    document.addEventListener('keydown', key);
+    scrim.addEventListener('click', ev => { if (ev.target === scrim) done(null); });
+  });
+}
