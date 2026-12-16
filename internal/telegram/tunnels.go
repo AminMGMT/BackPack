@@ -485,18 +485,23 @@ func pingAllResult(lang string, tunnels []manage.Tunnel, probe func(string) mana
 		shown = shown[:pingAllLimit]
 	}
 	targets := make([]string, len(shown))
-	unique := map[string]manage.PathQuality{}
+	var distinct []string
+	seen := map[string]bool{}
 	for i, t := range shown {
 		targets[i] = probeTarget(t)
-		if targets[i] != "" {
-			unique[targets[i]] = manage.PathQuality{}
+		if targets[i] != "" && !seen[targets[i]] {
+			seen[targets[i]] = true
+			distinct = append(distinct, targets[i])
 		}
 	}
 
+	// The probes write into results while others are still running, so the
+	// list being walked is a slice of its own and only the map is shared.
+	results := make(map[string]manage.PathQuality, len(distinct))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, pingAllParallel)
-	for target := range unique {
+	for _, target := range distinct {
 		wg.Add(1)
 		slots <- struct{}{}
 		go func() {
@@ -504,7 +509,7 @@ func pingAllResult(lang string, tunnels []manage.Tunnel, probe func(string) mana
 			defer func() { <-slots }()
 			q := probe(target)
 			mu.Lock()
-			unique[target] = q
+			results[target] = q
 			mu.Unlock()
 		}()
 	}
@@ -513,7 +518,7 @@ func pingAllResult(lang string, tunnels []manage.Tunnel, probe func(string) mana
 	var out strings.Builder
 	out.WriteString(title + "\n\n")
 	for i, t := range shown {
-		out.WriteString(pingAllLine(lang, t.Name, targets[i], unique[targets[i]]) + "\n")
+		out.WriteString(pingAllLine(lang, t.Name, targets[i], results[targets[i]]) + "\n")
 	}
 	if extra := len(tunnels) - len(shown); extra > 0 {
 		fmt.Fprintf(&out, "\n"+tr(lang, "+%d more")+"\n", extra)
