@@ -84,13 +84,24 @@ func (p *httpProxy) handleConnect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "hijacking unsupported", http.StatusInternalServerError)
 		return
 	}
-	client, _, err := hj.Hijack()
+	client, rw, err := hj.Hijack()
 	if err != nil {
 		return
 	}
 	defer client.Close()
 
 	client.Write([]byte("HTTP/1.1 200 Connection Established\r\n\r\n"))
+	// A client may send the first bytes of the tunnelled stream — a TLS
+	// ClientHello, say — straight after the CONNECT, without waiting for the
+	// 200. The server has already read them into its buffer along with the
+	// request, and the hijacked connection no longer has them, so they are sent
+	// on first or the handshake never starts.
+	if n := rw.Reader.Buffered(); n > 0 {
+		early, _ := rw.Reader.Peek(n)
+		if _, err := dst.Write(early); err != nil {
+			return
+		}
+	}
 	pipe(client, dst)
 }
 

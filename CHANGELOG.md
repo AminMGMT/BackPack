@@ -36,6 +36,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Added
 
+- **The panel has a quick Add port.** The **⋯** menu on a server-end tunnel's card has **Add port…**: a box with one field takes `8443` (the same port on the other end), `8443=127.0.0.1:80`, or several, and adds them to the tunnel's forwarded ports without opening the Edit form or retyping the list. A port the tunnel already forwards is refused in the box. It makes the same edit call the Edit dialog makes, so the tunnel restarts once. Suggested in the channel.
 - **The README names its sponsor.** A "This project is sponsored by" banner (`img/banner.gif`, linking to cloudsnap.cloud) sits above "Configure the Iran server" in the English, Russian and Persian READMEs. Replacing the file in `img` changes it everywhere.
 - **Experimental family, with Sudoku:** Stealth written as printable text,
   for paths that flag traffic for looking fully encrypted. A transport in
@@ -138,6 +139,7 @@ Not a release yet: the version and date are set when it is tagged.
 ### Fixed
 
 - **A tunnel port bound as the run ends is closed instead of leaked.** If the run was cancelled while the bind for the tunnel's own port was in flight, the listener it won was handed to a run that no longer existed and held the port until the process exited; a run already over could also bind one. The bind now checks the run before and after, and closes a listener it won too late. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
+- **The built-in HTTP proxy keeps the bytes a client sends with its CONNECT.** A client that sends the first bytes of its stream (a TLS ClientHello) in the same write as the CONNECT, without waiting for the 200, had them dropped: the server had read them into its buffer and the hijacked connection no longer held them, so the handshake never started. They are now sent on first. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
 - **The server package's tests no longer pick ports by binding and closing.** `TestTheV2EngineStillCarriesATunnel/ws` failed on CI with connection refused after 40 seconds because the port it chose lay in the ephemeral range and was taken before the server bound it. The package's `freePort` now draws from the shared range below every platform's ephemeral ports, as the other suites already do.
 - **The decoy page answers POST, PUT and OPTIONS the way nginx does.** A non-GET/HEAD request to the index used to be served the welcome page; it now gets 405, and a POST to a missing file stays 404, as nginx's static handler answers them. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).
 - **systemctl no longer inherits the monitor's notify socket, and unit files are written atomically.** A `systemctl` started by the monitor service inherited `NOTIFY_SOCKET` and could send notifications on the monitor's behalf; it is now removed from the child's environment. Tunnel, monitor and proxy unit files are written to a temporary file and renamed, so a failed write leaves the existing unit as it was. Found by comparing with the dr-hoseyn/BackPack fork (Hoseyn).

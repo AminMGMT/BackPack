@@ -57,6 +57,15 @@ body[data-t="light"] .cfZ .veilZ{background:rgba(10,10,10,.34)}
 .boxZ .actZ button.go:hover{background:var(--tx);opacity:.9}
 .boxZ.danger .actZ button.go{background:var(--er);color:#ffffff}
 .boxZ .escZ{margin-top:12px;font-size:10.5px;color:var(--faint)}
+/* The field of askBox: one line, with what is wrong with it said under it. */
+.boxZ .inpZ{margin-top:15px;text-align:left}
+.boxZ .inpZ label{display:block;font-size:11.5px;color:var(--mu);margin-bottom:6px;font-weight:550}
+.boxZ .inZ{width:100%;box-sizing:border-box;background:var(--field);border:1px solid var(--ln);border-radius:10px;
+  padding:10px 12px;font:inherit;font-size:13px;color:var(--tx);outline:0;transition:border-color .22s ease;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.boxZ .inZ:hover{border-color:var(--ln2)}
+.boxZ .inZ:focus{border-color:var(--ln3)}
+.boxZ .erZ{min-height:16px;margin-top:6px;font-size:11px;color:var(--er);line-height:1.5}
 .boxZ .escZ kbd{font:inherit;font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--sunk);
   border:1px solid var(--ln2);color:var(--mu)}
 
