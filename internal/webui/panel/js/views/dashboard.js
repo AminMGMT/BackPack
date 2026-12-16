@@ -13,10 +13,17 @@ import { bytes, speed, kindLabel, flag } from '../lib/format.js';
 import * as store from '../store.js';
 import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
-import { confirmBox } from '../ui/confirm.js';
+import { confirmBox, askBox } from '../ui/confirm.js';
+import { addPorts } from '../lib/ports.js';
 import { go } from '../router.js';
 import { statsOf, trendText, NEUTRAL_PCT } from '../lib/trend.js';
 import { svg } from '../lib/icons.js';
+
+/* Only a server end that carries forwarded ports over a reverse transport has
+ * a list to add to. A direct tunnel keeps its ports on another form. */
+function canAddPort(t) {
+  return !!t.quotaSettable && t.role === 'server' && t.direction !== 'direct';
+}
 
 /* ---- the rate chart behind a card ---------------------------------------- */
 /* The preview drew a fixed path; this is the same shape from real samples. */
@@ -306,6 +313,7 @@ ${st ? `<div class="permenu">
   <button data-do="start"><span>${svg('play')}</span>Start</button>
   <button data-do="stop"><span>${svg('stop')}</span>Stop</button>
   <button data-do="restart"><span>${svg('restart')}</span>Restart</button>
+  ${canAddPort(t) ? `<button data-do="addport"><span>${svg('plus')}</span>Add port…</button>` : ''}
   <div class="sep2"></div>
   <!-- Offered only while the other end is unknown. Everything the fleet does
        for a tunnel is gated on knowing where that end lives, and a tunnel not
@@ -605,6 +613,7 @@ export function dashboard(ctx) {
     const action = btn.dataset.do;
     cardEl.querySelector('.card-more').classList.remove('on');
 
+    if (action === 'addport') { await addPort(name); return; }
     if (action === 'share') { go(`/t/${encodeURIComponent(name)}/share`); return; }
     if (action === 'adopt') { await linkToServer(name); store.refresh(); return; }
     if (action === 'unlink') {
@@ -674,6 +683,29 @@ export function dashboard(ctx) {
     cardEl.style.opacity = '';
     store.refresh();
   });
+
+  /* The quick way to forward one more port: ask for it, keep the rest of the
+     list as it is, and let the tunnel's own edit do the write and the restart —
+     the same call the Edit dialog makes. */
+  async function addPort(name) {
+    const t = store.tunnel(name);
+    if (!t) return;
+    const text = await askBox({
+      title: `Add a port to <q>${esc(name)}</q>`,
+      body: 'Users connect to this port on this server. Use 8443 to send it to the same port on the other end, or 8443=127.0.0.1:80 to send it elsewhere.',
+      label: 'Port', placeholder: '8443', go: 'Add port',
+      check: v => addPorts(v, t.ports).error,
+    });
+    if (text === null) return;
+    const r = addPorts(text, t.ports);
+    if (r.error) { toast(r.error, true); return; }
+    toast('Adding the port — the tunnel restarts once…');
+    try {
+      await api.tunnelEdit({ name, ports: r.list });
+      toast(r.added.length === 1 ? `Port ${r.added[0].split('=')[0]} is forwarded.` : `${r.added.length} ports are forwarded.`);
+    } catch (e) { oops(e); }
+    store.refresh();
+  }
 
   const closeSheets = () =>
     view.querySelectorAll('.card-more.on,.permenu.on').forEach(s => s.classList.remove('on'));
