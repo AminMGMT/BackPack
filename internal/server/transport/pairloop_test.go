@@ -305,3 +305,16 @@ func TestNoPathOutOfAPairingLeavesASlotHeld(t *testing.T) {
 		t.Fatalf("%d of 30 slots were never given back", l.active.Load())
 	}
 }
+
+// A local connection with no socket behind it still gives its slot back, and
+// dropping it must not panic.
+func TestDroppingAConnectionWithNoSocketStillReleasesItsSlot(t *testing.T) {
+	limits := newLimiter(Limits{MaxConnections: 1})
+	if !limits.acquire() {
+		t.Fatal("the slot was not free to begin with")
+	}
+	drop(LocalTCPConn{timeCreated: nowMillis()}, limits, logrus.New())
+	if !limits.acquire() {
+		t.Fatal("the slot was not given back")
+	}
+}
