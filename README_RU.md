@@ -68,6 +68,11 @@ aarch64 → arm64
 
 ---
 
+<p align="center">
+  <sub>Проект спонсируется</sub><br>
+  <a href="https://cloudsnap.cloud/"><img src="img/banner.gif" alt="Cloud Snap" width="100%"></a>
+</p>
+
 ## 2. Настройка иранского сервера
 
 ```bash

@@ -58,6 +58,11 @@ bash <(curl -fsSL https://raw.githubusercontent.com/AminMGMT/BackPack/main/insta
 
 ---
 
+<p align="center">
+  <sub>حامی این پروژه</sub><br>
+  <a href="https://cloudsnap.cloud/"><img src="img/banner.gif" alt="Cloud Snap" width="100%"></a>
+</p>
+
 ## شروع سریع
 
 **اول نقش‌ها را درست بگیر** — تنها جایی که همه اشتباه می‌کنند همین است:
