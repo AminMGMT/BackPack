@@ -133,6 +133,8 @@ var fa = map[string]string{
 	"Jitter":   "جیتر",
 	"Loss":     "اتلاف",
 	"no reply": "پاسخی دریافت نشد",
+	"Ping all": "پینگ همه",
+	"+%d more": "+%d مورد دیگر",
 	"No peer address to measure — the tunnel is not connected.": "آدرسی برای اندازه‌گیری نیست — تونل متصل نیست.",
 
 	// Alerts screen
