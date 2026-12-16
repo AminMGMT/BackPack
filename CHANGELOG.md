@@ -36,6 +36,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Added
 
+- **The Telegram bot can ping every tunnel at once.** **Tunnels → Ping all** measures the TCP latency and loss to each tunnel's far end, probing each distinct address once and a few at a time, and lists them with a green, yellow (some loss) or red (no reply) dot; a tunnel with no connected peer is shown as not connected. It draws first and measures afterwards, like the single-tunnel Ping. Suggested in the channel.
 - **The panel has a quick Add port.** The **⋯** menu on a server-end tunnel's card has **Add port…**: a box with one field takes `8443` (the same port on the other end), `8443=127.0.0.1:80`, or several, and adds them to the tunnel's forwarded ports without opening the Edit form or retyping the list. A port the tunnel already forwards is refused in the box. It makes the same edit call the Edit dialog makes, so the tunnel restarts once. Suggested in the channel.
 - **The README names its sponsor.** A "This project is sponsored by" banner (`img/banner.gif`, linking to cloudsnap.cloud) sits above "Configure the Iran server" in the English, Russian and Persian READMEs. Replacing the file in `img` changes it everywhere.
 - **Experimental family, with Sudoku:** Stealth written as printable text,
