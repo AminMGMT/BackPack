@@ -50,6 +50,8 @@ const stepOf = st => (st === 'done' ? 3 : st === 'running' ? 2 : st === 'waiting
 
 let preset = 'turbo';
 let pathMode = '';
+/* 'full' measures speed; 'gaming' measures what a game feels and skips the speed test. */
+let mode = 'full';
 /* The transports the next test is limited to; empty is all of them. `pick` is
    whether the chooser is open, kept apart so opening it does not limit anything. */
 const chosen = new Set();
@@ -126,6 +128,10 @@ function startPane(v) {
       <div class="tl-seg" id="ctPreset">${PRESETS.map(p =>
         `<button type="button" data-p="${p.v}" class="${p.v === preset ? 'on' : ''}">
            ${p.label}<small>${p.note}</small></button>`).join('')}</div></div>
+    <div class="tl-f ct-field"><span>What to measure</span>
+      <div class="tl-seg" id="ctMode">${[['full','Full test','speed and stability'],['gaming','Gaming','latency, jitter, loss']].map(([value,label,note]) =>
+        `<button type="button" data-mode="${value}" class="${mode === value ? 'on' : ''}" aria-pressed="${mode === value}">${label}<small>${note}</small></button>`).join('')}</div>
+      <div class="tl-note" id="ctModeNote" ${mode === 'gaming' ? '' : 'hidden'}>Ten echoes a second for thirty seconds per transport, no speed test — about two minutes in all. The best transport is the one with the lowest round trip, steadiest jitter and least loss, not the fastest.</div></div>
     <div class="tl-f ct-field"><span>Transports</span>
       <div class="tl-seg" id="ctScope">${[[false,'All of them'],[true,'Only some']].map(([value,label]) =>
         `<button type="button" data-scope="${value}" class="${pick === value ? 'on' : ''}" aria-pressed="${pick === value}">${label}</button>`).join('')}</div>
@@ -257,6 +263,8 @@ function rowHTML() {
 /* A rate as the rows print it: one decimal under ten, whole above. */
 const mbps = v => v.toFixed(v < 10 ? 1 : 0);
 /* The best second leads; the sustained rate sits beside it, quieter. */
+/* The same ranking the verdict uses: the average round trip, twice the jitter, ten ms per percent lost. */
+const latencyScore = r => (r.rtt || 0) + 2 * (r.jitterMs || 0) + 10 * (r.lossPct || 0);
 const rate = (avg, peak) => `<b>${mbps(Math.max(avg, peak || 0))}</b> Mb/s${peak > avg ? ` <span class="mx">avg ${mbps(avg)}</span>` : ''}`;
 
 /* A row is patched, never redrawn, so its bar slides from where it was and the
@@ -276,6 +284,7 @@ function fillRow(n, r) {
   n.querySelector('.ec').textContent = r.status === 'skipped' ? '—' : `${testing ? r.tried : r.ok}/${total}`;
   n.querySelector('.fg').innerHTML = [
     r.rtt ? `<span><b>${r.rtt}</b> ms</span>` : '',
+    r.gaming && r.status === 'ok' ? `<span>±<b>${r.jitterMs || 0}</b> ms</span><span>worst <b>${r.worstMs || 0}</b> ms</span><span><b>${(r.lossPct || 0).toFixed(1)}</b>% lost</span>` : '',
     r.mbps ? `<span>↓ ${rate(r.mbps, r.peakMbps)}</span>` : '',
     r.uploadMbps ? `<span>↑ ${rate(r.uploadMbps, r.uploadPeakMbps)}</span>` : '',
   ].join('');
@@ -426,7 +435,8 @@ export function connTestView(ctx) {
       let grp = list.querySelector(`.ct-group[data-k="${g.k}"]`);
       if (!items.length) { grp?.remove(); return; }
       if (st !== 'running') {
-        items = items.slice().sort((a, b) => (order[a.status] - order[b.status]) || ((b.mbps || 0) - (a.mbps || 0)));
+        items = items.slice().sort((a, b) => (order[a.status] - order[b.status]) ||
+          (a.gaming && b.gaming ? latencyScore(a) - latencyScore(b) : (b.mbps || 0) - (a.mbps || 0)));
       }
       if (!grp) {
         grp = document.createElement('div');
@@ -502,6 +512,12 @@ export function connTestView(ctx) {
       $('#ctManualField',view).hidden = pathMode !== 'manual';
       return;
     }
+    if (b.dataset.mode) {
+      mode = b.dataset.mode;
+      b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      $('#ctModeNote',view).hidden = mode !== 'gaming';
+      return;
+    }
     if (b.dataset.scope !== undefined) {
       pick = b.dataset.scope === 'true';
       b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
@@ -532,7 +548,7 @@ export function connTestView(ctx) {
       b.innerHTML = `${ICON.play}Starting…`;
       try {
         fresh = false; selectedPath = -1;
-        paint(await api.connTestStart({ host, preset, path: pathMode, ipv4, ipv6, only: pick ? [...chosen] : [] }));
+        paint(await api.connTestStart({ host, preset, path: pathMode, ipv4, ipv6, only: pick ? [...chosen] : [], mode }));
         schedule();
       } catch (e) { oops(e); b.disabled = false; b.innerHTML = `${ICON.play}Start the test`; }
       return;

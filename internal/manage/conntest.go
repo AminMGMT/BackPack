@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"net"
 	"net/netip"
@@ -391,6 +392,12 @@ type ConnTestResult struct {
 	TestPort     int    `json:"test_port,omitempty"`
 	// Total is how many echoes the test sends each tunnel.
 	Total int `json:"z,omitempty"`
+	// A gaming-mode row is judged on latency alone: no speed test ran, and the
+	// figures a game feels are here. Older readers ignore them.
+	Gaming   bool    `json:"g,omitempty"`
+	JitterMs int     `json:"j,omitempty"`
+	WorstMs  int     `json:"w,omitempty"`
+	LossPct  float64 `json:"l,omitempty"`
 }
 
 // Result statuses.
@@ -434,6 +441,7 @@ type connTestCase struct {
 	// the kharej's address is known (see conntestnative.go).
 	ready      bool
 	native     func(kharej string) (string, error)
+	gaming     bool            // judged on latency; see ConnTestOptions.Gaming
 	httpsProbe string          // frozen from the authenticated coordinator before measurements start
 	rtts       []time.Duration // every echo's round trip, for the recommendation
 }
@@ -479,6 +487,12 @@ type ConnTestOptions struct {
 	// SpoofSrc is the forged source the IP Spoofing Tester sends from, both
 	// ways between the two servers (see ctSpoofProbe). Empty leaves it out.
 	SpoofSrc string
+	// Gaming runs the test for latency, not for throughput: each tunnel is
+	// echoed ten times a second for thirty seconds instead of once a second for
+	// a minute, no speed test runs, and the verdict ranks transports by round
+	// trip, jitter and loss — what a game feels — rather than by Mbps. The
+	// kharej needs no change.
+	Gaming bool
 	// Only names the transports to test, as the rows call them (see
 	// ConnTestTransports); every other one is left out of the test, not shown
 	// as skipped. Empty tests them all. Direct ones are tested only with
@@ -818,6 +832,8 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 	}
 
 	for _, c := range s.cases {
+		// The spoofing check counts probes; it has no round trip to rank.
+		c.gaming = o.Gaming && c.kind != "spoof"
 		if c.skip == "" && c.kind != "spoof" {
 			s.link.Cases = append(s.link.Cases, c.link)
 		}
@@ -1322,7 +1338,7 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 		}
 	}
 	for i, c := range s.cases {
-		results[i] = ConnTestResult{Kind: c.kind, Transport: c.tr, Status: ctTesting, Total: connTestSoak}
+		results[i] = ConnTestResult{Kind: c.kind, Transport: c.tr, Status: ctTesting, Total: c.soak().n, Gaming: c.gaming}
 		results[i] = ctHTTPSResult(results[i], c)
 		if c.skip != "" {
 			results[i].Status, results[i].Detail = ctSkipped, c.skip
@@ -1622,8 +1638,33 @@ func (s *ConnTestIran) Close() {
 // ctProbe pushes traffic through one tunnel and judges it.
 // report is told the tunnel's state whenever it changes: after every echo,
 // and once more with the verdict, which is also returned.
+// ctSoakPlan is how many echoes a tunnel must carry and how far apart they are.
+type ctSoakPlan struct {
+	n     int
+	every time.Duration
+}
+
+// The ordinary test paces one echo a second; the gaming test samples ten times
+// a second, because a stutter lasts a fraction of one.
+var (
+	ctSteadySoak = ctSoakPlan{connTestSoak, time.Second}
+	ctGamingSoak = ctSoakPlan{300, 100 * time.Millisecond}
+)
+
+// ctGamingMaxLoss is the most loss, in percent, a gaming row can have and still
+// be called good: one echo in a hundred.
+const ctGamingMaxLoss = 1.0
+
+func (c *connTestCase) soak() ctSoakPlan {
+	if c.gaming {
+		return ctGamingSoak
+	}
+	return ctSteadySoak
+}
+
 func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnTestResult)) ConnTestResult {
-	r := ConnTestResult{Kind: c.kind, Transport: c.tr, Status: ctTesting, Total: connTestSoak}
+	plan := c.soak()
+	r := ConnTestResult{Kind: c.kind, Transport: c.tr, Status: ctTesting, Total: plan.n, Gaming: c.gaming}
 	say := func(string) {
 		if report != nil {
 			report(r)
@@ -1673,8 +1714,8 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 	var rtt time.Duration
 	var firstLoss time.Duration
 	soakStart := time.Now()
-	for i := 0; i < connTestSoak && ctx.Err() == nil; i++ {
-		ctSleep(ctx, time.Until(soakStart.Add(time.Duration(i)*time.Second)))
+	for i := 0; i < plan.n && ctx.Err() == nil; i++ {
+		ctSleep(ctx, time.Until(soakStart.Add(time.Duration(i)*plan.every)))
 		if ctx.Err() != nil {
 			break
 		}
@@ -1710,8 +1751,8 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 		c.rtts = append(c.rtts, took)
 		say("")
 	}
-	if r.Tried == connTestSoak {
-		ctSleep(ctx, time.Until(soakStart.Add(time.Duration(connTestSoak)*time.Second)))
+	if r.Tried == plan.n {
+		ctSleep(ctx, time.Until(soakStart.Add(time.Duration(plan.n)*plan.every)))
 	}
 	if conn != nil {
 		conn.Close()
@@ -1726,8 +1767,12 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 		if r.OK == 0 {
 			r.Status = ctDown
 		}
-	case r.OK == connTestSoak && r.Tried == connTestSoak:
-		if c.udp {
+	case c.gaming && r.Tried == plan.n && r.OK > 0 && float64(plan.n-r.OK)/float64(plan.n)*100 <= ctGamingMaxLoss:
+		// No speed test in this mode: a row that held, with at most one echo
+		// in a hundred lost, is done.
+		r.Status = ctOK
+	case r.OK == plan.n && r.Tried == plan.n:
+		if c.udp || c.gaming {
 			r.Status = ctOK
 		} else {
 			r.Phase, r.Detail = "speed-queued", "stability passed; waiting for speed test"
@@ -1740,6 +1785,11 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 		if firstLoss > 0 {
 			r.Detail = fmt.Sprintf("first loss after %.0fs", firstLoss.Seconds())
 		}
+	}
+	if c.gaming {
+		q := ctQuality(r, c.rtts)
+		r.JitterMs, r.WorstMs = int(q.Jitter.Milliseconds()), int(q.Max.Milliseconds())
+		r.LossPct = math.Round(q.LossPercent()*10) / 10
 	}
 	say("done: " + r.Status)
 	return r

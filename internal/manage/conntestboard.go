@@ -137,6 +137,11 @@ func ConnTestTable(results []ConnTestResult) string {
 			} else if r.OK > 0 && r.Kind != "spoof" {
 				rtt = "<1ms"
 			}
+			if r.Gaming {
+				// No speed test ran. What a game feels instead: the swing
+				// around the average, the worst echo, and what was lost.
+				speed = fmt.Sprintf("±%dms jitter · worst %dms · %.1f%% lost", r.JitterMs, r.WorstMs, r.LossPct)
+			}
 			// The most it carried leads; the sustained rate follows.
 			if r.Mbps > 0 {
 				speed = fmt.Sprintf("%.1f Mbps", r.Mbps)
@@ -213,7 +218,7 @@ func ctGroups(results []ConnTestResult) [][]ConnTestResult {
 			unstable = append(unstable, r)
 		}
 	}
-	sort.SliceStable(ok, func(i, j int) bool { return ok[i].Mbps > ok[j].Mbps })
+	sort.SliceStable(ok, func(i, j int) bool { return ctFaster(ok[i], ok[j]) })
 	sort.SliceStable(unstable, func(i, j int) bool { return unstable[i].OK > unstable[j].OK })
 	var out [][]ConnTestResult
 	for _, g := range [][]ConnTestResult{ok, unstable, downReverse, downDirect, downSpoof, skipped} {

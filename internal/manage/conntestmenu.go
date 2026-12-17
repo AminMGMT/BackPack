@@ -68,6 +68,17 @@ func connTestIranMenu() {
 		tui.Warn("Not Root — Direct, PCK And IP Spoofing Are Left Out.")
 	}
 
+	gaming := false
+	switch tui.ChooseOpt("Measure", []tui.Option{
+		{Title: "Full Test", Desc: "speed and stability — the default"},
+		{Title: "Gaming", Desc: "latency, jitter and loss — about two minutes, no speed test"},
+	}) {
+	case 0:
+	case 1:
+		gaming = true
+	default:
+		return
+	}
 	only, ok := ctChooseTransports(direct)
 	if !ok {
 		return
@@ -76,7 +87,7 @@ func connTestIranMenu() {
 	ctx, stop := connTestContext()
 	defer stop()
 	ctMenuStage(os.Stdout, "1", "Preparing test tunnels", "Checking listeners, helpers and Vision cover compatibility.")
-	suite, link, err := StartConnTestSuite(ConnTestOptions{Context: ctx, Direct: direct, Preset: preset, SpoofSrc: spoof, Only: only}, hosts)
+	suite, link, err := StartConnTestSuite(ConnTestOptions{Context: ctx, Direct: direct, Preset: preset, SpoofSrc: spoof, Only: only, Gaming: gaming}, hosts)
 	if err != nil {
 		tui.Error(err.Error())
 		tui.PressEnter()

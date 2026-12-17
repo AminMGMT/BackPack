@@ -19,6 +19,12 @@ func ConnTestRunTime() time.Duration {
 	return ctStabilityTime() + ConnTestSpeedTime(ctSpeedTunnels())
 }
 
+// ConnTestGamingRunTime is the same estimate for a gaming run: the connect wait
+// and the thirty seconds of echoes, with time to spare, and no speed phase.
+func ConnTestGamingRunTime() time.Duration {
+	return connTestConnectWait + time.Duration(ctGamingSoak.n)*ctGamingSoak.every + 45*time.Second
+}
+
 // connTestRunLimit is the longest the tunnels can take to be judged: every
 // one of them using the whole of its speed budget in both passes. It is what
 // the kharej keeps its tunnels up for, where ConnTestRunTime is what a test
