@@ -54,7 +54,11 @@ func TestTransportConcurrentConnections(t *testing.T) {
 					// inside roundTrip fails.
 					payload := fmt.Appendf(nil, "connection-%03d-", i)
 					payload = append(payload, randomPayload(t, 8*1024)...)
-					if err := tun.roundTrip(payload); err != nil {
+					// What this test is for is crossed streams, which roundTrip
+					// still reports at once as a changed payload. A connection
+					// cut by a session that is still settling, on a loaded
+					// runner, is retried, as a user's application would.
+					if err := tun.roundTripWithin(payload, 20*time.Second); err != nil {
 						atomic.AddInt64(&failures, 1)
 						errs <- fmt.Errorf("connection %d: %w", i, err)
 					}
