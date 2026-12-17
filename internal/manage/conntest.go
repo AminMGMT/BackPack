@@ -1646,10 +1646,13 @@ type ctSoakPlan struct {
 
 // The ordinary test paces one echo a second; the gaming test samples ten times
 // a second, because a stutter lasts a fraction of one.
-var (
-	ctSteadySoak = ctSoakPlan{connTestSoak, time.Second}
-	ctGamingSoak = ctSoakPlan{300, 100 * time.Millisecond}
-)
+//
+// The ordinary plan is built when it is asked for, not once at start: its
+// length is connTestSoak, a variable a test shortens, and a copy taken at
+// start would ignore that.
+func ctSteadySoak() ctSoakPlan { return ctSoakPlan{connTestSoak, time.Second} }
+
+var ctGamingSoak = ctSoakPlan{300, 100 * time.Millisecond}
 
 // ctGamingMaxLoss is the most loss, in percent, a gaming row can have and still
 // be called good: one echo in a hundred.
@@ -1659,7 +1662,7 @@ func (c *connTestCase) soak() ctSoakPlan {
 	if c.gaming {
 		return ctGamingSoak
 	}
-	return ctSteadySoak
+	return ctSteadySoak()
 }
 
 func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnTestResult)) ConnTestResult {

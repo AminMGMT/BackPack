@@ -52,9 +52,9 @@ func TestAGamingProbeNeedsNoSpeedTestAndReportsWhatAGameFeels(t *testing.T) {
 // The ordinary test is unchanged: a clean TCP row still waits for its speed
 // test, and no gaming figures appear on it.
 func TestTheOrdinaryProbeStillQueuesASpeedTest(t *testing.T) {
-	prev := ctSteadySoak
-	ctSteadySoak = ctSoakPlan{10, 5 * time.Millisecond}
-	t.Cleanup(func() { ctSteadySoak = prev })
+	prev := connTestSoak
+	connTestSoak = 10
+	t.Cleanup(func() { connTestSoak = prev })
 	c := &connTestCase{kind: "reverse", tr: "tcp", entry: startTCPEcho(t)}
 	r := ctProbe(context.Background(), c, 0, nil)
 	if r.Phase != "speed-queued" || r.Gaming || r.JitterMs != 0 || r.WorstMs != 0 {
@@ -66,13 +66,20 @@ func TestTheOrdinaryProbeStillQueuesASpeedTest(t *testing.T) {
 }
 
 func TestTheSoakPlansAreWhatTheDocsSay(t *testing.T) {
-	if ctSteadySoak.n != connTestSoak || ctSteadySoak.every != time.Second {
-		t.Errorf("the ordinary plan changed: %+v", ctSteadySoak)
+	if p := ctSteadySoak(); p.n != connTestSoak || p.every != time.Second {
+		t.Errorf("the ordinary plan changed: %+v", p)
+	}
+	// A test that shortens the soak must still shorten the plan.
+	prev := connTestSoak
+	connTestSoak = 3
+	defer func() { connTestSoak = prev }()
+	if ctSteadySoak().n != 3 {
+		t.Error("the ordinary plan does not follow connTestSoak")
 	}
 	if ctGamingSoak.n != 300 || ctGamingSoak.every != 100*time.Millisecond {
 		t.Errorf("the gaming plan is %+v, want 300 echoes 100ms apart (ten a second for thirty seconds)", ctGamingSoak)
 	}
-	if (&connTestCase{}).soak() != ctSteadySoak || (&connTestCase{gaming: true}).soak() != ctGamingSoak {
+	if (&connTestCase{}).soak() != ctSteadySoak() || (&connTestCase{gaming: true}).soak() != ctGamingSoak {
 		t.Error("a case does not pick its plan by its mode")
 	}
 }
