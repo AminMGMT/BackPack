@@ -71,3 +71,15 @@ func TestTuneMeasuredPathUsesExistingMSSSetting(t *testing.T) {
 		t.Fatal(r)
 	}
 }
+
+// `backpack help` is answered by Run, so main must hand it over; left to the
+// flag package it asked for root and opened the menu instead.
+func TestHelpIsRoutedToTheCommandLine(t *testing.T) {
+	if !IsCommand("help") {
+		t.Fatal("help is not routed to the command line")
+	}
+	r := Run([]string{"help"})
+	if r.Code != CodeOK || !strings.Contains(r.Out, "non-interactive commands") {
+		t.Errorf("help = %d %q", r.Code, r.Out)
+	}
+}
