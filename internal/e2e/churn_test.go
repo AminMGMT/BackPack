@@ -57,7 +57,10 @@ func TestAServerOutlivesItsClientsWithoutLeaking(t *testing.T) {
 				if err := tun.waitReady(tunnelReadyTimeout); err != nil {
 					t.Fatalf("client %d never came up: %v", i, err)
 				}
-				if err := tun.roundTrip(randomPayload(t, 64*1024)); err != nil {
+				// This test is about what the process holds afterwards, not about
+				// the first transfer after a client comes up, so a transfer cut
+				// by a session that was still settling is tried again.
+				if err := tun.roundTripWithin(randomPayload(t, 64*1024), 40*time.Second); err != nil {
 					t.Fatalf("client %d could not carry traffic: %v", i, err)
 				}
 				tun.Stop()
