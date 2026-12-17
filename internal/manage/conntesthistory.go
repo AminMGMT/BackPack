@@ -16,6 +16,10 @@ import (
 // so tests do not touch live state.
 var ConnTestHistoryRoot = filepath.Join(app.ConfigDir, "connection-tests")
 
+// ctGamingSuffix is added to the preset of a saved gaming test, which keeps it
+// out of the comparison with full tests. "+" is allowed in a stored preset.
+const ctGamingSuffix = "+gaming"
+
 // LoadConnTestHistory returns the saved runs, newest first.
 func LoadConnTestHistory() ([]testhistory.Run, error) {
 	return (testhistory.Store{Dir: ConnTestHistoryRoot}).Load()
@@ -45,6 +49,13 @@ func ctHistoryPreset(paths []ConnTestPath) string {
 func SaveConnTestHistory(side, preset string, paths []ConnTestPath, complete bool) error {
 	if preset == "" {
 		preset = "unknown"
+	}
+	// A gaming test judges a row on other terms (99% of 300 echoes a tenth of
+	// a second apart, no speed test) than the full test (every echo of 60, a
+	// second apart). Counted in one group, "steady 3/4 runs" would mix two
+	// different questions, so a gaming run is kept under its own preset.
+	if ctAnyGaming(paths) {
+		preset += ctGamingSuffix
 	}
 	r := testhistory.Run{At: time.Now().UTC(), Side: side, Preset: preset, Complete: complete}
 	for _, p := range paths {
@@ -123,4 +134,15 @@ func connTestHistoryMenu() {
 	fmt.Println()
 	fmt.Print(ConnTestHistoryTable(runs, true))
 	tui.PressEnter()
+}
+
+func ctAnyGaming(paths []ConnTestPath) bool {
+	for _, p := range paths {
+		for _, m := range p.Rows {
+			if m.Gaming {
+				return true
+			}
+		}
+	}
+	return false
 }
