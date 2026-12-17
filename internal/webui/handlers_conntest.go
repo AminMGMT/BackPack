@@ -331,3 +331,22 @@ func (s *server) handleConnTest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}
 }
+
+// handleConnTestHistory serves the saved tests: the recent runs and each
+// transport compared across them, as the menu's "Test history" prints them.
+// A history that cannot be read in full still answers with what could be.
+func (s *server) handleConnTestHistory(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "GET only", http.StatusMethodNotAllowed)
+		return
+	}
+	v, err := manage.ConnTestHistory()
+	out := struct {
+		manage.ConnTestHistoryView
+		Warning string `json:"warning,omitempty"`
+	}{ConnTestHistoryView: v}
+	if err != nil {
+		out.Warning = err.Error()
+	}
+	writeJSON(w, out)
+}

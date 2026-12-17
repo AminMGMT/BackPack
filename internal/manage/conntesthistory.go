@@ -146,3 +146,54 @@ func ctAnyGaming(paths []ConnTestPath) bool {
 	}
 	return false
 }
+
+// ConnTestHistoryRun is one saved test as the panel lists it.
+type ConnTestHistoryRun struct {
+	At       time.Time `json:"at"`
+	Side     string    `json:"side"`
+	Preset   string    `json:"preset"`
+	Complete bool      `json:"complete"`
+	Paths    int       `json:"paths"`
+	Rows     int       `json:"rows"`
+}
+
+// ConnTestHistoryGroup is one transport across every saved test, the panel's
+// version of the menu's Compare. Name is what the menu would print.
+type ConnTestHistoryGroup struct {
+	testhistory.Summary
+	Name   string `json:"name"`
+	Gaming bool   `json:"gaming,omitempty"`
+}
+
+// ConnTestHistoryView is what the panel shows under the Connection Test: the
+// recent runs, and the comparison. Both are the saved measurements only.
+type ConnTestHistoryView struct {
+	Runs    []ConnTestHistoryRun   `json:"runs"`
+	Compare []ConnTestHistoryGroup `json:"compare"`
+}
+
+// connTestHistoryRuns is how many runs the panel lists; the comparison always
+// covers every saved run.
+const connTestHistoryRuns = 20
+
+// ConnTestHistory reads the saved tests for the panel.
+func ConnTestHistory() (ConnTestHistoryView, error) {
+	runs, err := LoadConnTestHistory()
+	v := ConnTestHistoryView{Runs: []ConnTestHistoryRun{}, Compare: []ConnTestHistoryGroup{}}
+	for i, r := range runs {
+		if i == connTestHistoryRuns {
+			break
+		}
+		n := 0
+		for _, p := range r.Paths {
+			n += len(p.Rows)
+		}
+		v.Runs = append(v.Runs, ConnTestHistoryRun{At: r.At, Side: r.Side, Preset: r.Preset,
+			Complete: r.Complete, Paths: len(r.Paths), Rows: n})
+	}
+	for _, g := range testhistory.Compare(runs) {
+		v.Compare = append(v.Compare, ConnTestHistoryGroup{Summary: g, Name: ctNameOf(g.Kind, g.Transport),
+			Gaming: strings.HasSuffix(g.Preset, ctGamingSuffix)})
+	}
+	return v, err
+}

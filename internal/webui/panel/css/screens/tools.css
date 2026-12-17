@@ -533,3 +533,12 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .ct-pick .tl-note{flex-basis:100%;margin-top:4px}
 .panel .ct-field[hidden],.panel #ctV4Field[hidden],.panel #ctV6Field[hidden]{display:none}
 .panel .ct-bc b{overflow-wrap:anywhere}
+
+/* Connection Test — the saved tests under the live one */
+.ct-hist { margin-top: 14px; padding: 14px 16px; }
+.ct-hist .ct-rt small { margin-left: 10px; }
+.ct-hbody { margin-top: 10px; overflow-x: auto; }
+.ct-htab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ct-htab th { text-align: left; font-weight: 560; opacity: .6; padding: 4px 10px 6px 0; white-space: nowrap; }
+.ct-htab td { padding: 6px 10px 6px 0; border-top: 1px solid rgba(255, 255, 255, .06); white-space: nowrap; }
+.ct-htab small { opacity: .6; margin-left: 4px; }
