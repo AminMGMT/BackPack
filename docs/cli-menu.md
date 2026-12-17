@@ -146,7 +146,7 @@ server pastes. The Iran questions, in order:
 
 | Prompt | Notes |
 |---|---|
-| **How Should The Packets Travel?** | **xDi**, **PCK**, **IP Spoofing**, **SNI Spoofing**, **GRE**, in that order; both ends choose the same one. `udp` and `quic` were removed in v2.0.0. **PCK** and **GRE** have their own, shorter questions — see below |
+| **How Should The Packets Travel?** | **xDi**, **PCK**, **IP Spoofing**, **SNI Spoofing**, **MASQUE**, **GRE**, in that order; both ends choose the same one. `udp` and `quic` were removed in v2.0.0. **PCK**, **MASQUE** and **GRE** have their own, shorter questions — see below. **MASQUE** is the one where Iran *listens* (it needs a domain and a certificate and key on that server) and the kharej dials; see [the MASQUE carrier](masque-carrier.md) |
 | **Kharej IP Or Domain** | Iran dials out, so it needs no inbound port of its own |
 | **Tunnel Port** `[9000]` | what kharej binds and Iran reaches |
 | **Forwarded Ports (Blank For TUN)** | optional. Blank is a plain private network that routes what it is given. A port something here already listens on (the panel's `7777`) is refused |

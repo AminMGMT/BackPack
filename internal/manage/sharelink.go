@@ -115,6 +115,12 @@ type ShareLink struct {
 	L3MSS   int    `json:"lm,omitempty"`
 	AutoMTU *bool  `json:"am,omitempty"`
 
+	// The MASQUE carrier's paired half: the private loopback target both ends
+	// must share, and the name the kharej verifies the certificate against. The
+	// certificate and key stay on the Iran server and are never in a link.
+	MasqueTarget string `json:"mq,omitempty"`
+	MasqueName   string `json:"mqn,omitempty"`
+
 	// The forged-source carrier's paired half. SrcIPs is what the PRODUCER
 	// forges — the receiver turns it into what it expects from its peer, which
 	// is the pairing people get wrong most and the one no wizard question can
@@ -361,15 +367,19 @@ type PeerForm struct {
 	Side string `json:"side"` // the side this form is for
 	Name string `json:"name,omitempty"`
 
-	Transport  string `json:"transport,omitempty"`  // reverse
-	Carrier    string `json:"carrier,omitempty"`    // direct
-	SNIDomain  string `json:"sniDomain,omitempty"`  // direct, sni carrier only
-	Encap      string `json:"encap,omitempty"`      // direct
-	ServerAddr string `json:"serverAddr,omitempty"` // the address this side dials
-	TunnelPort string `json:"tunnelPort,omitempty"`
-	Token      string `json:"token,omitempty"`
-	Ports      string `json:"ports,omitempty"`
-	AcceptUDP  bool   `json:"acceptUdp,omitempty"`
+	Transport string `json:"transport,omitempty"` // reverse
+	Carrier   string `json:"carrier,omitempty"`   // direct
+	SNIDomain string `json:"sniDomain,omitempty"` // direct, sni carrier only
+	// MasqueTarget and MasqueServerName are the MASQUE carrier's paired
+	// settings; the certificate and key are Iran's own and are not in a link.
+	MasqueTarget     string `json:"masqueTarget,omitempty"`
+	MasqueServerName string `json:"masqueServerName,omitempty"`
+	Encap            string `json:"encap,omitempty"`      // direct
+	ServerAddr       string `json:"serverAddr,omitempty"` // the address this side dials
+	TunnelPort       string `json:"tunnelPort,omitempty"`
+	Token            string `json:"token,omitempty"`
+	Ports            string `json:"ports,omitempty"`
+	AcceptUDP        bool   `json:"acceptUdp,omitempty"`
 	// PortProtocol is what the forwarded ports carry when the link names it:
 	// "udp" for UDP alone; empty leaves AcceptUDP to decide.
 	PortProtocol string `json:"portProtocol,omitempty"`
@@ -438,6 +448,9 @@ func (l ShareLink) PeerNeedsAddress() bool {
 
 // NeedsServerAddr reports whether the side this form builds dials the other.
 func (f PeerForm) NeedsServerAddr() bool {
+	if f.Kind == "direct" && f.Carrier == l3.CarrierMasque {
+		return f.Side == "kharej" // MASQUE's Iran end listens; the kharej dials
+	}
 	return (f.Kind == "reverse" && f.Side == "kharej") || (f.Kind == "direct" && f.Side == "iran")
 }
 
@@ -534,6 +547,15 @@ func MirrorForPeer(l ShareLink) PeerForm {
 		}
 		f.Encap = l.Encap
 		paired = append(paired, "carrier")
+		if l.Tr == l3.CarrierMasque {
+			f.MasqueTarget, f.MasqueServerName = l.MasqueTarget, l.MasqueName
+			paired = append(paired, "masqueTarget")
+			// The kharej is the end that dials, so it is the one told where.
+			if f.Side == "kharej" && l.Host != "" {
+				f.ServerAddr = l.Host
+				paired = append(paired, "serverAddr")
+			}
+		}
 		if l.Encap != "" {
 			paired = append(paired, "encap")
 		}
@@ -745,8 +767,8 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 	case cfg.L3.Enabled():
 		l.Kind = "direct"
 		l.From = "kharej"
-		if !strings.EqualFold(strings.TrimSpace(cfg.L3.Mode), "listen") {
-			l.From = "iran" // the dialling side of a direct tunnel is Iran
+		if cfg.L3.OnIran() {
+			l.From = "iran" // the dialling side of a direct tunnel is Iran; MASQUE's is the listening one
 		}
 		l.Tok = cfg.L3.Token
 		l.Tr = orDefault(cfg.L3.Carrier, "udp")
@@ -757,6 +779,14 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 			l.Host = greShareHost(l.Host, directSpecFrom(name, cfg.L3))
 		}
 		l.SNI = cfg.L3.SNIDomain
+		if l.Tr == l3.CarrierMasque {
+			// The kharej dials this name, and the certificate is checked against
+			// it, so the link names it rather than whatever address was typed.
+			l.MasqueTarget, l.MasqueName = cfg.L3.TargetAddr(), cfg.L3.ServerName
+			if cfg.L3.ServerName != "" {
+				l.Host = cfg.L3.ServerName
+			}
+		}
 		l.Encap = "gre"
 		l.Port = addrPort(cfg.L3.Addr)
 		l.Preset = cfg.L3.Preset

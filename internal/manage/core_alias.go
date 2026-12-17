@@ -81,6 +81,7 @@ var (
 	writeUnit  = core.WriteUnit
 	validName  = core.ValidName
 	l3Role     = core.L3Role
+	l3SideOf   = core.L3SideOf
 )
 
 // Backup, restore and the update snapshots now live in

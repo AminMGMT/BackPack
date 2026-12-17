@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/backpack/backpack/config"
 )
 
 // The three small decisions that have to live below everything else.
@@ -44,6 +46,15 @@ func L3Role(mode string) string {
 		return "kharej"
 	}
 	return "iran"
+}
+
+// L3SideOf is L3Role for a whole table, which knows about the one carrier whose
+// Iran end listens.
+func L3SideOf(l config.L3Config) string {
+	if l.OnIran() {
+		return "iran"
+	}
+	return "kharej"
 }
 
 // CheckName refuses a name that must not be turned into a path; see manage

@@ -60,9 +60,19 @@ each MASQUE tunnel on one host. It is never reachable from outside.
 
 - UDP must pass between the two servers. If UDP/443 is blocked, this carrier
   cannot help.
-- Not offered by the menus, the panel or setup links yet: write the `[l3]`
-  table by hand. A tunnel cannot be moved onto it by editing the carrier alone,
-  because it needs the certificate settings.
+- It is set up from the menu (Setup → Direct → MASQUE) and from the panel's Add
+  form, on both ends. **Iran listens and the kharej dials**, the other way round
+  from every other direct carrier, because the listening end needs the
+  certificate and a domain points at Iran. Wherever the tools show which server
+  a tunnel is, a MASQUE one is shown by that geography, not by its `mode`.
+- The Iran server's setup link carries the domain to verify, the port, the
+  token and the private target. It never carries the certificate or key, which
+  stay on the Iran server, and the kharej needs none.
+- A tunnel cannot be moved onto or off MASQUE by editing the carrier, because it
+  needs the certificate settings on Iran and the other carriers have Iran dial
+  out; set it up anew on both servers. Its other settings edit as usual.
+- Give each MASQUE tunnel on one server its own `masque_target`; the menu picks
+  a free one.
 
 Ported in part from [dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack).
 
@@ -74,7 +84,7 @@ Ported in part from [dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack).
 
 برخلاف حامل‌های `xdi`، `pck`، `sni` و `spoof` به `CAP_NET_RAW` نیازی ندارد؛ در عوض سمت شنونده (ایران) گواهی و کلید معتبر برای یک نام دامنه لازم دارد (`masque_cert` و `masque_key`) و سمت دیگر همیشه گواهی را بررسی می‌کند. حالت «بدون بررسی» وجود ندارد.
 
-هر دو سر باید توکن و `masque_target` یکسان داشته باشند. `masque_target` یک سوکت UDP محلی (loopback) است و از بیرون در دسترس نیست. UDP باید بین دو سرور رد شود و حامل جایگزین TCP عمداً وجود ندارد. فعلاً در منو و پنل نیست و جدول `[l3]` را باید دستی نوشت.
+هر دو سر باید توکن و `masque_target` یکسان داشته باشند. `masque_target` یک سوکت UDP محلی (loopback) است و از بیرون در دسترس نیست. UDP باید بین دو سرور رد شود و حامل جایگزین TCP عمداً وجود ندارد. در منو (Setup ← Direct ← MASQUE) و در فرم Add پنل هست؛ سمت ایران گوش می‌دهد و سمت خارج وصل می‌شود، برعکس بقیهٔ حامل‌ها، چون گواهی روی ایران است. لینک setup دامنه و پورت و توکن و `masque_target` را می‌برد، نه گواهی و کلید را.
 
 </div>
 

@@ -286,6 +286,22 @@ func (l L3Config) Enabled() bool {
 	return strings.TrimSpace(l.Mode) != ""
 }
 
+// OnIran reports whether this end of a layer-3 tunnel is the Iran server.
+//
+// For every carrier but one it is the end that dials: Iran reaches out to the
+// kharej. MASQUE is the exception, on purpose: its listening end needs a
+// certificate for a name the other end can verify, and that is Iran, which has
+// the domain. So there the Iran end listens and the kharej dials, and what the
+// mode says is not what the geography is. Everything that wants to know which
+// server it is looking at asks here, not at the mode.
+func (l L3Config) OnIran() bool {
+	listens := strings.EqualFold(strings.TrimSpace(l.Mode), "listen")
+	if strings.EqualFold(strings.TrimSpace(l.Carrier), "masque") {
+		return listens
+	}
+	return !listens
+}
+
 // AutoMTUEnabled reports whether the path should be measured. A pointer in the
 // struct and a method here, because the answer for a key that is absent is
 // "yes" — and a plain bool cannot tell an absent key from an explicit false.
