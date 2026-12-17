@@ -96,6 +96,11 @@ uses a 1280-byte minimum, its own fragmentation option and a 40-byte IP header;
 a suggested TCP MSS subtracts 60 bytes. Missing managed helpers are skipped as
 before. All temporary test engines and files are removed when the test ends.
 
+The form's **Transports** switch is *All of them* or *Only some*: the second
+shows one tick box per transport (served by the panel, so a transport added to
+the test appears in it), and only the ticked ones are tested. Nothing ticked
+tests them all.
+
 *CLI: 0 Connection Test → Iran.*
 
 ### Terminal — `#/terminal`

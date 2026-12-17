@@ -517,5 +517,17 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .ct-paths p{margin:10px 0;overflow-wrap:anywhere}
 .panel #ctPathMode{display:flex;flex-wrap:wrap}
 .panel #ctPathMode button{flex:1 1 95px}
+/* The chooser under "Only some": one chip per transport, a tick inside it. */
+.panel .ct-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.panel .ct-pick[hidden]{display:none}
+.panel .ct-chip{position:relative;cursor:pointer}
+.panel .ct-chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.panel .ct-chip span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mu);
+  padding:6px 10px;border-radius:9px;background:var(--sunk);border:1px solid transparent;transition:background .2s ease,color .2s ease,border-color .2s ease}
+.panel .ct-chip span small{font-size:9.5px;font-weight:500;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.panel .ct-chip:hover span{color:var(--tx)}
+.panel .ct-chip input:checked + span{background:var(--s1);color:var(--tx);border-color:var(--ln3)}
+.panel .ct-chip input:focus-visible + span{outline:2px solid var(--ln3);outline-offset:2px}
+.panel .ct-pick .tl-note{flex-basis:100%;margin-top:4px}
 .panel .ct-field[hidden],.panel #ctV4Field[hidden],.panel #ctV6Field[hidden]{display:none}
 .panel .ct-bc b{overflow-wrap:anywhere}

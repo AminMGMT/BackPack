@@ -49,3 +49,38 @@ func TestConnectionTestSnapshotsOwnTheirPerPathRows(t *testing.T) {
 		t.Fatalf("snapshot modified a live path: %+v", got)
 	}
 }
+
+// The page does not carry its own list of transports: the form is built from
+// what the panel serves, so a transport added to the test appears in it.
+func TestConnectionTestPanelServesTheTransportsATestCanBeLimitedTo(t *testing.T) {
+	s := &server{}
+	w := httptest.NewRecorder()
+	s.handleConnTest(w, httptest.NewRequest(http.MethodGet, "/api/conntest", nil))
+	var v conntestView
+	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
+		t.Fatal(err)
+	}
+	have := map[string]string{}
+	for _, c := range v.Transports {
+		have[c.ID] = c.Name
+	}
+	for _, want := range []string{"reverse/tcp", "reverse/wsmux", "reverse/kcp"} {
+		if have[want] == "" {
+			t.Errorf("%s is not offered, or has no name: %v", want, have)
+		}
+	}
+}
+
+// A name that is not a transport is refused before any tunnel is prepared, with
+// the choices in the answer, instead of starting a test of nothing.
+func TestConnectionTestPanelRefusesAnUnknownTransport(t *testing.T) {
+	s := &server{}
+	form := url.Values{"action": {"start"}, "path": {"manual"}, "host": {"127.0.0.1"}, "only": {"tcp,quicc"}}
+	r := httptest.NewRequest(http.MethodPost, "/api/conntest", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	s.handleConnTest(w, r)
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "quicc") || s.conntest.busy() {
+		t.Fatalf("an unknown transport was not refused: %d %s", w.Code, w.Body)
+	}
+}
