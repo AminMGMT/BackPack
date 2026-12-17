@@ -180,7 +180,7 @@ func ctComputeBest(results []ConnTestResult, cases []*connTestCase, pmtu int, lo
 			best = i
 		case r.Status == ctUnstable && cur.Status == ctDown:
 			best = i
-		case r.Status == cur.Status && r.Status == ctOK && r.Mbps > cur.Mbps:
+		case r.Status == cur.Status && r.Status == ctOK && ctFaster(r, cur):
 			best = i
 		case r.Status == cur.Status && r.Status != ctOK && r.OK > cur.OK:
 			best = i
@@ -285,9 +285,25 @@ func ctByPreference(results []ConnTestResult) []int {
 		if (ra.Status == ctOK) != (rb.Status == ctOK) {
 			return ra.Status == ctOK
 		}
-		return ra.Mbps > rb.Mbps
+		return ctFaster(ra, rb)
 	})
 	return idx
+}
+
+// ctLatencyScore ranks a gaming row, lower being better: the average round
+// trip, twice the jitter because a game feels the swings more than the mean,
+// and ten milliseconds for every percent of echoes lost.
+func ctLatencyScore(r ConnTestResult) float64 {
+	return float64(r.RTTms) + 2*float64(r.JitterMs) + 10*r.LossPct
+}
+
+// ctFaster reports whether a ranks above b among rows that both held. Gaming
+// rows are judged on latency, the rest on the speed they carried.
+func ctFaster(a, b ConnTestResult) bool {
+	if a.Gaming && b.Gaming {
+		return ctLatencyScore(a) < ctLatencyScore(b)
+	}
+	return a.Mbps > b.Mbps
 }
 
 // ctLastMatch is the last path MTU a tunnel's log reports; 0 if none.
@@ -317,7 +333,11 @@ func ConnTestBestTable(b ConnTestBest) string {
 	link := fmt.Sprintf("%dms ±%dms, %.1f%% loss", b.RTTms, b.JitterMs, b.LossPct)
 	if b.Transport != "" {
 		kind, tr, _ := strings.Cut(b.Transport, " ")
-		row("Transport", ctKind(kind)+" "+ctNameOf(kind, tr), fmt.Sprintf("%.1f Mbps, %s", b.Mbps, link))
+		measured := fmt.Sprintf("%.1f Mbps, %s", b.Mbps, link)
+		if b.Mbps == 0 {
+			measured = link // a gaming test measures no speed
+		}
+		row("Transport", ctKind(kind)+" "+ctNameOf(kind, tr), measured)
 		if b.UploadMbps > 0 {
 			row("Download", fmt.Sprintf("%.1f Mbps", b.Mbps), "sustained, verified receiver bytes")
 			row("Upload", fmt.Sprintf("%.1f Mbps", b.UploadMbps), "sustained, verified receiver bytes")

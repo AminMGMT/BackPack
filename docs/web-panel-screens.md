@@ -96,6 +96,11 @@ uses a 1280-byte minimum, its own fragmentation option and a 40-byte IP header;
 a suggested TCP MSS subtracts 60 bytes. Missing managed helpers are skipped as
 before. All temporary test engines and files are removed when the test ends.
 
+The form's **What to measure** switch is *Full test* or *Gaming*. Gaming
+echoes ten times a second for thirty seconds per transport and runs no speed
+test; each row shows its round trip, jitter, worst echo and loss in place of
+speeds, and the recommendation is the lowest latency, not the fastest.
+
 The form's **Transports** switch is *All of them* or *Only some*: the second
 shows one tick box per transport (served by the panel, so a transport added to
 the test appears in it), and only the ticked ones are tested. Nothing ticked

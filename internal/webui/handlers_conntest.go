@@ -55,6 +55,11 @@ type conntestRow struct {
 	UploadPeakMbps float64 `json:"uploadPeakMbps,omitempty"`
 	Phase          string  `json:"phase,omitempty"`
 	Connect        float64 `json:"connect,omitempty"`
+	// What a gaming row is judged on; see manage.ConnTestResult.
+	Gaming   bool    `json:"gaming,omitempty"`
+	JitterMs int     `json:"jitterMs,omitempty"`
+	WorstMs  int     `json:"worstMs,omitempty"`
+	LossPct  float64 `json:"lossPct,omitempty"`
 }
 
 // conntestView is the whole state, as GET /api/conntest answers it.
@@ -95,6 +100,8 @@ type conntestView struct {
 	// the running test was limited to, if it was.
 	Transports []conntestChoice `json:"transports,omitempty"`
 	Only       []string         `json:"only,omitempty"`
+	// Gaming is a run judged on latency, with no speed test.
+	Gaming bool `json:"gaming,omitempty"`
 }
 
 type conntestChoice struct {
@@ -159,12 +166,13 @@ func rowOf(r manage.ConnTestResult) conntestRow {
 		RTTms: r.RTTms, Mbps: r.Mbps, Connect: r.Connect,
 		UploadMbps: r.UploadMbps, Phase: r.Phase,
 		PeakMbps: r.PeakMbps, UploadPeakMbps: r.UploadPeakMbps,
+		Gaming: r.Gaming, JitterMs: r.JitterMs, WorstMs: r.WorstMs, LossPct: r.LossPct,
 	}
 }
 
 // start begins a test in the background and returns once the test tunnels are
 // up and the link exists, or they could not be started.
-func (c *conntestRunner) start(parent context.Context, hosts []string, preset string, only []string) error {
+func (c *conntestRunner) start(parent context.Context, hosts []string, preset string, only []string, gaming bool) error {
 	ctx, cancel := context.WithCancel(parent)
 	c.mu.Lock()
 	if c.v.State == ctStarting || c.v.State == ctWaiting || c.v.State == ctRunning {
@@ -173,11 +181,11 @@ func (c *conntestRunner) start(parent context.Context, hosts []string, preset st
 		return fmt.Errorf("a connection test is already running — stop it first")
 	}
 	c.cancel = cancel
-	c.v = conntestView{State: ctStarting, Host: hosts[0], Preset: preset, Only: only, Started: time.Now().Unix()}
+	c.v = conntestView{State: ctStarting, Host: hosts[0], Preset: preset, Only: only, Gaming: gaming, Started: time.Now().Unix()}
 	c.mu.Unlock()
 	suite, link, err := manage.StartConnTestSuite(manage.ConnTestOptions{
 		Context: ctx, Preset: preset, Direct: os.Geteuid() == 0, SpoofSrc: manage.ConnTestSpoofSource,
-		Only: only,
+		Only: only, Gaming: gaming,
 	}, hosts)
 	if err != nil {
 		cancel()
@@ -211,7 +219,11 @@ func (c *conntestRunner) start(parent context.Context, hosts []string, preset st
 					p := v.Paths[active]
 					v.State, v.Host, v.Kharej, v.Rows = ctRunning, p.Host, p.Kharej, append([]conntestRow(nil), p.Rows...)
 					v.Ran = p.Started
-					v.Ends = time.Unix(p.Started, 0).Add(manage.ConnTestRunTime()).Unix()
+					run := manage.ConnTestRunTime()
+					if v.Gaming {
+						run = manage.ConnTestGamingRunTime()
+					}
+					v.Ends = time.Unix(p.Started, 0).Add(run).Unix()
 					phases := make([]string, len(p.Rows))
 					for i, r := range p.Rows {
 						phases[i] = r.Phase
@@ -295,7 +307,16 @@ func (s *server) handleConnTest(w http.ResponseWriter, r *http.Request) {
 					only = append(only, n)
 				}
 			}
-			if err := s.conntest.start(ctx, hosts, preset, only); err != nil {
+			gaming := false
+			switch r.FormValue("mode") {
+			case "full", "":
+			case "gaming":
+				gaming = true
+			default:
+				http.Error(w, "mode must be full or gaming", http.StatusBadRequest)
+				return
+			}
+			if err := s.conntest.start(ctx, hosts, preset, only, gaming); err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}

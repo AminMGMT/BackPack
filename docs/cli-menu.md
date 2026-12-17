@@ -30,6 +30,15 @@ long form. For *how to set a tunnel up*, use the
 
 Connection Test includes **Native**, **XHTTP** and **Vision**.
 
+**Gaming mode.** The menu's *Measure* question offers *Full Test* or *Gaming*.
+Gaming is for someone who plays or calls over the tunnel: it echoes every
+transport ten times a second for thirty seconds instead of once a second for a
+minute, runs no speed test, and shows what a game feels — round trip, jitter
+(`±3ms`), the worst echo and the share lost. A transport is good if it lost at
+most one echo in a hundred. The best one is ranked by latency: the average round
+trip, plus twice the jitter, plus ten milliseconds for every percent lost. The
+whole run is about two minutes, and it combines with *Only Some*.
+
 **Testing only some transports.** After the preset, the Iran side asks *All* or
 *Only Some*. For *Only Some* it lists every transport by its id and takes a
 comma-separated list: `tcp, wsmux, kcp`. A name that two kinds share (`pck`,

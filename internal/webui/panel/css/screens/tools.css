@@ -25,6 +25,8 @@
 .panel .tl-meta b{color:var(--tx2);font-weight:600}
 .panel .tl-note{font-size:11.5px;line-height:1.55;color:var(--tx2);padding:9px 12px;border-radius:10px;
   background:var(--sunk);border:1px solid var(--ln);margin-top:12px}
+.panel .tl-note[hidden]{display:none}
+.panel #ctModeNote{margin-top:8px}
 .panel .tl-note.wr{background:color-mix(in srgb,var(--wr) 8%,transparent);border-color:color-mix(in srgb,var(--wr) 28%,transparent)}
 .panel .tl-note b{font-weight:620;color:var(--tx)}
 
