@@ -87,6 +87,13 @@ sequence so their bandwidth tests do not interfere. An unreachable coordinator
 is reported as an unavailable path, without a protocol verdict, and the other
 family continues. All paths can be stopped together.
 
+**Earlier tests** sits under the test: every finished test is saved (the menu and the
+panel keep the same store), and the table compares each transport across all of them —
+how many saved runs held, loss, RTT, and the median speed of the healthy ones. It is the
+menu's *Test history → Compare* and `backpack test compare`. Steady is a count of
+samples, not an uptime percentage; a test stopped early and a skipped row are left out,
+and a gaming test is compared only with other gaming tests.
+
 Use the path buttons to inspect separate results and compare recommendations.
 The overall recommendation identifies both the winning address and transport.
 Failed and skipped rows remain visible, including the reason for each skip.

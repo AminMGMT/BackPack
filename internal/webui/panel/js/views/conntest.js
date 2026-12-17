@@ -16,6 +16,7 @@ import * as api from '../api.js';
 import { toast, oops } from '../ui/toast.js';
 import { confirmBox } from '../ui/confirm.js';
 import { svg } from '../lib/icons.js';
+import { groupRow, historySummary } from '../lib/testhistory.js';
 
 const PRESETS = [
   { v: 'balance', label: 'Balance', note: 'least memory' },
@@ -317,6 +318,10 @@ export function connTestView(ctx) {
         <div class="ct-rf" id="ctRFoot" hidden></div>
       </section>
     </div>
+    <section class="tl-card ct-hist" id="ctHist" aria-label="Earlier tests">
+      <div class="ct-rt"><b>Earlier tests</b><small id="ctHistSum">…</small></div>
+      <div class="ct-hbody" id="ctHistBody"></div>
+    </section>
   </div>`;
   const steps = $('#ctSteps', view), stateEl = $('#ctState', view);
   const left = $('#ctLeft', view), rHead = $('#ctRHead', view), list = $('#ctList', view), rFoot = $('#ctRFoot', view);
@@ -489,8 +494,34 @@ export function connTestView(ctx) {
     paintRight(detail, phase(detail));
   };
 
+  /* The saved tests, as the menu's Test history prints them. Read when the
+     page opens and again each time a test settles, which is when one is saved.
+     A failure leaves what was there: this is a reference under the test, and
+     must not take the test's own page down with it. */
+  let histFor = '';
+  const loadHistory = async () => {
+    try {
+      const h = await api.connTestHistory();
+      $('#ctHistSum', view).textContent = historySummary(h);
+      const rows = (h.compare || []).map(groupRow);
+      $('#ctHistBody', view).innerHTML = (h.warning ? `<p class="tl-meta">${esc(h.warning)}</p>` : '') + (rows.length
+        ? `<table class="ct-htab"><thead><tr><th>Transport</th><th>Path</th><th>Steady</th><th>Loss</th><th>RTT</th><th>Speed</th></tr></thead><tbody>${
+          rows.map(r => `<tr><td><b>${esc(r.name)}</b> <small>${esc(r.kind)}</small>${r.gaming ? ' <span class="tl-pill"><i></i>gaming</span>' : ''}</td>
+            <td>${esc(r.where || '—')} <small>${esc(r.preset)}</small></td><td>${esc(r.steady)}</td><td>${esc(r.loss || '—')}</td>
+            <td>${esc(r.rtt || '—')}</td><td>${esc(r.speed || '—')}</td></tr>`).join('')}</tbody></table>
+          <p class="tl-meta">Steady is how many saved runs held, not an uptime percentage. Tests stopped early and skipped rows are left out; a gaming test is compared only with other gaming tests.</p>`
+        : '<p class="tl-meta">Run a test and its result stays here, so a transport can be compared across days.</p>');
+    } catch (e) { if (!histFor) $('#ctHistSum', view).textContent = 'could not be read'; }
+  };
+
   const load = async () => {
-    try { paint(await api.connTest()); } catch (e) { if (!last) oops(e); }
+    try {
+      const v = await api.connTest();
+      paint(v);
+      /* A test that has just settled has just been saved. */
+      const key = ['done', 'failed', 'stopped'].includes(phase(v)) ? `${phase(v)}:${v.finished || v.started || ''}` : '';
+      if (key !== histFor) { histFor = key; loadHistory(); }
+    } catch (e) { if (!last) oops(e); }
   };
 
   const schedule = () => {
@@ -571,6 +602,7 @@ export function connTestView(ctx) {
   /* The dial moves every second between polls. */
   tick = setInterval(paintClock, 1000);
 
+  loadHistory();
   load().then(schedule);
   ctx.setTeardown(() => { alive = false; clearTimeout(timer); clearInterval(tick); });
 }
