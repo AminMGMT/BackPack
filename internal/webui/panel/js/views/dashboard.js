@@ -15,6 +15,7 @@ import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
 import { confirmBox, askBox } from '../ui/confirm.js';
 import { addPorts } from '../lib/ports.js';
+import { peerAuthPrompt } from '../lib/peerauth.js';
 import { newIranAddress, addBackupAddress } from '../lib/addresses.js';
 import { go } from '../router.js';
 import { statsOf, trendText, NEUTRAL_PCT } from '../lib/trend.js';
@@ -321,6 +322,7 @@ ${st ? `<div class="permenu">
   <button data-do="stop"><span>${svg('stop')}</span>Stop</button>
   <button data-do="restart"><span>${svg('restart')}</span>Restart</button>
   ${canAddPort(t) ? `<button data-do="addport"><span>${svg('plus')}</span>Add port…</button>` : ''}
+  ${t.peerAuthable ? `<button data-do="peerauth"><span>${svg('link')}</span>Strict peer auth: ${t.peerAuth ? 'on' : 'off'}…</button>` : ''}
   ${canChangeIran(t) ? `<button data-do="iranaddr"><span>${svg('link')}</span>Change Iran address…</button>
   <button data-do="backupaddr"><span>${svg('plus')}</span>Add backup Iran address…</button>` : ''}
   <div class="sep2"></div>
@@ -623,6 +625,7 @@ export function dashboard(ctx) {
     cardEl.querySelector('.card-more').classList.remove('on');
 
     if (action === 'addport') { await addPort(name); return; }
+    if (action === 'peerauth') { await togglePeerAuth(name); return; }
     if (action === 'iranaddr') { await changeIranAddress(name); return; }
     if (action === 'backupaddr') { await addBackupIranAddress(name); return; }
     if (action === 'share') { go(`/t/${encodeURIComponent(name)}/share`); return; }
@@ -762,6 +765,22 @@ export function dashboard(ctx) {
       const conn = { ...(cur.conn || {}), fallbackAddrs: r.list };
       await api.tunnelEdit({ name, conn });
       toast(`${r.value} is now a backup.`);
+    } catch (e) { oops(e); }
+    store.refresh();
+  }
+
+  /* Strict peer authentication, either end. The connection block is sent whole,
+     as the Edit form sends it, with only this switch changed. */
+  async function togglePeerAuth(name) {
+    const t = store.tunnel(name);
+    if (!t) return;
+    const on = !!t.peerAuth;
+    if (!await confirmBox(peerAuthPrompt(esc(name), on))) return;
+    toast('Changing it — the tunnel restarts once…');
+    try {
+      const cur = await api.tunnelSettings(name);
+      await api.tunnelEdit({ name, conn: { ...(cur.conn || {}), peerAuth: !on } });
+      toast(`Strict peer authentication is ${on ? 'off' : 'on'}.`);
     } catch (e) { oops(e); }
     store.refresh();
   }

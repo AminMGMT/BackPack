@@ -257,3 +257,44 @@ func TestSpoofProfileMenuMatchesTheEngine(t *testing.T) {
 		}
 	}
 }
+
+// Strict peer authentication rides in the connection block as a pointer: a
+// block that does not mention it leaves the setting alone, and one that does
+// sets or clears it only where the transport has the handshake.
+func TestConnBlockSetsStrictPeerAuthOnlyWhereItExistsAndOnlyWhenAsked(t *testing.T) {
+	yes, no := true, false
+	spec := func(tr string) TunnelSpec {
+		return TunnelSpec{Name: "t", Role: "server", Transport: tr, PeerAuth: "required"}
+	}
+	s := spec("tcp")
+	if err := (ConnTune{}).apply(&s, "4443"); err != nil || s.PeerAuth != "required" {
+		t.Errorf("a block silent about it changed it: %q %v", s.PeerAuth, err)
+	}
+	if err := (ConnTune{PeerAuth: &no}).apply(&s, "4443"); err != nil || s.PeerAuth != "" {
+		t.Errorf("off did not clear it: %q %v", s.PeerAuth, err)
+	}
+	if err := (ConnTune{PeerAuth: &yes}).apply(&s, "4443"); err != nil || s.PeerAuth != "required" {
+		t.Errorf("on did not set it: %q %v", s.PeerAuth, err)
+	}
+	k := spec("kcp")
+	k.PeerAuth = ""
+	if err := (ConnTune{PeerAuth: &yes}).apply(&k, "4443"); err != nil || k.PeerAuth != "" {
+		t.Errorf("a transport with no proof handshake was given one: %q %v", k.PeerAuth, err)
+	}
+	if got := connOf(s); got.PeerAuth == nil || !*got.PeerAuth {
+		t.Errorf("connOf did not report it: %+v", got.PeerAuth)
+	}
+}
+
+func TestOnlyTheTransportsWithTheProofHandshakeSupportIt(t *testing.T) {
+	for _, tr := range []string{"tcp", "tcpmux", "ws", "wss", "wsmux", "wssmux", "udp"} {
+		if !SupportsPeerAuth(tr) {
+			t.Errorf("%s should support it", tr)
+		}
+	}
+	for _, tr := range []string{"kcp", "quic", "pck", "xdi", "naive", ""} {
+		if SupportsPeerAuth(tr) {
+			t.Errorf("%s should not", tr)
+		}
+	}
+}
