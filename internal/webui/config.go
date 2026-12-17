@@ -328,8 +328,24 @@ func RegeneratePassword() (Config, error) {
 	if err != nil {
 		return c, err
 	}
-	manage.RestartService(app.WebUIService)
-	return c, nil
+	return c, restartPanel()
+}
+
+// restartUnit is the real restart; a variable so a test can fail it.
+var restartUnit = manage.RestartService
+
+// restartPanel restarts the panel's unit so a saved setting takes effect, and
+// says so when that did not happen. The setting is already on disk by then, and
+// the running panel keeps serving the old one until it restarts — so an error
+// swallowed here looks like a change that was made and then did not work, which
+// is how a moved panel path seemed to need a manual restart. The caller shows
+// the error; the text says what state things are in and what to run.
+func restartPanel() error {
+	if err := restartUnit(app.WebUIService); err != nil {
+		return fmt.Errorf("saved, but the panel did not restart (%v) — until it does it still answers on the old setting; run: systemctl restart %s",
+			err, app.WebUIService)
+	}
+	return nil
 }
 
 // RegenerateBasePath moves the panel to a new unguessable path and restarts it.
@@ -351,8 +367,7 @@ func RegenerateBasePath() (Config, error) {
 	if err != nil {
 		return c, err
 	}
-	manage.RestartService(app.WebUIService)
-	return c, nil
+	return c, restartPanel()
 }
 
 // SetBasePath persists a path the operator chose, or "/" to put the panel back
@@ -369,8 +384,7 @@ func SetBasePath(path string) (Config, error) {
 	if err != nil {
 		return c, err
 	}
-	manage.RestartService(app.WebUIService)
-	return c, nil
+	return c, restartPanel()
 }
 
 // SetPassword persists a custom password and restarts the panel service so the
@@ -380,8 +394,7 @@ func SetPassword(pw string) (Config, error) {
 	if err != nil {
 		return c, err
 	}
-	manage.RestartService(app.WebUIService)
-	return c, nil
+	return c, restartPanel()
 }
 
 // SetPort persists a new panel port and restarts the panel service so it
@@ -394,8 +407,7 @@ func SetPort(port int) (Config, error) {
 	if err != nil {
 		return c, err
 	}
-	manage.RestartService(app.WebUIService)
-	return c, nil
+	return c, restartPanel()
 }
 
 // EnsureRunning makes sure a password exists and the web-panel systemd service
