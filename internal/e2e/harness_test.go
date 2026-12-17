@@ -389,9 +389,31 @@ func (tn *tunnel) roundTrip(payload []byte) error {
 		return fmt.Errorf("write: %w", err)
 	}
 	if !bytes.Equal(payload, got) {
-		return fmt.Errorf("payload came back corrupted (%d bytes)", len(payload))
+		return fmt.Errorf("%w (%d bytes)", errCorrupted, len(payload))
 	}
 	return nil
+}
+
+// errCorrupted is a payload that came back changed. It is never retried: a
+// retry would hide the one failure here that is a bug and not timing.
+var errCorrupted = errors.New("payload came back corrupted")
+
+// roundTripWithin is roundTrip for a test whose subject is not whether the
+// first transfer after a client comes up succeeds. A transfer can land on a
+// session of a mux transport that is still settling or already closing on a
+// loaded runner and be cut with an EOF or a timeout, which a user's
+// application would simply retry. A transfer that came back changed is
+// reported at once; anything else is tried again until within has passed, and
+// the last error is what fails the test.
+func (tn *tunnel) roundTripWithin(payload []byte, within time.Duration) error {
+	deadline := time.Now().Add(within)
+	for {
+		err := tn.roundTrip(payload)
+		if err == nil || errors.Is(err, errCorrupted) || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
 }
 
 // randomPayload returns n random bytes, so a test cannot pass on a stream of

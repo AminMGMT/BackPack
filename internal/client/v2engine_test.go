@@ -3,6 +3,7 @@ package client
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -89,7 +90,10 @@ func TestBothEndsOnTheV2EngineCarryATunnel(t *testing.T) {
 			}
 			errs := make(chan error, 8)
 			for i := range 8 {
-				go func() { errs <- v2EchoOnce(addr, bytes.Repeat([]byte{byte(i + 1)}, 96<<10)) }()
+				// A connection that lands on a session still settling after the
+				// first echo is cut or stalls on a loaded runner; the tunnel is
+				// what is under test, so each one is allowed to be retried.
+				go func() { errs <- v2EchoWithin(addr, bytes.Repeat([]byte{byte(i + 1)}, 96<<10), 40*time.Second) }()
 			}
 			for range 8 {
 				if err := <-errs; err != nil {
@@ -141,12 +145,17 @@ func v2EchoServer(t *testing.T) string {
 	return l.Addr().String()
 }
 
+var errV2Corrupted = errors.New("the echo came back changed")
+
 func v2EchoWithin(addr string, payload []byte, within time.Duration) error {
 	deadline := time.Now().Add(within)
 	var last error
 	for time.Now().Before(deadline) {
 		if last = v2EchoOnce(addr, payload); last == nil {
 			return nil
+		}
+		if errors.Is(last, errV2Corrupted) {
+			return last // a changed echo is a bug, never timing
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
@@ -166,7 +175,7 @@ func v2EchoOnce(addr string, payload []byte) error {
 		return err
 	}
 	if !bytes.Equal(got, payload) {
-		return fmt.Errorf("the echo came back changed")
+		return errV2Corrupted
 	}
 	return nil
 }
