@@ -274,6 +274,8 @@ export const setChannel   = beta =>
 /* The Iran side of a test: start it, read how it is going, stop it. The kharej
    side is the one line the state carries in `command`. */
 export const connTest = () => get('/api/conntest');
+export const pingAll = () => get('/api/pingall');
+export const pingAllStart = () => post('/api/pingall', new URLSearchParams({ action: 'start' }));
 export const connTestHistory = () => get('/api/conntest/history');
 export const connTestStart = ({ host = '', preset = '', path = 'manual', ipv4 = '', ipv6 = '', only = [], mode = 'full' } = {}) =>
   post('/api/conntest', new URLSearchParams({ action: 'start', host, preset, path, ipv4, ipv6, only: only.join(','), mode }));

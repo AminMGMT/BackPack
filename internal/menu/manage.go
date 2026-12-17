@@ -19,6 +19,7 @@ func manageMenu() {
 			{Title: "Status", Desc: "live tunnel table"},
 			{Title: "Health Check", Desc: "problems and fixes"},
 			{Title: "Link Test", Desc: "latency, loss, a transport for it"},
+			{Title: "Ping All", Desc: "latency and loss to every tunnel's far end"},
 			{Title: "Exit Health", Desc: "rank the Iran addresses"},
 			{Title: "IP Spoofing Tester", Desc: "which forged sources pass"},
 			{Title: "Tunnel Metrics", Desc: "traffic, loss, FEC"},
@@ -40,20 +41,22 @@ func manageMenu() {
 		case 4:
 			manage.LinkTest()
 		case 5:
-			manage.ExitHealth()
+			manage.PingAllMenu()
 		case 6:
-			manage.SpoofTest()
+			manage.ExitHealth()
 		case 7:
-			manage.TunnelMetrics()
+			manage.SpoofTest()
 		case 8:
+			manage.TunnelMetrics()
+		case 9:
 			ok, failed := manage.RestartAll()
 			tui.Success(fmt.Sprintf("Restarted %d Tunnels (%d Failed).", ok, failed))
 			tui.PressEnter()
-		case 9:
-			autoRefreshMenu()
 		case 10:
-			builtinProxyMenu()
+			autoRefreshMenu()
 		case 11:
+			builtinProxyMenu()
+		case 12:
 			manage.FileLocations()
 		default:
 			return

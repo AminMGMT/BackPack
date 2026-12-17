@@ -233,6 +233,8 @@ type server struct {
 	// server built as a literal in a test has them too. See handlers_conntest.go
 	// and handlers_manage.go.
 	conntest conntestRunner
+	// pingall is the last Ping all measurement; see handlers_pingall.go.
+	pingall pingAllRunner
 	// terminals counts the open root shells; see terminal.go.
 	terminals terminalCount
 
@@ -460,6 +462,7 @@ func (s *server) routes() *http.ServeMux {
 	// The Connection Test and Manage sections: the menu's tools, from the
 	// browser. See handlers_conntest.go and handlers_manage.go.
 	mux.HandleFunc("/api/conntest", s.requireAuth(s.handleConnTest))
+	mux.HandleFunc("/api/pingall", s.requireAuth(s.handlePingAll))
 	mux.HandleFunc("/api/conntest/history", s.requireAuth(s.handleConnTestHistory))
 	mux.HandleFunc("/api/manage", s.requireAuth(s.handleManage))
 	mux.HandleFunc("/api/manage/refresh", s.requireAuth(s.handleAutoRefresh))
