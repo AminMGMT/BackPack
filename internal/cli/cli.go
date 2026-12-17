@@ -506,7 +506,7 @@ func takeJSONFlag(args []string) (bool, []string) {
 // drifting — a command added below is routable immediately.
 func IsCommand(s string) bool {
 	switch s {
-	case "tunnel", "check", "version", "link", "proxy", "tune", "test":
+	case "tunnel", "check", "version", "link", "proxy", "tune", "test", "help":
 		return true
 	}
 	return false
