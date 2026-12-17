@@ -3,6 +3,8 @@ package manage
 import (
 	"strings"
 	"testing"
+
+	"github.com/backpack/backpack/internal/testhistory"
 )
 
 func TestConnTestHistoryKeepsMeasurementsOnly(t *testing.T) {
@@ -33,5 +35,36 @@ func TestConnTestHistoryKeepsMeasurementsOnly(t *testing.T) {
 	}
 	if strings.Contains(table+ConnTestHistoryTable(runs, false), "secret") {
 		t.Error("error text reached the history")
+	}
+}
+
+// A gaming test and a full test of the same preset are different questions, so
+// they must not land in the same comparison group.
+func TestSavedGamingTestIsKeptApartFromFullTests(t *testing.T) {
+	old := ConnTestHistoryRoot
+	ConnTestHistoryRoot = t.TempDir()
+	defer func() { ConnTestHistoryRoot = old }()
+
+	row := func(gaming bool) ConnTestPath {
+		return ConnTestPath{Host: "192.0.2.1", Family: "IPv4", State: "done",
+			Rows: []ConnTestResult{{Kind: "reverse", Transport: "tcp", Status: "ok", Tried: 60, OK: 60, RTTms: 20, Gaming: gaming}}}
+	}
+	if err := SaveConnTestHistory("iran", "balanced", []ConnTestPath{row(false)}, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveConnTestHistory("iran", "balanced", []ConnTestPath{row(true)}, true); err != nil {
+		t.Fatal(err)
+	}
+	runs, err := LoadConnTestHistory()
+	if err != nil || len(runs) != 2 {
+		t.Fatalf("runs = %d, err = %v", len(runs), err)
+	}
+	got := testhistory.Compare(runs)
+	if len(got) != 2 {
+		t.Fatalf("a gaming and a full test were grouped together: %+v", got)
+	}
+	presets := map[string]bool{got[0].Preset: true, got[1].Preset: true}
+	if !presets["balanced"] || !presets["balanced"+ctGamingSuffix] {
+		t.Errorf("presets = %v", presets)
 	}
 }
