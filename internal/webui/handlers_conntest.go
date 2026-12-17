@@ -90,6 +90,17 @@ type conntestView struct {
 	// What the form starts from.
 	DefaultHost string `json:"defaultHost,omitempty"`
 	Root        bool   `json:"root"`
+	// Transports are what a test can be limited to, as the form offers them;
+	// served so the page does not carry a second copy of the list. Only is what
+	// the running test was limited to, if it was.
+	Transports []conntestChoice `json:"transports,omitempty"`
+	Only       []string         `json:"only,omitempty"`
+}
+
+type conntestChoice struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Direct bool   `json:"direct,omitempty"`
 }
 
 // conntestRunner holds the one test this panel can run at a time. Two at once
@@ -153,7 +164,7 @@ func rowOf(r manage.ConnTestResult) conntestRow {
 
 // start begins a test in the background and returns once the test tunnels are
 // up and the link exists, or they could not be started.
-func (c *conntestRunner) start(parent context.Context, hosts []string, preset string) error {
+func (c *conntestRunner) start(parent context.Context, hosts []string, preset string, only []string) error {
 	ctx, cancel := context.WithCancel(parent)
 	c.mu.Lock()
 	if c.v.State == ctStarting || c.v.State == ctWaiting || c.v.State == ctRunning {
@@ -162,10 +173,11 @@ func (c *conntestRunner) start(parent context.Context, hosts []string, preset st
 		return fmt.Errorf("a connection test is already running — stop it first")
 	}
 	c.cancel = cancel
-	c.v = conntestView{State: ctStarting, Host: hosts[0], Preset: preset, Started: time.Now().Unix()}
+	c.v = conntestView{State: ctStarting, Host: hosts[0], Preset: preset, Only: only, Started: time.Now().Unix()}
 	c.mu.Unlock()
 	suite, link, err := manage.StartConnTestSuite(manage.ConnTestOptions{
 		Context: ctx, Preset: preset, Direct: os.Geteuid() == 0, SpoofSrc: manage.ConnTestSpoofSource,
+		Only: only,
 	}, hosts)
 	if err != nil {
 		cancel()
@@ -245,6 +257,9 @@ func (s *server) handleConnTest(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		v := s.conntest.view()
 		v.Addresses = manage.ConnTestAddresses()
+		for _, c := range manage.ConnTestTransports(os.Geteuid() == 0) {
+			v.Transports = append(v.Transports, conntestChoice{ID: c.ID, Name: c.Name, Direct: c.Direct})
+		}
 		if len(v.Addresses) > 0 {
 			v.DefaultHost = v.Addresses[0].Host
 		}
@@ -274,7 +289,13 @@ func (s *server) handleConnTest(w http.ResponseWriter, r *http.Request) {
 			if ctx == nil {
 				ctx = context.Background()
 			}
-			if err := s.conntest.start(ctx, hosts, preset); err != nil {
+			var only []string
+			for _, n := range strings.Split(r.FormValue("only"), ",") {
+				if n = strings.TrimSpace(n); n != "" {
+					only = append(only, n)
+				}
+			}
+			if err := s.conntest.start(ctx, hosts, preset, only); err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}

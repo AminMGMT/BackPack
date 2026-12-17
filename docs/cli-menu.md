@@ -29,6 +29,15 @@ long form. For *how to set a tunnel up*, use the
 | 10 | **Exit** | |
 
 Connection Test includes **Native**, **XHTTP** and **Vision**.
+
+**Testing only some transports.** After the preset, the Iran side asks *All* or
+*Only Some*. For *Only Some* it lists every transport by its id and takes a
+comma-separated list: `tcp, wsmux, kcp`. A name that two kinds share (`pck`,
+`xdi`) means both; `direct/pck` or `reverse/xdi` means one. Anything that is not
+a transport is refused with the choices, and only direct names with direct tests
+off (no root) is refused too, rather than running a test of nothing. A limited
+test is a few minutes instead of most of an hour. Nothing changes on the kharej:
+it builds what the Iran side started.
 The pinned helpers are installed by the test itself when they are missing
 (see [Helpers without the installer](transports.md#helpers-without-the-installer)).
 An Iran server that cannot reach GitHub gets them from the kharej: it fetches

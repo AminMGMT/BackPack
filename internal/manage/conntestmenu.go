@@ -68,10 +68,15 @@ func connTestIranMenu() {
 		tui.Warn("Not Root — Direct, PCK And IP Spoofing Are Left Out.")
 	}
 
+	only, ok := ctChooseTransports(direct)
+	if !ok {
+		return
+	}
+
 	ctx, stop := connTestContext()
 	defer stop()
 	ctMenuStage(os.Stdout, "1", "Preparing test tunnels", "Checking listeners, helpers and Vision cover compatibility.")
-	suite, link, err := StartConnTestSuite(ConnTestOptions{Context: ctx, Direct: direct, Preset: preset, SpoofSrc: spoof}, hosts)
+	suite, link, err := StartConnTestSuite(ConnTestOptions{Context: ctx, Direct: direct, Preset: preset, SpoofSrc: spoof, Only: only}, hosts)
 	if err != nil {
 		tui.Error(err.Error())
 		tui.PressEnter()
@@ -102,6 +107,44 @@ func connTestIranMenu() {
 	suite.Close()
 	tui.PressEnter()
 
+}
+
+// ctChooseTransports asks whether to test every transport or only some, and
+// which. It returns the names for ConnTestOptions.Only (none: all of them), and
+// false when the operator backed out.
+//
+// Limiting a test shortens it from the better part of an hour to minutes, and
+// lets someone who only runs a UDP game tunnel, say, skip the rest.
+func ctChooseTransports(direct bool) ([]string, bool) {
+	switch tui.ChooseOpt("Transports", []tui.Option{
+		{Title: "All", Desc: "every transport — the full test"},
+		{Title: "Only Some", Desc: "type the ones to test"},
+	}) {
+	case 0:
+		return nil, true
+	case 1:
+	default:
+		return nil, false
+	}
+	choices := ConnTestTransports(direct)
+	fmt.Println()
+	for _, c := range choices {
+		fmt.Printf("  %s%-24s%s %s\n", tui.Bold, c.ID, tui.Reset, c.Name)
+	}
+	fmt.Println()
+	tui.Info("Separate with commas. A name two kinds share (pck, xdi) means both; direct/pck means one.")
+	for {
+		raw := strings.TrimSpace(tui.Prompt("Transports: "))
+		if raw == "" {
+			return nil, false
+		}
+		names := strings.Split(raw, ",")
+		if _, err := ctOnlySet(names, direct); err != nil {
+			tui.Error(err.Error())
+			continue
+		}
+		return names, true
+	}
 }
 
 // RunConnTestKharejTUI runs the kharej side and prints the verdict.

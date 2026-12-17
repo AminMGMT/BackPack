@@ -61,6 +61,9 @@ func ctLocalToward(host string) (string, error) {
 // startAWGCase prepares the AmneziaWG case and starts its engine here: the
 // kharej dials this server's UDP port, so nothing waits for it.
 func (s *ConnTestIran) startAWGCase(ctx context.Context, id string, used map[int]bool, k int) error {
+	if !s.wants("direct", "awg") {
+		return nil
+	}
 	c := &connTestCase{kind: "direct", tr: "awg", name: "ct-" + id + "-awg"}
 	s.cases = append(s.cases, c)
 	if !s.root {
@@ -119,6 +122,9 @@ func (s *ConnTestIran) startAWGCase(ctx context.Context, id string, used map[int
 func (s *ConnTestIran) startKernelCases(ctx context.Context, id string, used map[int]bool, k int) error {
 	for i, m := range kernel.Methods() {
 		tr := ctKernelCaseName(m.Name)
+		if !s.wants("direct", tr) {
+			continue // i still numbers the block
+		}
 		c := &connTestCase{kind: "direct", tr: tr, name: fmt.Sprintf("ct-%s-k%d", id, i)}
 		s.cases = append(s.cases, c)
 		switch {

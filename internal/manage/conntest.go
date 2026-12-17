@@ -35,6 +35,7 @@ import (
 	"github.com/backpack/backpack/config"
 	"github.com/backpack/backpack/internal/helpers"
 	"github.com/backpack/backpack/internal/spooftest"
+	"github.com/backpack/backpack/internal/tunnel/kernel"
 	"github.com/backpack/backpack/internal/tunnel/l3"
 	"github.com/backpack/backpack/internal/tunnel/naive"
 	"github.com/backpack/backpack/internal/utils/network"
@@ -439,6 +440,9 @@ type connTestCase struct {
 
 // ConnTestIran is a test the Iran side is running.
 type ConnTestIran struct {
+	// only is ConnTestOptions.Only as a set; nil tests every transport.
+	only map[string]bool
+
 	dir          string
 	link         ConnTestLink
 	cases        []*connTestCase
@@ -475,6 +479,11 @@ type ConnTestOptions struct {
 	// SpoofSrc is the forged source the IP Spoofing Tester sends from, both
 	// ways between the two servers (see ctSpoofProbe). Empty leaves it out.
 	SpoofSrc string
+	// Only names the transports to test, as the rows call them (see
+	// ConnTestTransports); every other one is left out of the test, not shown
+	// as skipped. Empty tests them all. Direct ones are tested only with
+	// Direct on, and the spoofing check is chosen by SpoofSrc, not by this.
+	Only []string
 
 	// skipNative leaves out the AmneziaWG and kernel cases, for fixtures that
 	// exercise the other carriers on a machine that cannot run them.
@@ -489,6 +498,85 @@ const (
 	ctSpoofToKharej = "iran-kharej"
 	ctSpoofToIran   = "kharej-iran"
 )
+
+// ConnTestChoice is one transport a test can be limited to.
+type ConnTestChoice struct {
+	// ID is what ConnTestOptions.Only takes: "reverse/tcp", "direct/pck". The
+	// bare transport ("pck") is accepted too and stands for every kind that
+	// has it — pck and xdi are both a reverse transport and a direct carrier.
+	ID     string
+	Kind   string
+	Name   string // as the board names the row
+	Direct bool
+}
+
+// ConnTestTransports lists what a test can be limited to: every reverse
+// transport, and with direct set the direct carriers, AmneziaWG and the kernel
+// tunnels.
+func ConnTestTransports(direct bool) []ConnTestChoice {
+	var out []ConnTestChoice
+	add := func(kind, tr string) {
+		out = append(out, ConnTestChoice{ID: kind + "/" + tr, Kind: kind, Name: ctNameOf(kind, tr), Direct: kind == "direct"})
+	}
+	for _, tr := range connTestReverse {
+		add("reverse", tr)
+	}
+	if direct {
+		for _, tr := range connTestDirect {
+			add("direct", tr)
+		}
+		add("direct", "awg")
+		for _, m := range kernel.Methods() {
+			add("direct", ctKernelCaseName(m.Name))
+		}
+	}
+	return out
+}
+
+// ctOnlySet turns the names a test was limited to into a set of "kind/tr" and
+// bare "tr" entries, refusing a name that is not a transport a test has. A typo
+// that quietly tested nothing would look like a path that carries nothing.
+func ctOnlySet(names []string, direct bool) (map[string]bool, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	known, bare := map[string]bool{}, map[string]bool{}
+	var listed []string
+	for _, c := range ConnTestTransports(true) {
+		known[c.ID] = true
+		bare[strings.TrimPrefix(c.ID, c.Kind+"/")] = true
+		listed = append(listed, c.ID)
+	}
+	set := map[string]bool{}
+	for _, n := range names {
+		n = strings.ToLower(strings.TrimSpace(n))
+		if n == "" {
+			continue
+		}
+		if !known[n] && !bare[n] {
+			return nil, fmt.Errorf("%q is not a transport the connection test has — the choices are: %s", n, strings.Join(listed, ", "))
+		}
+		set[n] = true
+	}
+	if len(set) == 0 {
+		return nil, nil
+	}
+	if !direct {
+		reverse := false
+		for _, c := range ConnTestTransports(false) {
+			reverse = reverse || set[c.ID] || set[strings.TrimPrefix(c.ID, "reverse/")]
+		}
+		if !reverse {
+			return nil, fmt.Errorf("only direct transports were chosen, and direct tests are off for this run (they need root on both servers)")
+		}
+	}
+	return set, nil
+}
+
+// wants reports whether a transport is part of this test.
+func (s *ConnTestIran) wants(kind, tr string) bool {
+	return s.only == nil || s.only[kind+"/"+tr] || s.only[tr]
+}
 
 // StartConnTestIran starts the Iran end of every tunnel under test and the
 // coordinator, and returns the link to give the kharej.
@@ -514,6 +602,10 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 		return nil, "", err
 	}
 	s := &ConnTestIran{dir: dir, root: os.Geteuid() == 0}
+	if s.only, err = ctOnlySet(o.Only, o.Direct); err != nil {
+		os.RemoveAll(dir)
+		return nil, "", err
+	}
 	fail := func(err error) (*ConnTestIran, string, error) {
 		s.Close()
 		return nil, "", err
@@ -554,6 +646,9 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 	for _, tr := range connTestReverse {
 		if err := ctx.Err(); err != nil {
 			return fail(err)
+		}
+		if !s.wants("reverse", tr) {
+			continue
 		}
 		c := &connTestCase{kind: "reverse", tr: tr, name: "ct-" + id + "-" + strings.ReplaceAll(tr, "+", ""), udp: tr == "udp"}
 		if managedTransport(tr) {
@@ -616,6 +711,9 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 		for i, tr := range connTestDirect {
 			if err := ctx.Err(); err != nil {
 				return fail(err)
+			}
+			if !s.wants("direct", tr) {
+				continue // i still numbers the block and the interface
 			}
 			carrier := ctDirectCarrier(tr)
 			c := &connTestCase{kind: "direct", tr: tr, name: fmt.Sprintf("ct-%s-d%s", id, strings.ReplaceAll(tr, "+", ""))}

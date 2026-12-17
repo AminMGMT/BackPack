@@ -50,6 +50,10 @@ const stepOf = st => (st === 'done' ? 3 : st === 'running' ? 2 : st === 'waiting
 
 let preset = 'turbo';
 let pathMode = '';
+/* The transports the next test is limited to; empty is all of them. `pick` is
+   whether the chooser is open, kept apart so opening it does not limit anything. */
+const chosen = new Set();
+let pick = false;
 
 function stepper(st) {
   const at = stepOf(st);
@@ -122,6 +126,12 @@ function startPane(v) {
       <div class="tl-seg" id="ctPreset">${PRESETS.map(p =>
         `<button type="button" data-p="${p.v}" class="${p.v === preset ? 'on' : ''}">
            ${p.label}<small>${p.note}</small></button>`).join('')}</div></div>
+    <div class="tl-f ct-field"><span>Transports</span>
+      <div class="tl-seg" id="ctScope">${[[false,'All of them'],[true,'Only some']].map(([value,label]) =>
+        `<button type="button" data-scope="${value}" class="${pick === value ? 'on' : ''}" aria-pressed="${pick === value}">${label}</button>`).join('')}</div>
+      <div class="ct-pick" id="ctPick" ${pick ? '' : 'hidden'}>${(v.transports || []).map(t =>
+        `<label class="ct-chip"><input type="checkbox" data-t="${esc(t.id)}" ${chosen.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}${t.direct ? '<small>direct</small>' : ''}</span></label>`).join('')}
+        <div class="tl-note">Tick the ones to test. Nothing ticked tests them all; fewer transports is a much shorter test.</div></div></div>
     ${v.root ? '' : `<div class="tl-note wr">The panel is not running as root, so the direct tunnels, PCK and the IP-spoofing check are left out.</div>`}
     <span class="sp"></span>
     <button class="tl-btn solid ct-go" id="ctStart">${ICON.play}Start the test</button>
@@ -492,6 +502,12 @@ export function connTestView(ctx) {
       $('#ctManualField',view).hidden = pathMode !== 'manual';
       return;
     }
+    if (b.dataset.scope !== undefined) {
+      pick = b.dataset.scope === 'true';
+      b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      $('#ctPick',view).hidden = !pick;
+      return;
+    }
     if (b.dataset.p) {
       preset = b.dataset.p;
       b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
@@ -516,7 +532,7 @@ export function connTestView(ctx) {
       b.innerHTML = `${ICON.play}Starting…`;
       try {
         fresh = false; selectedPath = -1;
-        paint(await api.connTestStart({ host, preset, path: pathMode, ipv4, ipv6 }));
+        paint(await api.connTestStart({ host, preset, path: pathMode, ipv4, ipv6, only: pick ? [...chosen] : [] }));
         schedule();
       } catch (e) { oops(e); b.disabled = false; b.innerHTML = `${ICON.play}Start the test`; }
       return;
@@ -526,6 +542,14 @@ export function connTestView(ctx) {
       try { paint(await api.connTestStop()); toast('Stopping the test…'); } catch (e) { oops(e); }
       setTimeout(load, 1200);
     }
+  });
+
+  /* A ticked transport joins the test's limit; the repaint on the next poll
+     reads it back from `chosen`, so ticking one is never lost to it. */
+  view.addEventListener('change', e => {
+    const box = e.target.closest?.('input[data-t]');
+    if (!box) return;
+    if (box.checked) chosen.add(box.dataset.t); else chosen.delete(box.dataset.t);
   });
 
   /* The dial moves every second between polls. */
