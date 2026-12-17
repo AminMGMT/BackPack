@@ -86,3 +86,9 @@ body[data-t="light"] .cfZ .veilZ{background:rgba(10,10,10,.34)}
   transition:background .18s ease,border-color .18s ease}
 .tact:hover{background:color-mix(in srgb,var(--tx) 20%,transparent);
   border-color:color-mix(in srgb,var(--tx) 40%,transparent)}
+/* formBox: several fields in one box, a hint under a field, a tick box on one line. */
+.boxZ.wideZ{max-width:440px;max-height:88vh;overflow:auto}
+.boxZ .hiZ{margin-top:5px;font-size:10.5px;color:var(--faint);line-height:1.5}
+.boxZ .inpZ.chkZ{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.boxZ .inpZ.chkZ label{margin:0}
+.boxZ select.inZ{appearance:auto}

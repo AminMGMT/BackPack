@@ -13,9 +13,10 @@ import { bytes, speed, kindLabel, flag } from '../lib/format.js';
 import * as store from '../store.js';
 import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
-import { confirmBox, askBox } from '../ui/confirm.js';
+import { confirmBox, askBox, formBox } from '../ui/confirm.js';
 import { addPorts } from '../lib/ports.js';
 import { newIranAddress, addBackupAddress } from '../lib/addresses.js';
+import { nativeFields, nativeProblem, nativePayload } from '../lib/native.js';
 import { go } from '../router.js';
 import { statsOf, trendText, NEUTRAL_PCT } from '../lib/trend.js';
 import { svg } from '../lib/icons.js';
@@ -473,6 +474,7 @@ export function dashboard(ctx) {
       <span class="cnt" id="tCount">0</span>
       <span class="sp"></span>
       <button class="sb" data-act="restartall">Restart all</button>
+      <button class="sb" data-act="native">AmneziaWG / kernel…</button>
       <button class="sb primary" data-act="add">Add tunnel</button>
     </div>
     <div class="grid3" id="tGrid"></div>`;
@@ -598,6 +600,7 @@ export function dashboard(ctx) {
          tunnel, and measuring the path is the Connection Test section's job.
          Its screen is still reachable from the metrics dialog. */
       case 'add':    go('/add'); break;
+      case 'native': await addNative(); break;
       case 'restartall': {
         if (!await confirmBox({
           title: 'Restart every tunnel?',
@@ -764,6 +767,40 @@ export function dashboard(ctx) {
       toast(`${r.value} is now a backup.`);
     } catch (e) { oops(e); }
     store.refresh();
+  }
+
+  /* An AmneziaWG or kernel tunnel, Iran side: which kind, then its own fields,
+     then the share page, where the kharej's setup link is. The same install the
+     menu does; the kharej side is that link, applied on the other server. */
+  async function addNative() {
+    let o;
+    try { o = await api.nativeOptions(); } catch (e) { oops(e); return; }
+    const pick = await formBox({
+      title: 'Add an AmneziaWG or kernel tunnel',
+      body: 'This makes the Iran end and a setup link for the kharej. Kernel tunnels are not encrypted.',
+      fields: [{ key: 'kind', label: 'Kind', type: 'select',
+                 options: o.methods.map(m => ({ value: m.value, label: `${m.label} — ${m.desc}` })) }],
+      go: 'Next',
+    });
+    if (!pick) return;
+    const kind = pick.kind;
+    const m = o.methods.find(x => x.value === kind) || {};
+    let d = {};
+    try { d = (await api.nativeOptions(kind)).defaults || {}; } catch (e) { oops(e); return; }
+    const v = await formBox({
+      title: `${esc(m.label || kind)} — Iran end`,
+      fields: nativeFields(kind, { udpPort: !!m.udpPort, innerV6Only: !!m.innerV6Only }, d),
+      go: 'Create tunnel',
+      check: x => nativeProblem(kind, x),
+    });
+    if (!v) return;
+    toast('Creating the tunnel…');
+    try {
+      const made = await api.nativeCreate(nativePayload(kind, v));
+      toast(made.active ? 'Created. Copy the setup link for the kharej.' : 'Created, but it is not running yet — see its log.', !made.active);
+      store.refresh();
+      go(`/t/${encodeURIComponent(made.name)}/share`);
+    } catch (e) { oops(e); }
   }
 
   const closeSheets = () =>

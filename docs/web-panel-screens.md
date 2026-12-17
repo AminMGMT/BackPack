@@ -70,6 +70,18 @@ command to carry to the other end and nothing to wait for. See
 
 *CLI: nothing. There is no Backpack state on a managed server to configure.*
 
+### AmneziaWG / kernel… — the Tunnels screen
+
+The **AmneziaWG / kernel…** button next to *Add tunnel* makes the Iran end of an AmneziaWG
+tunnel or of a kernel one (fou-gre, gue-ipip, ipip, sit, xgre) in two boxes: which kind,
+then that kind's own fields, filled with a free subnet, a free name and this server's public
+IP. AmneziaWG has no kharej address to give (the kharej dials in); a kernel tunnel needs the
+kharej's IPv4; the kinds that carry IPv6 inside have no forwarded ports. The tunnel is
+written and started by the same routine the menu uses, then the panel opens its Share
+screen, where the setup link for the kharej is. Kernel tunnels are not encrypted, and the
+box says so. The kharej end is that link, applied on the other server.
+CLI: Setup Iran → Direct → AmneziaWG or a kernel method.
+
 ### Connection test — `#/conntest`
 
 The Iran side of the menu's Connection Test. Public IPv4 and IPv6 addresses on
