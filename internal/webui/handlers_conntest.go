@@ -307,7 +307,16 @@ func (s *server) handleConnTest(w http.ResponseWriter, r *http.Request) {
 					only = append(only, n)
 				}
 			}
-			if err := s.conntest.start(ctx, hosts, preset, only, r.FormValue("mode") == "gaming"); err != nil {
+			gaming := false
+			switch r.FormValue("mode") {
+			case "full", "":
+			case "gaming":
+				gaming = true
+			default:
+				http.Error(w, "mode must be full or gaming", http.StatusBadRequest)
+				return
+			}
+			if err := s.conntest.start(ctx, hosts, preset, only, gaming); err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}

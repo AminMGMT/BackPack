@@ -101,3 +101,15 @@ func TestConnectionTestRowCarriesWhatAGamingRowIsJudgedOn(t *testing.T) {
 		t.Errorf("an ordinary row carries gaming fields: %s", plain)
 	}
 }
+
+func TestConnectionTestPanelRefusesAnUnknownMode(t *testing.T) {
+	s := &server{}
+	form := url.Values{"action": {"start"}, "path": {"manual"}, "host": {"127.0.0.1"}, "mode": {"turbo"}}
+	r := httptest.NewRequest(http.MethodPost, "/api/conntest", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	s.handleConnTest(w, r)
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "full or gaming") || s.conntest.busy() {
+		t.Fatalf("an unknown mode was not refused: %d %s", w.Code, w.Body)
+	}
+}
