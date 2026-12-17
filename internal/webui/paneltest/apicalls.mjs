@@ -90,7 +90,7 @@ const samples = {
   tokens: [[]], tokenIssue: [[{ name: 'ci', scope: 'read', days: 30 }]], tokenRevoke: [['ci']],
   audit: [[]],
   connTest: [[]], connTestHistory: [[]], connTestStart: [[{ host: '203.0.113.7', preset: 'turbo', path: 'both', ipv4: '203.0.113.7', ipv6: '2001:db8::7' }]], connTestStop: [[]],
-  manageState: [[]], setAutoRefresh: [[12]],
+  manageState: [[]], tuneHost: [['optimize']], setAutoRefresh: [[12]],
   proxyEnable: [[{ type: 'socks5', port: 1085, username: 'u', password: 'p' }]],
   proxyDisable: [[]], proxyTest: [[]],
   tunnelLink: [['fr-relay'], ['fr-relay', '203.0.113.7']],

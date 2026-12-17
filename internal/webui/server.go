@@ -463,6 +463,7 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("/api/conntest/history", s.requireAuth(s.handleConnTestHistory))
 	mux.HandleFunc("/api/manage", s.requireAuth(s.handleManage))
 	mux.HandleFunc("/api/manage/refresh", s.requireAuth(s.handleAutoRefresh))
+	mux.HandleFunc("/api/manage/tune", s.requireAdmin(s.handleTune))
 	mux.HandleFunc("/api/manage/proxy", s.requireAdmin(s.handleProxy))
 	// A root shell on this machine. Admin, and a browser session only — never a
 	// token, whatever its scope. See terminal.go.
