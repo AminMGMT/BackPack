@@ -15,6 +15,7 @@ import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
 import { confirmBox, askBox } from '../ui/confirm.js';
 import { addPorts } from '../lib/ports.js';
+import { newIranAddress, addBackupAddress } from '../lib/addresses.js';
 import { go } from '../router.js';
 import { statsOf, trendText, NEUTRAL_PCT } from '../lib/trend.js';
 import { svg } from '../lib/icons.js';
@@ -23,6 +24,12 @@ import { svg } from '../lib/icons.js';
  * a list to add to. A direct tunnel keeps its ports on another form. */
 function canAddPort(t) {
   return !!t.quotaSettable && t.role === 'server' && t.direction !== 'direct';
+}
+
+/* The kharej end of a reverse tunnel is the one that dials the Iran server, so
+ * it is the one with an address to change and a list of backups to add to. */
+function canChangeIran(t) {
+  return t.role === 'client' && t.direction !== 'direct' && !!t.addr;
 }
 
 /* ---- the rate chart behind a card ---------------------------------------- */
@@ -314,6 +321,8 @@ ${st ? `<div class="permenu">
   <button data-do="stop"><span>${svg('stop')}</span>Stop</button>
   <button data-do="restart"><span>${svg('restart')}</span>Restart</button>
   ${canAddPort(t) ? `<button data-do="addport"><span>${svg('plus')}</span>Add port…</button>` : ''}
+  ${canChangeIran(t) ? `<button data-do="iranaddr"><span>${svg('link')}</span>Change Iran address…</button>
+  <button data-do="backupaddr"><span>${svg('plus')}</span>Add backup Iran address…</button>` : ''}
   <div class="sep2"></div>
   <!-- Offered only while the other end is unknown. Everything the fleet does
        for a tunnel is gated on knowing where that end lives, and a tunnel not
@@ -614,6 +623,8 @@ export function dashboard(ctx) {
     cardEl.querySelector('.card-more').classList.remove('on');
 
     if (action === 'addport') { await addPort(name); return; }
+    if (action === 'iranaddr') { await changeIranAddress(name); return; }
+    if (action === 'backupaddr') { await addBackupIranAddress(name); return; }
     if (action === 'share') { go(`/t/${encodeURIComponent(name)}/share`); return; }
     if (action === 'adopt') { await linkToServer(name); store.refresh(); return; }
     if (action === 'unlink') {
@@ -703,6 +714,54 @@ export function dashboard(ctx) {
     try {
       await api.tunnelEdit({ name, ports: r.list });
       toast(r.added.length === 1 ? `Port ${r.added[0].split('=')[0]} is forwarded.` : `${r.added.length} ports are forwarded.`);
+    } catch (e) { oops(e); }
+    store.refresh();
+  }
+
+  /* Moving the tunnel to another Iran server: only the host changes, the tunnel
+     keeps its port, and the edit does the write and the one restart. */
+  async function changeIranAddress(name) {
+    const t = store.tunnel(name);
+    if (!t) return;
+    const text = await askBox({
+      title: `Change the Iran address of <q>${esc(name)}</q>`,
+      body: `This tunnel dials ${esc(t.addr)}. Type the new IP or hostname of the Iran server. The port stays as it is, and the tunnel restarts once. The Iran end must already listen on the new address.`,
+      label: 'Iran address', placeholder: '203.0.113.9', go: 'Change address',
+      check: v => newIranAddress(v, t.addr).error,
+    });
+    if (text === null) return;
+    const r = newIranAddress(text, t.addr);
+    if (r.error) { toast(r.error, true); return; }
+    toast('Changing the address — the tunnel restarts once…');
+    try {
+      await api.tunnelEdit({ name, serverAddr: r.host });
+      toast(`The tunnel now dials ${r.host}.`);
+    } catch (e) { oops(e); }
+    store.refresh();
+  }
+
+  /* A second way to reach the Iran end, kept for when the first stops answering.
+     The connection block is sent whole, as the Edit form sends it, so what else
+     is in it (a proxy, a pinned interface) is written back as it was. */
+  async function addBackupIranAddress(name) {
+    const t = store.tunnel(name);
+    if (!t) return;
+    const have = t.fallbackAddrs || [];
+    const text = await askBox({
+      title: `Add a backup Iran address to <q>${esc(name)}</q>`,
+      body: `Tried in turn if ${esc(t.addr)} stops answering. A bare IP or hostname uses the tunnel's port; write 203.0.113.9:5555 for another one.`,
+      label: 'Backup address', placeholder: '203.0.113.9', go: 'Add address',
+      check: v => addBackupAddress(v, t.addr, have).error,
+    });
+    if (text === null) return;
+    const r = addBackupAddress(text, t.addr, have);
+    if (r.error) { toast(r.error, true); return; }
+    toast('Adding the address — the tunnel restarts once…');
+    try {
+      const cur = await api.tunnelSettings(name);
+      const conn = { ...(cur.conn || {}), fallbackAddrs: r.list };
+      await api.tunnelEdit({ name, conn });
+      toast(`${r.value} is now a backup.`);
     } catch (e) { oops(e); }
     store.refresh();
   }
