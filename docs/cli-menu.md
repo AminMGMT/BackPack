@@ -251,6 +251,7 @@ Side?** — **Setup Link** (paste the line; only the name is asked) or
 | **Status** | A live table of every tunnel: role, transport, state, uptime, traffic. |
 | **Health Check** | Tests the server, the panel and every tunnel, and prints a **fix** under each problem it finds. Start here when something is wrong. [More](health-check.md) |
 | **Link Test** | Measures the real route (latency, jitter, loss) and recommends a transport with matching timers. On a lossy link it names the exact FEC ratio and offers to apply it. [More](choosing-a-transport.md) |
+| **Ping All** | Latency and loss to the far end of every tunnel at once, one line a tunnel (a client measures the server it dials, a server the peer connected to; tunnels sharing a server are measured once). The panel's *Ping all* and the Telegram bot's *Ping all* show the same list. |
 | **Exit Health** | Scores and ranks every server address of a tunnel by `rtt + 2·jitter + 20·loss%`, and offers to pin the healthiest as the primary. The manual companion to health failover. |
 | **IP Spoofing Tester** | Two-node test that finds which forged source IPs actually cross the path. [More](ip-spoofing.md#the-ip-spoofing-tester) |
 | **Tunnel Metrics** | Traffic and connections per transport and, on KCP, retransmits, loss and packets repaired by FEC. Totals survive restarts. [More](tunnel-metrics.md) |
