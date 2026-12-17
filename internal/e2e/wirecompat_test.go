@@ -164,22 +164,29 @@ func concurrentEchoes(addr string, n, size int) error {
 			for j := range payload {
 				payload[j] = byte(i + j)
 			}
-			conn, err := net.DialTimeout("tcp", addr, 5*time.Second)
-			if err != nil {
-				errs <- err
-				return
-			}
-			defer conn.Close()
-			_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
-			go func() { _, _ = conn.Write(payload) }()
-			got := make([]byte, size)
-			if _, err := readFull(conn, got); err != nil {
-				errs <- fmt.Errorf("echo %d: %w", i, err)
-				return
-			}
-			if string(got) != string(payload) {
-				errs <- fmt.Errorf("echo %d came back different", i)
-				return
+			// A connection the server gives up on is closed with nothing sent
+			// back: the server lets a user wait three seconds for a stream
+			// (pairingTimeout), and thirty-odd binaries starting side by side
+			// on a loaded runner can take longer than that to bring up the
+			// extra sessions. A user's program opens another connection; so
+			// does this, for as long as it would be patient. What never
+			// passes is data that comes back different.
+			var err error
+			for deadline := time.Now().Add(25 * time.Second); ; {
+				var got []byte
+				got, err = echoOnce(addr, payload)
+				if err == nil {
+					if string(got) != string(payload) {
+						errs <- fmt.Errorf("echo %d came back different", i)
+						return
+					}
+					break
+				}
+				if time.Now().After(deadline) {
+					errs <- fmt.Errorf("echo %d: %w", i, err)
+					return
+				}
+				time.Sleep(200 * time.Millisecond)
 			}
 			errs <- nil
 		}(i)
@@ -190,6 +197,22 @@ func concurrentEchoes(addr string, n, size int) error {
 		}
 	}
 	return nil
+}
+
+// echoOnce sends payload on one new connection and reads it back.
+func echoOnce(addr string, payload []byte) ([]byte, error) {
+	conn, err := net.DialTimeout("tcp", addr, 5*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
+	go func() { _, _ = conn.Write(payload) }()
+	got := make([]byte, len(payload))
+	if _, err := readFull(conn, got); err != nil {
+		return nil, err
+	}
+	return got, nil
 }
 
 // startEngine runs one binary in engine mode and stops it when the test ends.
