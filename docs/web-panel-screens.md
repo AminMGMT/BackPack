@@ -70,6 +70,14 @@ command to carry to the other end and nothing to wait for. See
 
 *CLI: nothing. There is no Backpack state on a managed server to configure.*
 
+### Review before saving — the Edit screen
+
+*Save* on a tunnel's Edit screen first asks the server what the edit would change, writing
+nothing, and shows it: each setting with what it was and what it becomes, credentials
+hidden, as the menu's *Review Changes* does. *Save and restart* applies it; an edit that
+changes nothing says so instead of restarting the tunnel. Reverse, direct, AmneziaWG and
+kernel tunnels all go through it.
+
 ### Connection test — `#/conntest`
 
 The Iran side of the menu's Connection Test. Public IPv4 and IPv6 addresses on
