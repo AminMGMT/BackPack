@@ -595,11 +595,17 @@ func (s *server) pushPeerEnd(run node.Runner, nodeName, tunnel string, peerConn 
 		t := form.ToNewTunnel()
 		// Laid over the mirror, not merged into it: these are the far end's own
 		// answers and nothing on this side has an opinion to defend.
+		currentPeerConn := peerConnOnNode(run, nodeName, form.Name)
 		if peerConn == nil {
-			// An edit sends none, because an edit is about this end. Carrying
-			// the far end's current ones across keeps a rebuild from dropping
-			// settings the operator gave when the tunnel was paired.
-			peerConn = peerConnOnNode(run, nodeName, form.Name)
+			// An edit that does not expose peer connectivity carries the far
+			// end's current values forward rather than resetting them.
+			peerConn = currentPeerConn
+		} else if currentPeerConn != nil {
+			// A browser Edit can submit only local_addr/interface. Merge that
+			// sparse patch over the node's complete settings so a proxy, Edge IP,
+			// backup list and failover mode survive the same save.
+			merged := peerConn.MergeInto(*currentPeerConn)
+			peerConn = &merged
 		}
 		// Simple auth is paired, not the far end's own answer: it has to match
 		// this end, whatever the far end's drawer said.

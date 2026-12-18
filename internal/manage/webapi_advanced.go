@@ -1,6 +1,7 @@
 package manage
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"strings"
@@ -374,6 +375,71 @@ type ConnTune struct {
 	// leaves the setting as it was, which matters for a tunnel built from a
 	// setup link, whose strict mode was set before this block is applied.
 	PeerAuth *bool `json:"peerAuth"`
+
+	// sent tracks the keys present in a sparse Edit request. It is populated
+	// only by UnmarshalJSON and is deliberately not exposed on the wire.
+	sent map[string]bool `json:"-"`
+}
+
+// UnmarshalJSON remembers which connectivity keys the Edit form actually
+// submitted. The browser intentionally sends only the source IP/interface
+// fields it exposes; treating missing keys as empty would erase a proxy or
+// backup list whenever an unrelated field was edited.
+func (f *ConnTune) UnmarshalJSON(data []byte) error {
+	type plain ConnTune
+	var v plain
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(data, &keys); err != nil {
+		return err
+	}
+	*f = ConnTune(v)
+	f.sent = make(map[string]bool, len(keys))
+	for key := range keys {
+		f.sent[key] = true
+	}
+	return nil
+}
+
+func (f ConnTune) has(key string) bool { return f.sent == nil || f.sent[key] }
+
+// MergeInto overlays a sparse form answer on a complete existing answer. A
+// setup value (sent == nil) is already complete and replaces the old value.
+func (f ConnTune) MergeInto(base ConnTune) ConnTune {
+	if f.sent == nil {
+		return f
+	}
+	if f.has("simpleAuth") {
+		base.SimpleAuth = f.SimpleAuth
+	}
+	if f.has("edgeIP") {
+		base.EdgeIP = f.EdgeIP
+	}
+	if f.has("proxy") {
+		base.Proxy = f.Proxy
+	}
+	if f.has("interface") {
+		base.Interface = f.Interface
+	}
+	if f.has("localAddr") {
+		base.LocalAddr = f.LocalAddr
+	}
+	if f.has("fallbackAddrs") {
+		base.FallbackAddrs = f.FallbackAddrs
+	}
+	if f.has("loadBalance") {
+		base.LoadBalance = f.LoadBalance
+	}
+	if f.has("healthFailover") {
+		base.HealthFailover = f.HealthFailover
+	}
+	if f.has("peerAuth") {
+		base.PeerAuth = f.PeerAuth
+	}
+	base.sent = nil
+	return base
 }
 
 func connOf(s TunnelSpec) ConnTune {
@@ -395,10 +461,14 @@ func ptrBool(b bool) *bool { return &b }
 // apply writes the connectivity answers onto a spec. defaultPort is the tunnel
 // port a bare backup address inherits, exactly as the wizard fills it in.
 func (f ConnTune) apply(s *TunnelSpec, defaultPort string) error {
-	// Only a TLS transport has a TLS binding to turn off. Elsewhere the setting
-	// would be written out and ignored, which is worse than not offering it.
-	s.SimpleAuth = f.SimpleAuth && needsTLS(s.Transport)
-	if f.PeerAuth != nil {
+	// A sparse edit must not reset fields it did not show. Setup values have
+	// sent == nil and keep the original all-fields behavior.
+	if f.has("simpleAuth") {
+		// Only a TLS transport has a TLS binding to turn off. Elsewhere the
+		// setting would be written out and ignored.
+		s.SimpleAuth = f.SimpleAuth && needsTLS(s.Transport)
+	}
+	if f.PeerAuth != nil && f.has("peerAuth") {
 		s.PeerAuth = peerAuthValue(*f.PeerAuth && SupportsPeerAuth(s.Transport))
 	}
 
@@ -406,70 +476,92 @@ func (f ConnTune) apply(s *TunnelSpec, defaultPort string) error {
 		return nil
 	}
 
-	s.EdgeIP = ""
-	if edge := strings.TrimSpace(f.EdgeIP); edge != "" {
-		if !isWS(s.Transport) {
-			return fmt.Errorf("an edge IP only applies to the websocket transports")
+	if f.has("edgeIP") {
+		s.EdgeIP = ""
+		if edge := strings.TrimSpace(f.EdgeIP); edge != "" {
+			if !isWS(s.Transport) {
+				return fmt.Errorf("an edge IP only applies to the websocket transports")
+			}
+			if net.ParseIP(edge) == nil {
+				return fmt.Errorf("the edge IP must be an IP address, e.g. 104.16.0.1")
+			}
+			s.EdgeIP = edge
 		}
-		if net.ParseIP(edge) == nil {
-			return fmt.Errorf("the edge IP must be an IP address, e.g. 104.16.0.1")
-		}
-		s.EdgeIP = edge
 	}
 
 	// A TCP proxy cannot relay a datagram transport's UDP, so the field is
 	// refused there rather than accepted and quietly dropped.
-	s.Proxy = ""
-	if proxy := strings.TrimSpace(f.Proxy); proxy != "" {
-		if isDatagram(s.Transport) {
-			return fmt.Errorf("a proxy cannot carry %s — it is a datagram transport", s.Transport)
-		}
-		if _, err := network.ParseProxy(proxy); err != nil {
-			return fmt.Errorf("%v", err)
-		}
-		s.Proxy = proxy
-	}
-
-	iface, err := checkInterface(f.Interface)
-	if err != nil {
-		return err
-	}
-	s.Interface = iface
-
-	s.LocalAddr = ""
-	if local := strings.TrimSpace(f.LocalAddr); local != "" {
-		if net.ParseIP(local) == nil {
-			return fmt.Errorf("the source address must be an IP address of this machine")
-		}
-		s.LocalAddr = local
-	}
-
-	// A bare address reuses the tunnel port, which is what makes "a second IP
-	// of the same server" a one-word answer.
-	s.FallbackAddrs = nil
-	for _, part := range strings.Split(f.FallbackAddrs, ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		if _, _, err := net.SplitHostPort(part); err != nil {
-			if defaultPort == "" {
-				return fmt.Errorf("backup address %q has no port and the tunnel port is not known", part)
+	if f.has("proxy") {
+		s.Proxy = ""
+		if proxy := strings.TrimSpace(f.Proxy); proxy != "" {
+			if isDatagram(s.Transport) {
+				return fmt.Errorf("a proxy cannot carry %s — it is a datagram transport", s.Transport)
 			}
-			part = net.JoinHostPort(strings.Trim(part, "[]"), defaultPort)
+			if _, err := network.ParseProxy(proxy); err != nil {
+				return fmt.Errorf("%v", err)
+			}
+			s.Proxy = proxy
 		}
-		s.FallbackAddrs = append(s.FallbackAddrs, part)
 	}
 
-	// Both of these pick between backup addresses, so with no backups there is
-	// nothing for either to do. Failover wins where both are asked for, which
-	// is the engine's rule rather than a choice made here.
-	haveBackups := len(s.FallbackAddrs) > 0
-	if f.HealthFailover && haveBackups && !supportsAddressHealth(s) {
-		return errNoAddressHealth
+	if f.has("interface") {
+		iface, err := checkInterface(f.Interface)
+		if err != nil {
+			return err
+		}
+		s.Interface = iface
 	}
-	s.HealthFailover = f.HealthFailover && haveBackups
-	s.LoadBalance = f.LoadBalance && haveBackups && !s.HealthFailover
+
+	if f.has("localAddr") {
+		s.LocalAddr = ""
+		if local := strings.TrimSpace(f.LocalAddr); local != "" {
+			ip := net.ParseIP(local)
+			if ip == nil {
+				return fmt.Errorf("the source address must be an IP address of this machine")
+			}
+			if s.Transport == "pck" && ip.To4() == nil {
+				return fmt.Errorf("pck local_addr must be an IPv4 address")
+			}
+			s.LocalAddr = local
+		}
+	}
+
+	if f.has("fallbackAddrs") {
+		// A bare address reuses the tunnel port, which is what makes "a second
+		// IP of the same server" a one-word answer.
+		s.FallbackAddrs = nil
+		for _, part := range strings.Split(f.FallbackAddrs, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			if _, _, err := net.SplitHostPort(part); err != nil {
+				if defaultPort == "" {
+					return fmt.Errorf("backup address %q has no port and the tunnel port is not known", part)
+				}
+				part = net.JoinHostPort(strings.Trim(part, "[]"), defaultPort)
+			}
+			s.FallbackAddrs = append(s.FallbackAddrs, part)
+		}
+	}
+
+	// A sparse edit may change only one of these flags. Preserve the other and
+	// recompute both against the resulting backup list.
+	if f.has("healthFailover") || f.has("loadBalance") || f.has("fallbackAddrs") {
+		healthFailover, loadBalance := s.HealthFailover, s.LoadBalance
+		if f.has("healthFailover") {
+			healthFailover = f.HealthFailover
+		}
+		if f.has("loadBalance") {
+			loadBalance = f.LoadBalance
+		}
+		haveBackups := len(s.FallbackAddrs) > 0
+		if healthFailover && haveBackups && !supportsAddressHealth(s) {
+			return errNoAddressHealth
+		}
+		s.HealthFailover = healthFailover && haveBackups
+		s.LoadBalance = loadBalance && haveBackups && !s.HealthFailover
+	}
 	return nil
 }
 

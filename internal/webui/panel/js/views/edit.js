@@ -184,6 +184,11 @@ function shapeForTransport(root, settings, tunnel) {
   // Which half of the tunnel this is decides the rest.
   show(byName('serverAddr'), !server);
   show(byName('ports'), server);
+  // Source routing belongs to the machine that dials: the local client, or
+  // the paired Kharej client when this edit is opened on the Iran server.
+  const clientRouting = !direct && (!server || !!settings.connRemote) && t !== 'spoof';
+  show(byName('conn.localAddr'), clientRouting);
+  show(byName('conn.interface'), clientRouting);
   // The HTTPS helpers and udp offer one kind only, so there is nothing to
   // choose there.
   show(byName('tune.portProtocol'), server && t !== 'udp' &&

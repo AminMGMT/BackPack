@@ -29,6 +29,10 @@ type LinkApplyOptions struct {
 	// Host is the Iran server's address, for a link made where it could not
 	// be found, or to dial another one.
 	Host string
+	// LocalAddr and Interface bind the Kharej/client's outbound sockets. They
+	// are local answers and are deliberately not part of the shared setup link.
+	LocalAddr string
+	Interface string
 }
 
 // LinkApplied is what was built.
@@ -105,6 +109,9 @@ func ApplySetupLink(raw string, o LinkApplyOptions) (LinkApplied, error) {
 	if link.Kind == "awg" {
 		return applyAWGLink(link, o)
 	}
+	if link.Kind != "reverse" && (strings.TrimSpace(o.LocalAddr) != "" || strings.TrimSpace(o.Interface) != "") {
+		return LinkApplied{}, errors.New("outbound source IP/interface options apply to reverse Kharej tunnels, not direct or kernel links")
+	}
 	if !strings.EqualFold(link.From, "iran") {
 		return LinkApplied{}, fmt.Errorf("this link was made on a kharej server and is for the Iran side: " +
 			"paste it there, under sudo backpack → Setup from a link")
@@ -166,6 +173,9 @@ func kharejFromLink(link ShareLink, o LinkApplyOptions) (TunnelSpec, error) {
 		return TunnelSpec{}, ErrLinkNeedsHost
 	}
 	s := reverseClientFromLink(link, host)
+	if err := applyLinkOutbound(&s, o); err != nil {
+		return TunnelSpec{}, err
+	}
 	if o.Name != "" {
 		s.Name = o.Name
 	}
@@ -174,6 +184,36 @@ func kharejFromLink(link ShareLink, o LinkApplyOptions) (TunnelSpec, error) {
 	}
 	s.Name = freeName(s.Name)
 	return s, nil
+}
+
+// applyLinkOutbound applies the optional Kharej-local source binding carried
+// by a CLI or panel link-apply request. Empty values leave the current setting
+// alone; the Edit screen is where an operator can explicitly clear a binding.
+func applyLinkOutbound(s *TunnelSpec, o LinkApplyOptions) error {
+	if s == nil || s.Role != "client" {
+		return errors.New("outbound source binding belongs to the Kharej/client side")
+	}
+	if raw := strings.TrimSpace(o.LocalAddr); raw != "" {
+		ip := net.ParseIP(raw)
+		if ip == nil {
+			return fmt.Errorf("source IP %q is not a literal IPv4 or IPv6 address", raw)
+		}
+		if s.Transport == "pck" && ip.To4() == nil {
+			return fmt.Errorf("pck local_addr must be an IPv4 address")
+		}
+		if !LocalAddrExists(raw) {
+			return fmt.Errorf("source IP %s is not assigned to this Kharej server", raw)
+		}
+		s.LocalAddr = raw
+	}
+	if raw := strings.TrimSpace(o.Interface); raw != "" {
+		iface, err := checkInterface(raw)
+		if err != nil {
+			return err
+		}
+		s.Interface = iface
+	}
+	return nil
 }
 
 // updateReverseFromLink rewrites the kharej end named existing from the link,
@@ -197,6 +237,11 @@ func updateReverseFromLink(link ShareLink, o LinkApplyOptions, existing string) 
 	}
 	// Only the peer-owned wire settings come from the link. Local routing,
 	// retry timing, monitoring and capacity tuning belong to this machine.
+	// A non-empty source answer explicitly overrides its corresponding local
+	// setting; omitting either keeps the current value.
+	if err := applyLinkOutbound(&s, o); err != nil {
+		return LinkApplied{}, err
+	}
 	s.Transport, s.RemoteAddr, s.Token = paired.Transport, paired.RemoteAddr, paired.Token
 	s.FallbackAddrs, s.FallbackTransports, s.FallbackDwell = paired.FallbackAddrs, paired.FallbackTransports, paired.FallbackDwell
 	s.MSS, s.SimpleAuth = paired.MSS, paired.SimpleAuth
@@ -207,7 +252,7 @@ func updateReverseFromLink(link ShareLink, o LinkApplyOptions, existing string) 
 	s.NaiveClient, s.XrayClient = paired.NaiveClient, paired.XrayClient
 	if managedTransport(link.Tr) {
 		managedClientFromLink(&s, link, host)
-		s.Proxy, s.LocalAddr, s.Interface, s.EdgeIP = "", "", "", ""
+		s.Proxy, s.EdgeIP = "", ""
 		s.SOMark, s.LoadBalance = 0, false
 	}
 	if why := reverseLinkClash(s); why != "" {

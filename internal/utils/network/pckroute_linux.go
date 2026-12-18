@@ -47,6 +47,13 @@ type pckEgress struct {
 // identify the interface or the local address is fatal, because nothing can be
 // built without those.
 func discoverEgress(dst net.IP, ifaceName, gatewayMAC string) (*pckEgress, error) {
+	return discoverEgressWithSource(dst, ifaceName, gatewayMAC, "")
+}
+
+// discoverEgressWithSource is discoverEgress with an optional, explicit local
+// IPv4 source. The chosen address must actually belong to the resolved device;
+// otherwise the packet carrier would emit frames with an invalid source.
+func discoverEgressWithSource(dst net.IP, ifaceName, gatewayMAC, localAddr string) (*pckEgress, error) {
 	dst = dst.To4()
 	if dst == nil {
 		return nil, fmt.Errorf("pck: only IPv4 peers are supported")
@@ -70,6 +77,34 @@ func discoverEgress(dst net.IP, ifaceName, gatewayMAC string) (*pckEgress, error
 	}
 
 	local := localSourceToward(dst)
+	if strings.TrimSpace(localAddr) != "" {
+		chosen := net.ParseIP(strings.TrimSpace(localAddr)).To4()
+		if chosen == nil {
+			return nil, fmt.Errorf("pck: local_addr %q must be an IPv4 address", localAddr)
+		}
+		assigned := false
+		addresses, err := iface.Addrs()
+		if err != nil {
+			return nil, fmt.Errorf("pck: read addresses of %s: %w", iface.Name, err)
+		}
+		for _, address := range addresses {
+			var ip net.IP
+			switch a := address.(type) {
+			case *net.IPNet:
+				ip = a.IP
+			case *net.IPAddr:
+				ip = a.IP
+			}
+			if ip != nil && ip.To4() != nil && ip.Equal(chosen) {
+				assigned = true
+				break
+			}
+		}
+		if !assigned {
+			return nil, fmt.Errorf("pck: local_addr %s is not assigned to interface %s", chosen, iface.Name)
+		}
+		local = chosen
+	}
 	if local == nil || local.Equal(net.IPv4zero) {
 		// The route said which device; ask the device for an address on it.
 		local = firstIPv4Of(iface)

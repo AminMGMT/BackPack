@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/backpack/backpack/internal/utils/network"
 )
 
 const connTestResolveWait = 5 * time.Second
@@ -301,6 +303,11 @@ func ConnTestSuiteBest(paths []ConnTestPath) ConnTestBest {
 }
 
 func runConnTestSuiteKharej(ctx context.Context, routes []connTestAddr, out io.Writer, progress func(int, ConnTestPath)) ([]ConnTestPath, error) {
+	return runConnTestSuiteKharejWithOutbound(ctx, routes, out, progress, ctOutboundFromContext(ctx))
+}
+
+func runConnTestSuiteKharejWithOutbound(ctx context.Context, routes []connTestAddr, out io.Writer, progress func(int, ConnTestPath), outbound *network.Outbound) ([]ConnTestPath, error) {
+	ctx = ctWithOutbound(ctx, outbound)
 	paths := make([]ConnTestPath, len(routes))
 	links := make([]ConnTestLink, len(routes))
 	report := func(i int) {
@@ -392,7 +399,7 @@ func runConnTestSuiteKharej(ctx context.Context, routes []connTestAddr, out io.W
 		// Bound a failed result channel to this path, not the lifetime of
 		// the whole suite, so a later family still gets its turn.
 		pathCtx, cancelPath := context.WithTimeout(ctx, connTestRunLimit()+connTestSlack)
-		rows, best, err := runConnTestKharejLink(pathCtx, links[i], out, func(rows []ConnTestResult) { paths[i].Rows = rows; report(i) })
+		rows, best, err := runConnTestKharejLinkWithOutbound(pathCtx, links[i], out, func(rows []ConnTestResult) { paths[i].Rows = rows; report(i) }, outbound)
 		cancelPath()
 		paths[i].Rows, paths[i].Best = rows, best
 		paths[i].State = "done"

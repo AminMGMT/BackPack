@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // Choosing the way out of a multi-homed machine.
@@ -116,6 +117,56 @@ func (o *Outbound) localTCPAddrContext(ctx context.Context) (*net.TCPAddr, error
 	return &net.TCPAddr{IP: chosen.IP, Port: port, Zone: chosen.Zone}, nil
 }
 
+// localUDPAddrContext is the datagram counterpart of localTCPAddrContext.
+// Keep the parsing rules identical: a bare address means an ephemeral source
+// port, and IPv6 zone identifiers are preserved for link-local addresses.
+func (o *Outbound) localUDPAddrContext(ctx context.Context) (*net.UDPAddr, error) {
+	if o == nil || o.LocalAddr == "" {
+		return nil, nil
+	}
+	addr := o.LocalAddr
+	if _, _, err := net.SplitHostPort(addr); err != nil {
+		host := addr
+		if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+			host = host[1 : len(host)-1]
+		}
+		addr = net.JoinHostPort(host, "0")
+	}
+	host, service, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, fmt.Errorf("local_addr %q: %w", o.LocalAddr, err)
+	}
+	port, err := net.DefaultResolver.LookupPort(ctx, "udp", service)
+	if err != nil {
+		return nil, fmt.Errorf("local_addr %q: %w", o.LocalAddr, err)
+	}
+	zone := ""
+	if i := strings.LastIndexByte(host, '%'); i >= 0 {
+		host, zone = host[:i], host[i+1:]
+	}
+	if host == "" {
+		return &net.UDPAddr{Port: port, Zone: zone}, nil
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return &net.UDPAddr{IP: ip, Port: port, Zone: zone}, nil
+	}
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		return nil, fmt.Errorf("local_addr %q: %w", o.LocalAddr, err)
+	}
+	if len(ips) == 0 {
+		return nil, fmt.Errorf("local_addr %q: no addresses found", o.LocalAddr)
+	}
+	chosen := ips[0]
+	for _, ip := range ips {
+		if ip.IP.To4() != nil {
+			chosen = ip
+			break
+		}
+	}
+	return &net.UDPAddr{IP: chosen.IP, Port: port, Zone: chosen.Zone}, nil
+}
+
 // control applies the options that live on the socket itself. It runs inside
 // the dialer's Control callback, before connect.
 func (o *Outbound) control(fd uintptr) error {
@@ -198,6 +249,71 @@ func (o *Outbound) Validate() error {
 		return fmt.Errorf("so_mark must not be negative, got %d", o.Mark)
 	}
 	return nil
+}
+
+// DialUDPContext opens the tunnel's UDP carrier socket with the same source
+// address, interface and fwmark controls as the TCP dialer. It deliberately
+// does not apply the binding to forwarded UDP backend sockets.
+func DialUDPContext(ctx context.Context, out *Outbound, remote string, timeout time.Duration) (*net.UDPConn, error) {
+	if out != nil && out.Proxy != nil {
+		return nil, fmt.Errorf("UDP tunnel sockets cannot use a TCP proxy")
+	}
+	if timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+	local, err := out.localUDPAddrContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	d := &net.Dialer{LocalAddr: local}
+	if out != nil && (out.Interface != "" || out.Mark != 0) {
+		d.Control = out.outboundControl
+	}
+	conn, err := d.DialContext(ctx, "udp", remote)
+	if err != nil {
+		return nil, err
+	}
+	udp, ok := conn.(*net.UDPConn)
+	if !ok {
+		conn.Close()
+		return nil, fmt.Errorf("UDP dial returned %T, not *net.UDPConn", conn)
+	}
+	return udp, nil
+}
+
+// ListenUDPContext opens an unconnected UDP socket with an outbound binding.
+// KCP and QUIC own packet sockets and send to a peer themselves, so unlike
+// DialUDPContext they need a socket that is bound locally but not connected.
+func ListenUDPContext(ctx context.Context, out *Outbound, local string) (*net.UDPConn, error) {
+	if out != nil && out.Proxy != nil {
+		return nil, fmt.Errorf("UDP tunnel sockets cannot use a TCP proxy")
+	}
+	if local == "" {
+		local = ":0"
+	}
+	if out != nil && out.LocalAddr != "" {
+		addr, err := out.localUDPAddrContext(ctx)
+		if err != nil {
+			return nil, err
+		}
+		local = addr.String()
+	}
+	lc := net.ListenConfig{}
+	if out != nil && (out.Interface != "" || out.Mark != 0) {
+		lc.Control = out.outboundControl
+	}
+	pc, err := lc.ListenPacket(ctx, "udp", local)
+	if err != nil {
+		return nil, err
+	}
+	udp, ok := pc.(*net.UDPConn)
+	if !ok {
+		pc.Close()
+		return nil, fmt.Errorf("UDP listen returned %T, not *net.UDPConn", pc)
+	}
+	return udp, nil
 }
 
 // outboundControl adapts control to the signature net.Dialer wants.

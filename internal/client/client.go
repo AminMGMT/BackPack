@@ -302,6 +302,7 @@ func (c *Client) startEngine(ctx context.Context, tr config.TransportType, endpo
 			ParityShards:     kcp.ParityShards,
 			UseICMP:          useICMP,
 			UsePck:           tr == config.PCK,
+			Outbound:         outbound,
 			PckInterface:     c.config.PckInterface,
 			PckGatewayMAC:    c.config.PckGatewayMAC,
 			PckFlags:         c.config.PckFlags,
@@ -325,6 +326,7 @@ func (c *Client) startEngine(ctx context.Context, tr config.TransportType, endpo
 			AggressivePool: c.config.AggressivePool,
 			SO_RCVBUF:      c.config.SO_RCVBUF,
 			SO_SNDBUF:      c.config.SO_SNDBUF,
+			Outbound:       outbound,
 		}
 		quicClient := transport.NewQuicClient(ctx, quicConfig, c.logger)
 		go quicClient.Start()
@@ -397,6 +399,7 @@ func (c *Client) startEngine(ctx context.Context, tr config.TransportType, endpo
 			AggressivePool: c.config.AggressivePool,
 			SO_RCVBUF:      c.config.SO_RCVBUF,
 			SO_SNDBUF:      c.config.SO_SNDBUF,
+			Outbound:       outbound,
 			Guard:          c.guard,
 		}
 		udpClient := transport.NewUDPClient(ctx, udpConfig, c.logger)

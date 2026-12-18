@@ -1065,8 +1065,12 @@ type TunnelSettings struct {
 	// The advanced drawers open on what the tunnel actually runs, so a value
 	// that was set by hand in the config file — or by the CLI wizard — shows up
 	// here instead of the form pretending it was never set.
-	Pck           PckTune      `json:"pck"`
-	Conn          ConnTune     `json:"conn"`
+	Pck  PckTune  `json:"pck"`
+	Conn ConnTune `json:"conn"`
+	// ConnRemote means Conn is the paired Kharej/client end's connectivity,
+	// fetched from its managed node while this form is open on an Iran/server
+	// end. It keeps the UI honest about which machine owns the source binding.
+	ConnRemote    bool         `json:"connRemote,omitempty"`
 	Limits        TunnelLimits `json:"limits"`
 	ProxyProtocol bool         `json:"proxyProtocol"`
 

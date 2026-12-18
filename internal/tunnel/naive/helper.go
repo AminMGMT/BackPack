@@ -56,7 +56,7 @@ func StartClient(ctx context.Context, c *config.ClientConfig, log *logrus.Logger
 		return nil, err
 	}
 	addr := l.Addr().String()
-	body, err := clientJSON(c.Naive, addr)
+	body, err := clientJSON(c, addr)
 	if err != nil {
 		l.Close()
 		return nil, err

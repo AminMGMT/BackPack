@@ -305,8 +305,8 @@ func SetupClient() {
 		if !chooseSpeed(&s) {
 			return
 		}
-		askConnectionOptions(&s, remotePort)
 	}
+	askConnectionOptions(&s, remotePort, managedTransport(transport))
 
 	ApplyPreset(&s, choosePreset(s.Transport))
 	if tui.Confirm("Fine-Tune The Advanced Settings", false) {
@@ -325,12 +325,15 @@ func SetupClient() {
 // askConnectionOptions is the kharej's optional connectivity: a proxy to reach
 // Iran through, an interface to leave by, and backup addresses. Most tunnels
 // need none of it, so it is one question that defaults to no.
-func askConnectionOptions(s *TunnelSpec, remotePort string) {
-	if !tui.Confirm("Optional Connection Settings (Proxy, Interface, Backup Addresses)", false) {
+func askConnectionOptions(s *TunnelSpec, remotePort string, managed bool) {
+	if !tui.Confirm("Optional Connection Settings (Source IP, Interface, Proxy, Backup Addresses)", false) {
 		return
 	}
-	// A TCP proxy cannot relay the datagram transports' UDP.
-	if !isDatagram(s.Transport) {
+
+	// A chained proxy is meaningful only on ordinary stream transports. The
+	// Native/Xray helpers own their own outbound and have their own bind fields;
+	// UDP-based transports cannot be carried by a TCP proxy at all.
+	if !managed && !isDatagram(s.Transport) && s.Transport != "spoof" {
 		for {
 			raw := strings.TrimSpace(tui.PromptDefault("Proxy URL (socks5://… Or http://…, Blank = None)", ""))
 			if raw == "" {
@@ -343,23 +346,56 @@ func askConnectionOptions(s *TunnelSpec, remotePort string) {
 			s.Proxy = raw
 			break
 		}
-		// Only worth asking on a machine with somewhere else to go.
-		if names := routableInterfaces(); len(names) > 1 {
+	}
+
+	// Generic source routing applies to every real outbound socket, including
+	// UDP, KCP, QUIC, XDI and PCK. Raw-IP SPOOF has its own forged-source and
+	// interface controls, so it deliberately does not collect these fields.
+	if s.Transport != "spoof" {
+		if names := routableInterfaces(); len(names) > 0 {
 			tui.Info("Interfaces: " + strings.Join(names, ", "))
-			for {
-				raw := strings.TrimSpace(tui.PromptDefault("Interface (Blank = Automatic)", ""))
-				if raw == "" {
-					break
-				}
-				if _, err := net.InterfaceByName(raw); err != nil {
-					tui.Error(fmt.Sprintf("No such interface: %v", err))
-					continue
-				}
-				s.Interface = raw
+		}
+		for {
+			raw := strings.TrimSpace(tui.PromptDefault("Outbound Interface (Blank = Automatic)", s.Interface))
+			if raw == "" {
+				s.Interface = ""
 				break
 			}
-			s.LocalAddr = strings.TrimSpace(tui.PromptDefault("Source Address (Optional)", ""))
+			if _, err := net.InterfaceByName(raw); err != nil {
+				tui.Error(fmt.Sprintf("No such interface: %v", err))
+				continue
+			}
+			s.Interface = raw
+			break
 		}
+		for {
+			raw := strings.TrimSpace(tui.PromptDefault("Source IP (Blank = Automatic)", s.LocalAddr))
+			if raw == "" {
+				s.LocalAddr = ""
+				break
+			}
+			ip := net.ParseIP(raw)
+			if ip == nil {
+				tui.Error("Enter an IP address, not a hostname.")
+				continue
+			}
+			if s.Transport == "pck" && ip.To4() == nil {
+				tui.Error("PCK packet sockets support IPv4 source addresses only.")
+				continue
+			}
+			if !LocalAddrExists(raw) {
+				tui.Error("That IP is not assigned to this server. Add it to the network interface first, or leave this blank.")
+				continue
+			}
+			s.LocalAddr = raw
+			break
+		}
+	}
+
+	// Managed helpers support source IP/interface, but not endpoint pools or
+	// transport failover. Their server and credentials are a single endpoint.
+	if managed {
+		return
 	}
 
 	// Tried in turn when the main address stops answering; a bare IP reuses
@@ -377,8 +413,6 @@ func askConnectionOptions(s *TunnelSpec, remotePort string) {
 		}
 	}
 	if len(s.FallbackAddrs) > 0 {
-		// Every address must reach the SAME server — a second IP of it,
-		// another port, or a CDN edge in front of it.
 		if !supportsAddressHealth(s) {
 			tui.Info("Automatic Failover Is Not Offered On This Transport (No TCP Port To Check); A Backup Is Still Tried When A Connection Fails.")
 			s.LoadBalance = tui.Confirm("Load Balance Over All Addresses", false)
@@ -431,9 +465,7 @@ func setupClientFromLink(chosen string) {
 		s.EdgeIP = strings.TrimSpace(tui.PromptDefault("Edge IP (Optional, For A CDN)", ""))
 	}
 	askPck(&s)
-	if !managedTransport(link.Tr) {
-		askConnectionOptions(&s, link.Port)
-	}
+	askConnectionOptions(&s, link.Port, managedTransport(link.Tr))
 
 	summariseReverse(s, "", "")
 	if !tui.Confirm("Create This Tunnel", true) {

@@ -779,7 +779,10 @@ export function addView(ctx) {
         say('');
         btn.disabled = true;
         try {
-          const out = await api.linkApply(link);
+          const localAddr = (root.querySelector('#alinkSrcIP')?.value || '').trim();
+          const iface = (root.querySelector('#alinkIface')?.value || '').trim();
+          const conn = (localAddr || iface) ? { localAddr, interface: iface } : null;
+          const out = await api.linkApply(link, '', conn);
           toast(`${out.Name} is set up${out.Active ? ' and running' : ''}.`);
           store.refresh();
           close();

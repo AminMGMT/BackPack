@@ -92,6 +92,18 @@ func Validate(c *config.Config) error {
 	return ValidateClient(&c.Client)
 }
 
+func validateClientBind(localAddr, iface string) error {
+	if localAddr != "" && net.ParseIP(localAddr) == nil {
+		return errors.New("client.local_addr must be a local IP address literal")
+	}
+	if iface != "" {
+		if _, err := net.InterfaceByName(iface); err != nil {
+			return fmt.Errorf("client.interface %q does not exist: %w", iface, err)
+		}
+	}
+	return nil
+}
+
 func ValidateClient(c *config.ClientConfig) error {
 	n := c.Naive
 	if !n.Enabled() {
@@ -100,8 +112,11 @@ func ValidateClient(c *config.ClientConfig) error {
 	if c.Transport != config.TCP || len(c.FallbackTransports) != 0 {
 		return errors.New("Native currently supports only transport = tcp without transport fallbacks")
 	}
-	if c.Proxy != "" || c.LocalAddr != "" || c.Interface != "" || c.SOMark != 0 || len(c.FallbackAddrs) != 0 || c.HealthFailover || c.LoadBalance {
-		return errors.New("Native cannot be combined with proxy, routing bindings or endpoint failover/balancing")
+	if c.Proxy != "" || c.SOMark != 0 || len(c.FallbackAddrs) != 0 || c.HealthFailover || c.LoadBalance {
+		return errors.New("Native cannot be combined with a chained proxy, fwmark or endpoint failover/balancing")
+	}
+	if err := validateClientBind(c.LocalAddr, c.Interface); err != nil {
+		return err
 	}
 	if _, _, err := hostPort(c.RemoteAddr, true); err != nil {
 		return fmt.Errorf("client.remote_addr: %w", err)
@@ -179,14 +194,29 @@ func ValidateServer(c *config.ServerConfig) error {
 	return nil
 }
 
-func clientJSON(n config.NaiveClientConfig, socksAddr string) ([]byte, error) {
+func clientJSON(c *config.ClientConfig, socksAddr string) ([]byte, error) {
+	n := c.Naive
 	u := url.URL{Scheme: "https", Host: n.Server, User: url.UserPassword(n.Username, n.Password)}
+	// sing-box 1.14's direct outbound owns the real TCP sockets to the Naive
+	// server. Bind there rather than on the loopback SOCKS connection that the
+	// BackPack engine makes to this helper.
+	direct := map[string]any{"type": "direct", "tag": "tunnel"}
+	if c.Interface != "" {
+		direct["bind_interface"] = c.Interface
+	}
+	if c.LocalAddr != "" {
+		ip := net.ParseIP(c.LocalAddr)
+		if ip.To4() != nil {
+			direct["inet4_bind_address"] = ip.String()
+		} else {
+			direct["inet6_bind_address"] = ip.String()
+		}
+	}
 	return json.Marshal(map[string]any{"listen": "socks://" + socksAddr, "proxy": u.String(), "log": "",
+		"outbounds": []any{direct}, "route": map[string]any{"final": "tunnel"},
 		// Without it every pooled reverse connection is a stream of ONE
 		// HTTP/2 connection, and that connection's flow-control window per
-		// round trip is the tunnel's speed: 22 Mbit/s up through the whole
-		// tunnel in the Connection Test on a 70 ms path. See
-		// config.NaiveClientConfig.Connections.
+		// round trip is the tunnel's speed. See config.NaiveClientConfig.Connections.
 		"insecure-concurrency": strconv.Itoa(n.NaiveConnections())})
 }
 
@@ -368,8 +398,11 @@ func ValidateXrayClient(c *config.ClientConfig) error {
 	if c.Transport != config.TCP || len(c.FallbackTransports) != 0 {
 		return errors.New("Xray supports only transport = tcp without transport fallbacks")
 	}
-	if c.Proxy != "" || c.LocalAddr != "" || c.Interface != "" || c.SOMark != 0 || len(c.FallbackAddrs) != 0 || c.HealthFailover || c.LoadBalance {
-		return errors.New("Xray cannot be combined with proxy, routing bindings or endpoint failover/balancing")
+	if c.Proxy != "" || c.SOMark != 0 || len(c.FallbackAddrs) != 0 || c.HealthFailover || c.LoadBalance {
+		return errors.New("Xray cannot be combined with a chained proxy, fwmark or endpoint failover/balancing")
+	}
+	if err := validateClientBind(c.LocalAddr, c.Interface); err != nil {
+		return err
 	}
 	if _, _, err := hostPort(c.RemoteAddr, true); err != nil {
 		return fmt.Errorf("client.remote_addr: %w", err)
@@ -550,15 +583,24 @@ func XrayClientJSON(c *config.ClientConfig, socksAddr string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	carrier := map[string]any{
+		"tag": "carrier", "protocol": "vless",
+		"settings": map[string]any{"vnext": []any{map[string]any{
+			"address": server, "port": serverPort, "users": []any{user},
+		}}}, "streamSettings": stream,
+	}
+	if c.LocalAddr != "" {
+		carrier["sendThrough"] = c.LocalAddr
+	}
+	if c.Interface != "" {
+		stream["sockopt"] = map[string]any{"interface": c.Interface}
+	}
 	return json.Marshal(map[string]any{
 		"log": map[string]any{"loglevel": "warning", "access": "none"},
 		"inbounds": []any{map[string]any{"tag": "local", "listen": host, "port": port, "protocol": "socks",
 			"settings": map[string]any{"auth": "noauth", "udp": false}}},
-		"outbounds": []any{map[string]any{"tag": "block", "protocol": "blackhole"}, map[string]any{
-			"tag": "carrier", "protocol": "vless", "settings": map[string]any{"vnext": []any{map[string]any{
-				"address": server, "port": serverPort, "users": []any{user},
-			}}}, "streamSettings": stream,
-		}}, "routing": routing,
+		"outbounds": []any{map[string]any{"tag": "block", "protocol": "blackhole"}, carrier},
+		"routing":   routing,
 	})
 }
 

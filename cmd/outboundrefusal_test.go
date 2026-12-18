@@ -6,18 +6,10 @@ import (
 	"github.com/backpack/backpack/config"
 )
 
-// Every transport whose data leaves by something other than the TCP dialer has
-// to be on the refusal list, or its outbound settings are accepted and ignored.
-//
-// pck was not. It shares its case in client.go with kcp and xdi — all three end
-// up in KcpConfig, which has no Outbound field — so a pck tunnel with a proxy,
-// a local_addr, an interface or an so_mark passed the check, had "the tunnel
-// server will be reached ..." written into its own log, and then dialled by
-// whatever route the kernel chose. On a multi-homed host that is the tunnel
-// leaving by the wrong uplink while the operator has been told it does not.
-//
-// The table is exhaustive on purpose: a new transport added without a decision
-// here fails this test rather than silently joining the wrong half.
+// Source-address and interface binding are supported by the stream and
+// datagram carriers. Only raw-IP spoofing bypasses the common socket dialer and
+// must reject these generic options. PCK has a separate fwmark restriction.
+// The table is exhaustive so a new transport cannot silently ignore them.
 func TestEveryTransportOutsideTheTCPDialerRefusesOutboundSettings(t *testing.T) {
 	for _, tc := range []struct {
 		transport config.TransportType
@@ -32,11 +24,11 @@ func TestEveryTransportOutsideTheTCPDialerRefusesOutboundSettings(t *testing.T) 
 		{config.WSMUX, false, "smux over a websocket over TCP"},
 		{config.WSSMUX, false, "smux over a secure websocket over TCP"},
 
-		{config.UDP, true, "datagrams, not a dialled stream"},
-		{config.KCP, true, "KCP over UDP"},
-		{config.QUIC, true, "QUIC over UDP"},
-		{config.XDI, true, "KCP inside ICMP echo, through a raw socket"},
-		{config.PCK, true, "KCP inside TCP segments built by hand, through a packet socket"},
+		{config.UDP, false, "UDP socket supports source/interface binding"},
+		{config.KCP, false, "KCP UDP socket supports source/interface binding"},
+		{config.QUIC, false, "QUIC UDP socket supports source/interface binding"},
+		{config.XDI, false, "ICMP raw socket supports source/interface binding"},
+		{config.PCK, false, "PCK packet socket supports source/interface binding"},
 		{config.SPOOF, true, "raw IP with a forged source"},
 	} {
 		if got := transportIgnoresOutbound(tc.transport); got != tc.ignores {

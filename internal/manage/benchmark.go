@@ -1,11 +1,14 @@
 package manage
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"net"
 	"sort"
 	"time"
+
+	"github.com/backpack/backpack/internal/utils/network"
 )
 
 // Path benchmarking.
@@ -60,6 +63,12 @@ func (p PathQuality) Usable() bool { return p.Err == nil && p.Received >= 2 }
 // drop ping entirely while carrying tunnel traffic perfectly well, so a ping
 // based measurement would report a dead link that is in fact fine.
 func ProbePath(target string) PathQuality {
+	return ProbePathWithOutbound(target, nil)
+}
+
+// ProbePathWithOutbound measures the same TCP path while binding every probe
+// to the requested source address and/or network interface.
+func ProbePathWithOutbound(target string, outbound *network.Outbound) PathQuality {
 	q := PathQuality{Target: target}
 
 	host, port, err := net.SplitHostPort(target)
@@ -72,7 +81,9 @@ func ProbePath(target string) PathQuality {
 	for i := 0; i < probeSamples; i++ {
 		q.Sent++
 		start := time.Now()
-		conn, err := net.DialTimeout("tcp", target, probeTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), probeTimeout)
+		conn, err := network.TcpDialerVia(ctx, outbound, target, probeTimeout, 0, false, 1, 0, 0, 0)
+		cancel()
 		if err != nil {
 			time.Sleep(probeGap)
 			continue

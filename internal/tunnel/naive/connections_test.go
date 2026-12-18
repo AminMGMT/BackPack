@@ -17,7 +17,7 @@ func TestTheNaiveClientSpreadsOverSeveralConnections(t *testing.T) {
 		set  int
 		want string
 	}{{0, "4"}, {1, "1"}, {8, "8"}} {
-		body, err := clientJSON(config.NaiveClientConfig{Server: "tunnel.example.com:443", Username: "u", Password: "p", Connections: c.set}, "127.0.0.1:1080")
+		body, err := clientJSON(&config.ClientConfig{Naive: config.NaiveClientConfig{Server: "tunnel.example.com:443", Username: "u", Password: "p", Connections: c.set}}, "127.0.0.1:1080")
 		if err != nil {
 			t.Fatal(err)
 		}

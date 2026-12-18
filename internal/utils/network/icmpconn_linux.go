@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -114,9 +115,22 @@ const xdiSockBuf = 8 << 20
 // says so plainly when it does not have it rather than failing obscurely later.
 // sockBuf sizes its buffers; 0 takes xdiSockBuf.
 func listenICMP(sockBuf int, v6 bool) (*icmp.PacketConn, error) {
+	return listenICMPWithOutbound(sockBuf, v6, nil)
+}
+
+// listenICMPWithOutbound opens the raw carrier on the chosen local address
+// and pins the socket to the selected device/mark before the first echo leaves.
+func listenICMPWithOutbound(sockBuf int, v6 bool, outbound *Outbound) (*icmp.PacketConn, error) {
 	network, addr := "ip4:icmp", "0.0.0.0"
 	if v6 {
 		network, addr = "ip6:ipv6-icmp", "::"
+	}
+	if outbound != nil && outbound.LocalAddr != "" {
+		ip := net.ParseIP(strings.Trim(strings.TrimSpace(outbound.LocalAddr), "[]"))
+		if ip == nil || (ip.To4() == nil) != v6 {
+			return nil, fmt.Errorf("xdi: local_addr %q must be an IPv%d address", outbound.LocalAddr, map[bool]int{true: 6, false: 4}[v6])
+		}
+		addr = ip.String()
 	}
 	pc, err := icmp.ListenPacket(network, addr)
 	if err != nil {
@@ -124,6 +138,12 @@ func listenICMP(sockBuf int, v6 bool) (*icmp.PacketConn, error) {
 			return nil, fmt.Errorf("xdi needs a raw ICMP socket, which requires root or CAP_NET_RAW: %w", err)
 		}
 		return nil, fmt.Errorf("xdi: could not open the ICMP socket: %w", err)
+	}
+	if outbound != nil && (outbound.Interface != "" || outbound.Mark != 0) {
+		if err := icmpSocketControlErr(pc, func(fd uintptr) error { return outbound.control(fd) }); err != nil {
+			pc.Close()
+			return nil, fmt.Errorf("xdi: could not apply the outbound socket binding: %w", err)
+		}
 	}
 	sizeICMPBuffers(pc, sockBuf)
 	return pc, nil
@@ -166,6 +186,28 @@ func icmpSocketControl(pc *icmp.PacketConn, f func(fd int)) {
 		return
 	}
 	_ = raw.Control(func(fd uintptr) { f(int(fd)) })
+}
+
+func icmpSocketControlErr(pc *icmp.PacketConn, f func(fd uintptr) error) error {
+	var under net.PacketConn
+	if p4 := pc.IPv4PacketConn(); p4 != nil {
+		under = p4.PacketConn
+	} else if p6 := pc.IPv6PacketConn(); p6 != nil {
+		under = p6.PacketConn
+	}
+	sc, ok := under.(syscall.Conn)
+	if !ok {
+		return errors.New("raw ICMP socket does not expose its file descriptor")
+	}
+	raw, err := sc.SyscallConn()
+	if err != nil {
+		return err
+	}
+	var applyErr error
+	if err := raw.Control(func(fd uintptr) { applyErr = f(fd) }); err != nil {
+		return err
+	}
+	return applyErr
 }
 
 // sendWhole makes the carrier send each packet whole or not at all: the
@@ -225,7 +267,11 @@ func newICMPServerConnWith(pc icmpSocket, token string) net.PacketConn {
 // newICMPClientConn opens the client side: it will send echo requests and read
 // the replies.
 func newICMPClientConn(token string, sockBuf int, v6 bool) (net.PacketConn, error) {
-	pc, err := listenICMP(sockBuf, v6)
+	return newICMPClientConnWithOutbound(token, sockBuf, v6, nil)
+}
+
+func newICMPClientConnWithOutbound(token string, sockBuf int, v6 bool, outbound *Outbound) (net.PacketConn, error) {
+	pc, err := listenICMPWithOutbound(sockBuf, v6, outbound)
 	if err != nil {
 		return nil, err
 	}

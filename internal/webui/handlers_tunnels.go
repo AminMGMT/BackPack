@@ -127,6 +127,19 @@ func (s *server) handleTunnelSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
+	// The source IP and interface belong to the Kharej/client side. When this
+	// form is opened on the paired Iran/server side, read those answers from the
+	// node so the operator can edit them without logging into that machine.
+	if local, ok := manage.Find(name); ok && local.Role == "server" {
+		if pair, paired := manage.PairFor(name); paired {
+			if hub := s.nodes.Runner(); hub != nil {
+				if remote := peerConnOnNode(hub, pair.Node, pair.PeerName); remote != nil {
+					set.Conn = *remote
+					set.ConnRemote = true
+				}
+			}
+		}
+	}
 	writeJSON(w, set)
 }
 
@@ -196,7 +209,16 @@ func (s *server) handleTunnelEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	writeJSON(w, s.afterEdit(req.Name, r))
+	// On the Iran/server side, Conn is filled with the paired Kharej's
+	// current values by handleTunnelSettings. Carry it across only for a server
+	// end; a client-side edit must preserve the far server's independent values.
+	var peerConn *manage.ConnTune
+	if req.Conn != nil {
+		if local, ok := manage.Find(req.Name); ok && local.Role == "server" {
+			peerConn = req.Conn
+		}
+	}
+	writeJSON(w, s.afterEditWithConn(req.Name, peerConn, r))
 }
 
 // alsoOnNode drives the same service on the other server.
@@ -268,6 +290,10 @@ func (s *server) alsoOnNode(name, action string) map[string]any {
 // legitimate, the node applies its own rollback if the new configuration will
 // not start there, and an operator told exactly which end is behind can fix it.
 func (s *server) afterEdit(name string, r *http.Request) map[string]any {
+	return s.afterEditWithConn(name, nil, r)
+}
+
+func (s *server) afterEditWithConn(name string, peerConn *manage.ConnTune, r *http.Request) map[string]any {
 	out := map[string]any{"status": "ok"}
 	nodeName, ok := manage.NodeFor(name)
 	if !ok {
@@ -287,7 +313,7 @@ func (s *server) afterEdit(name string, r *http.Request) map[string]any {
 	// far end's own connectivity is not in it. Sending an empty drawer would
 	// clear the proxy or the interface that was set when it was created, so the
 	// push reads the far end's current ones back off the node instead.
-	if _, err := s.pushPeerEnd(hub, nodeName, name, nil, r); err != nil {
+	if _, err := s.pushPeerEnd(hub, nodeName, name, peerConn, r); err != nil {
 		out["status"] = "partial"
 		out["peerError"] = err.Error()
 		out["peerHint"] = "This end changed and " + nodeName + " did not. " +

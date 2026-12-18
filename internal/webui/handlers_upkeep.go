@@ -51,14 +51,20 @@ func (s *server) handleTunnelLinkApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var form struct {
-		Link string `json:"link"`
-		Name string `json:"name"`
+		Link string           `json:"link"`
+		Name string           `json:"name"`
+		Conn *manage.ConnTune `json:"conn"`
 	}
 	if err := decodeJSON(w, r, &form); err != nil {
 		http.Error(w, "could not read the form: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	out, err := linkApply(form.Link, manage.LinkApplyOptions{Name: strings.TrimSpace(form.Name)})
+	opts := manage.LinkApplyOptions{Name: strings.TrimSpace(form.Name)}
+	if form.Conn != nil {
+		opts.LocalAddr = strings.TrimSpace(form.Conn.LocalAddr)
+		opts.Interface = strings.TrimSpace(form.Conn.Interface)
+	}
+	out, err := linkApply(form.Link, opts)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

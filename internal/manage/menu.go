@@ -297,6 +297,8 @@ func editPortsMenu(name string) {
 			actions[idx]()
 		} else {
 			tui.Info("Iran Address   : " + spec.RemoteAddr)
+			tui.Info("Outbound IP    : " + displayNone(spec.LocalAddr))
+			tui.Info("Outbound Iface : " + displayNone(spec.Interface))
 			tui.Info("Transport      : " + transportLabel(selectedTransport(spec)))
 			tui.Info("Backups        : " + fallbackSummary(spec.FallbackAddrs))
 			tui.Info("Fallbacks      : " + chainSummary(spec.Transport, spec.FallbackTransports))
@@ -318,6 +320,7 @@ func editPortsMenu(name string) {
 			opts := []tui.Option{
 				{Title: "Tunnel Port", Desc: "must match the Iran side"},
 				{Title: "Iran Address", Desc: "IP or domain"},
+				{Title: "Outbound IP / Interface", Desc: "choose this Kharej server's source address and network device"},
 				{Title: "Transport", Desc: "keeps the token"},
 				{Title: "Backup Addresses", Desc: "failover when the main IP is blocked"},
 				{Title: "Fallback Transports", Desc: "failover when the transport is blocked"},
@@ -327,6 +330,7 @@ func editPortsMenu(name string) {
 			actions := []func(){
 				func() { changeTunnelPort(name, spec) },
 				func() { changeClientHost(name, spec) },
+				func() { editClientOutbound(name, spec) },
 				func() { changeTunnelTransport(name, spec) },
 				func() { changeFallbackAddrs(name, spec) },
 				func() { changeFallbackTransports(name, spec) },
@@ -382,6 +386,59 @@ func editPortsMenu(name string) {
 			actions[idx]()
 		}
 	}
+}
+
+// editClientOutbound changes only the kharej-side source bind. The Iran
+// endpoint remains a separate Edit entry (Iran Address).
+func editClientOutbound(name string, spec TunnelSpec) {
+	if spec.Role != "client" {
+		tui.Error("Outbound IP and interface belong to the Kharej/client side.")
+		tui.PressEnter()
+		return
+	}
+	fmt.Println()
+	tui.Title("Outbound Routing — " + name)
+	tui.Info("Current source IP: " + displayNone(spec.LocalAddr))
+	tui.Info("Current interface: " + displayNone(spec.Interface))
+	if names := routableInterfaces(); len(names) > 0 {
+		tui.Info("Available interfaces: " + strings.Join(names, ", "))
+	}
+	local := strings.TrimSpace(tui.PromptDefault("Source IP (Blank = Automatic)", spec.LocalAddr))
+	if local != "" {
+		if net.ParseIP(local) == nil {
+			tui.Error("Source IP must be a literal IPv4 or IPv6 address.")
+			tui.PressEnter()
+			return
+		}
+		if !LocalAddrExists(local) {
+			tui.Error("That source IP is not assigned to this server.")
+			tui.PressEnter()
+			return
+		}
+	}
+	iface := strings.TrimSpace(tui.PromptDefault("Outbound Interface (Blank = Automatic)", spec.Interface))
+	if iface != "" {
+		if _, err := net.InterfaceByName(iface); err != nil {
+			tui.Error("No such interface: " + err.Error())
+			tui.PressEnter()
+			return
+		}
+	}
+	spec.LocalAddr, spec.Interface = local, iface
+	if err := applySpec(spec); err != nil {
+		tui.Error("Failed: " + err.Error())
+		tui.PressEnter()
+		return
+	}
+	tui.Success("Outbound IP / Interface Saved — Restarted.")
+	tui.PressEnter()
+}
+
+func displayNone(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return "automatic"
+	}
+	return value
 }
 
 // changeTunnelPort prompts for and applies a new tunnel (control) port.

@@ -2414,13 +2414,35 @@ func (c *ctCoordinator) close() {
 	c.sockets.close()
 }
 
+type ctOutboundContextKey struct{}
+
+func ctWithOutbound(ctx context.Context, outbound *network.Outbound) context.Context {
+	if outbound == nil || !outbound.IsSet() {
+		return ctx
+	}
+	return context.WithValue(ctx, ctOutboundContextKey{}, outbound)
+}
+
+func ctOutboundFromContext(ctx context.Context) *network.Outbound {
+	out, _ := ctx.Value(ctOutboundContextKey{}).(*network.Outbound)
+	return out
+}
+
 // ctAskContext puts one question to the coordinator over TCP and then UDP,
-// stopping the dial and any pending reply when the test is cancelled.
+// stopping the dial and any pending reply when the test is cancelled. When the
+// Kharej selected a source binding, the coordinator channel uses it too.
 func ctAskContext(ctx context.Context, host string, port int, line string) (string, error) {
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
+	outbound := ctOutboundFromContext(ctx)
 	var last error
-	for _, network := range []string{"tcp", "udp"} {
-		conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, addr)
+	for _, networkName := range []string{"tcp", "udp"} {
+		var conn net.Conn
+		var err error
+		if networkName == "udp" {
+			conn, err = network.DialUDPContext(ctx, outbound, addr, 5*time.Second)
+		} else {
+			conn, err = network.TcpDialerVia(ctx, outbound, addr, 5*time.Second, 0, false, 1, 0, 0, 0)
+		}
 		if err != nil {
 			last = err
 			continue
@@ -2431,7 +2453,7 @@ func ctAskContext(ctx context.Context, host string, port int, line string) (stri
 		if err == nil {
 			buf := make([]byte, 8192)
 			var n int
-			if network == "udp" {
+			if networkName == "udp" {
 				n, err = conn.Read(buf)
 			} else {
 				n, err = io.ReadFull(conn, buf)
@@ -2461,12 +2483,21 @@ func ctAskContext(ctx context.Context, host string, port int, line string) (stri
 // every couple of seconds while the test runs. Everything it started is
 // stopped before it returns.
 func RunConnTestKharej(ctx context.Context, raw string, out io.Writer, live func([]ConnTestResult)) ([]ConnTestResult, ConnTestBest, error) {
+	return RunConnTestKharejWithOutbound(ctx, raw, out, live, nil)
+}
+
+// RunConnTestKharejWithOutbound runs the complete test suite while pinning the
+// Kharej-side tunnel clients and coordinator requests to the requested source.
+// This binding exists only for the test run and does not change any saved
+// tunnel configuration.
+func RunConnTestKharejWithOutbound(ctx context.Context, raw string, out io.Writer, live func([]ConnTestResult), outbound *network.Outbound) ([]ConnTestResult, ConnTestBest, error) {
+	ctx = ctWithOutbound(ctx, outbound)
 	addr, err := parseConnTestLink(raw)
 	if err != nil {
 		return nil, ConnTestBest{}, err
 	}
 	if len(addr.Routes) > 0 {
-		paths, err := runConnTestSuiteKharej(ctx, addr.Routes, out, nil)
+		paths, err := runConnTestSuiteKharejWithOutbound(ctx, addr.Routes, out, nil, outbound)
 		var rows []ConnTestResult
 		for _, p := range paths {
 			rows = append(rows, p.Rows...)
@@ -2480,10 +2511,15 @@ func RunConnTestKharej(ctx context.Context, raw string, out io.Writer, live func
 	if err != nil {
 		return nil, ConnTestBest{}, err
 	}
-	return runConnTestKharejLink(ctx, link, out, live)
+	return runConnTestKharejLinkWithOutbound(ctx, link, out, live, outbound)
 }
 
 func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer, live func([]ConnTestResult)) ([]ConnTestResult, ConnTestBest, error) {
+	return runConnTestKharejLinkWithOutbound(ctx, link, out, live, ctOutboundFromContext(ctx))
+}
+
+func runConnTestKharejLinkWithOutbound(ctx context.Context, link ConnTestLink, out io.Writer, live func([]ConnTestResult), outbound *network.Outbound) ([]ConnTestResult, ConnTestBest, error) {
+	ctx = ctWithOutbound(ctx, outbound)
 	until := time.Unix(link.Until, 0)
 	if time.Now().After(until) {
 		return nil, ConnTestBest{}, fmt.Errorf("this test link has expired — start a new test on the Iran server")
@@ -2579,6 +2615,19 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 					_, _ = ctAskContext(ctx, link.Host, link.Coord, "skip "+link.Tok+" "+c.Tr)
 				}
 				continue
+			}
+			if outbound != nil {
+				if err := applyLinkOutbound(&spec, LinkApplyOptions{
+					LocalAddr: outbound.LocalAddr,
+					Interface: outbound.Interface,
+				}); err != nil {
+					local[c.Kind+"/"+ctTestName(c)] = err.Error()
+					continue
+				}
+				if err := validateManagedSpec(spec); err != nil {
+					local[c.Kind+"/"+ctTestName(c)] = err.Error()
+					continue
+				}
 			}
 			if managedTransport(c.Tr) {
 				probe := ctProbeHTTPS(ctx, spec)

@@ -3,8 +3,10 @@ package webui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/backpack/backpack/internal/alerthist"
@@ -12,6 +14,7 @@ import (
 	"github.com/backpack/backpack/internal/manage"
 	"github.com/backpack/backpack/internal/node"
 	"github.com/backpack/backpack/internal/tunhist"
+	"github.com/backpack/backpack/internal/utils/network"
 )
 
 // The read-only monitoring endpoints: health checks, alert history and the
@@ -100,6 +103,13 @@ func (s *server) handleLinkTest(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "unknown tunnel", http.StatusBadRequest)
 			return
 		}
+		outbound := &network.Outbound{
+			LocalAddr: strings.TrimSpace(r.URL.Query().Get("localAddr")),
+			Interface: strings.TrimSpace(r.URL.Query().Get("interface")),
+		}
+		// The source IP and interface are validated on the machine that will
+		// actually dial. They may not exist on this panel's host when the test
+		// is sent to a paired Kharej node.
 		// The measurement is taken where the dialling happens.
 		//
 		// On this machine that is a client-role tunnel. A server-role one has
@@ -155,15 +165,18 @@ func (s *server) handleLinkTest(w http.ResponseWriter, r *http.Request) {
 			func(ctx context.Context, p *control.Progress) (any, error) {
 				var res linkTestResult
 				if runOn == "" {
+					if err := outbound.Validate(); err != nil {
+						return nil, fmt.Errorf("invalid test source binding: %w", err)
+					}
 					p.Step("measuring from this server")
-					res = manage.MeasureLink(t)
+					res = manage.MeasureLinkWithOutbound(t, outbound)
 				} else {
 					// Taken on the machine that dials, and labelled with it: a
 					// latency figure without the place it was measured from is
 					// a number about somebody else's path.
 					p.Step("measuring from %s", runOn)
 					if err := s.nodes.Runner().Call(runOn, node.OpLinkTest,
-						node.NameRequest{Name: peerName}, &res); err != nil {
+						node.LinkTestRequest{Name: peerName, LocalAddr: outbound.LocalAddr, Interface: outbound.Interface}, &res); err != nil {
 						res = linkTestResult{Name: name, Error: err.Error()}
 					}
 					res.Name, res.RanOn = name, runOn

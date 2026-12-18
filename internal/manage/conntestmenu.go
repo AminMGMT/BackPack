@@ -3,12 +3,14 @@ package manage
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 
 	"github.com/backpack/backpack/internal/tui"
+	"github.com/backpack/backpack/internal/utils/network"
 )
 
 // ConnectionTest is main-menu option 0, Connection Test: which transports work between
@@ -29,7 +31,8 @@ func ConnectionTest() {
 		if raw == "" {
 			return
 		}
-		RunConnTestKharejTUI(raw)
+		outbound := promptConnTestOutbound()
+		RunConnTestKharejTUIWithOutbound(raw, outbound)
 		tui.PressEnter()
 	case 2:
 		connTestHistoryMenu()
@@ -158,13 +161,64 @@ func ctChooseTransports(direct bool) ([]string, bool) {
 	}
 }
 
+// promptConnTestOutbound optionally gathers the source address and device on
+// the Kharej. It is intentionally not offered on the Iran side, which listens
+// rather than creating the tunnel sockets under test.
+func promptConnTestOutbound() *network.Outbound {
+	if !tui.Confirm("Choose Source IP / Interface For This Test", false) {
+		return nil
+	}
+	var out network.Outbound
+	if names := routableInterfaces(); len(names) > 0 {
+		tui.Info("Interfaces: " + strings.Join(names, ", "))
+	}
+	for {
+		iface := strings.TrimSpace(tui.PromptDefault("Outbound Interface (Blank = Automatic)", ""))
+		if iface == "" {
+			break
+		}
+		if _, err := net.InterfaceByName(iface); err != nil {
+			tui.Error("No such interface: " + err.Error())
+			continue
+		}
+		out.Interface = iface
+		break
+	}
+	for {
+		local := strings.TrimSpace(tui.PromptDefault("Source IP (Blank = Automatic)", ""))
+		if local == "" {
+			break
+		}
+		if net.ParseIP(local) == nil {
+			tui.Error("Enter a literal IPv4 or IPv6 address.")
+			continue
+		}
+		if !LocalAddrExists(local) {
+			tui.Error("That IP is not assigned to this server. Add it to the interface first, or leave it blank.")
+			continue
+		}
+		out.LocalAddr = local
+		break
+	}
+	if !out.IsSet() {
+		return nil
+	}
+	return &out
+}
+
 // RunConnTestKharejTUI runs the kharej side and prints the verdict.
 func RunConnTestKharejTUI(raw string) bool {
+	return RunConnTestKharejTUIWithOutbound(raw, nil)
+}
+
+// RunConnTestKharejTUIWithOutbound is the interactive test runner with an
+// optional temporary source binding.
+func RunConnTestKharejTUIWithOutbound(raw string, outbound *network.Outbound) bool {
 	if a, err := parseConnTestLink(raw); err == nil && len(a.Routes) > 0 {
 		ctx, stop := connTestContext()
 		defer stop()
 		board := &ctPathBoard{}
-		paths, err := runConnTestSuiteKharej(ctx, a.Routes, os.Stdout, board.update)
+		paths, err := runConnTestSuiteKharejWithOutbound(ctx, a.Routes, os.Stdout, board.update, outbound)
 		board.abandon()
 		ctSuiteSummary(os.Stdout, paths)
 		ctSaveHistory("kharej", ctHistoryPreset(paths), paths, err == nil && ctx.Err() == nil)
@@ -184,13 +238,13 @@ func RunConnTestKharejTUI(raw string) bool {
 	}
 	ctMenuStage(os.Stdout, "1", "Connecting to Iran", "Fetching the test settings and starting this side's tunnels.")
 	var board *ctBoard
-	results, best, err := RunConnTestKharej(ctx, raw, os.Stdout, func(rows []ConnTestResult) {
+	results, best, err := RunConnTestKharejWithOutbound(ctx, raw, os.Stdout, func(rows []ConnTestResult) {
 		if board == nil {
 			fmt.Println()
 			board = newCTBoard(os.Stdout, title)
 		}
 		board.setAll(rows)
-	})
+	}, outbound)
 	if err != nil {
 		if board != nil {
 			board.abandon()

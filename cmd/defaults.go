@@ -714,23 +714,17 @@ func checkOutbound(cfg *config.Config) error {
 		return fmt.Errorf("invalid outbound setting: %v", err)
 	}
 
-	// The datagram transports carry their data outside the TCP dialer entirely,
-	// so none of this would reach it. Half-applying would be worse than
-	// refusing: on udp the control channel is TCP and would honour every one of
-	// these settings, while the data went out by whatever route the kernel
-	// chose. The tunnel would come up and quietly leave by the wrong link — or,
-	// with a proxy, come up and carry nothing at all. On kcp, xdi, pck and quic
-	// not even the control channel is TCP, so the settings would be accepted and
-	// then ignored outright.
-	//
-	// pck was missing from this list for as long as it existed. It shares its
-	// case in client.go with kcp and xdi and, like them, carries everything
-	// through a packet socket that KcpConfig has no Outbound field to reach —
-	// so a pck tunnel passed this check, was told "the tunnel server will be
-	// reached ..." in its own log, and then dialled by whatever route the
-	// kernel chose. That is the exact failure the function exists to prevent.
+	// Raw-IP spoofing has its own forged-source/interface controls and cannot
+	// use the ordinary outbound socket binding. PCK uses a packet socket and
+	// therefore has no SO_MARK path; its source IP and interface are supported.
 	if transportIgnoresOutbound(cfg.Client.Transport) {
-		return fmt.Errorf("proxy, local_addr, interface and so_mark are not supported on the %s transport: its data is not carried over the TCP dialer these settings apply to. Use tcp, tcpmux, ws, wss or wsmux, or remove them.", cfg.Client.Transport)
+		return fmt.Errorf("outbound bindings are not supported on %s; use that carrier's own source/interface settings", cfg.Client.Transport)
+	}
+	if cfg.Client.Transport == config.PCK && cfg.Client.SOMark != 0 {
+		return fmt.Errorf("so_mark is not supported on pck packet sockets; use local_addr or interface")
+	}
+	if proxy != nil && transportUsesDatagrams(cfg.Client.Transport) {
+		return fmt.Errorf("proxy cannot carry %s: a TCP proxy cannot relay this transport's UDP/ICMP carrier; remove proxy and use local_addr/interface instead", cfg.Client.Transport)
 	}
 
 	logger.Infof("the tunnel server will be reached %s", out)
@@ -745,7 +739,15 @@ func checkOutbound(cfg *config.Config) error {
 // and the only defect this has ever had was a transport missing from the list.
 func transportIgnoresOutbound(t config.TransportType) bool {
 	switch t {
-	case config.UDP, config.KCP, config.XDI, config.PCK, config.QUIC, config.SPOOF:
+	case config.SPOOF:
+		return true
+	}
+	return false
+}
+
+func transportUsesDatagrams(t config.TransportType) bool {
+	switch t {
+	case config.UDP, config.KCP, config.XDI, config.PCK, config.QUIC:
 		return true
 	}
 	return false

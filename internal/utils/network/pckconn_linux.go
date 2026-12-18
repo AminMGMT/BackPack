@@ -61,6 +61,9 @@ type PcapCarrier struct {
 	// discoverEgress.
 	Interface  string
 	GatewayMAC string
+	// LocalAddr pins the packet source IP on the selected interface. Empty
+	// leaves source selection to the route, as before.
+	LocalAddr string
 	// Flags is the cycle of TCP flag combinations stamped on outgoing segments,
 	// one per packet. Empty means PSH+ACK on every segment.
 	Flags []TCPFlags
@@ -128,6 +131,7 @@ type pckConn struct {
 	toward     net.IP
 	ifaceName  string // as configured; "" means the route decides
 	gatewayMAC string
+	localAddr  string // optional source override; empty lets the route decide
 	// localIP is the address the port reservation and the guard rules name; a
 	// link that comes back with another one cannot be swapped in.
 	localIP net.IP
@@ -221,7 +225,7 @@ func newPckConn(server bool, listenPort uint16, carrier PcapCarrier) (net.Packet
 	if toward == nil {
 		toward = net.IPv4(1, 1, 1, 1).To4()
 	}
-	egress, err := discoverEgress(toward, carrier.Interface, carrier.GatewayMAC)
+	egress, err := discoverEgressWithSource(toward, carrier.Interface, carrier.GatewayMAC, carrier.LocalAddr)
 	if err != nil && server && carrier.Interface == "" {
 		// A server refusing to start because it has no route to 1.1.1.1.
 		//
@@ -238,7 +242,7 @@ func newPckConn(server bool, listenPort uint16, carrier PcapCarrier) (net.Packet
 		// carry them will do, and an interface chosen wrongly is recoverable
 		// with pck_interface where refusing to start is not.
 		if name := firstUsableIface(); name != "" {
-			egress, err = discoverEgress(toward, name, carrier.GatewayMAC)
+			egress, err = discoverEgressWithSource(toward, name, carrier.GatewayMAC, carrier.LocalAddr)
 		}
 	}
 	if err != nil {
@@ -254,6 +258,7 @@ func newPckConn(server bool, listenPort uint16, carrier PcapCarrier) (net.Packet
 		toward:     toward,
 		ifaceName:  carrier.Interface,
 		gatewayMAC: carrier.GatewayMAC,
+		localAddr:  carrier.LocalAddr,
 		localIP:    egress.LocalIP,
 		port:       carrier.Port,
 		server:     server,
@@ -377,7 +382,7 @@ func reservePckClientPort(id string, base uint16, ip net.IP) (uint16, *os.File, 
 
 // resolveEgress finds the egress again, the way newPckConn found it first.
 func (c *pckConn) resolveEgress() (*pckEgress, error) {
-	e, err := discoverEgress(c.toward, c.ifaceName, c.gatewayMAC)
+	e, err := discoverEgressWithSource(c.toward, c.ifaceName, c.gatewayMAC, c.localAddr)
 	if err != nil && c.server && c.ifaceName == "" {
 		if name := firstUsableIface(); name != "" {
 			e, err = discoverEgress(c.toward, name, c.gatewayMAC)

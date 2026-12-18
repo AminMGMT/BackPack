@@ -74,6 +74,9 @@ type KCPSettings struct {
 	// thing this changes is which kind of socket the datagrams ride in. See
 	// icmpconn_linux.go.
 	UseICMP bool
+	// Outbound binds client carrier sockets to a chosen local address, device
+	// or routing mark. It is intentionally ignored by server listeners.
+	Outbound *Outbound
 	// Pck, when set, carries the KCP session inside TCP segments this process
 	// builds and reads through a packet socket — the "TCP + PCK" transport.
 	// Again only the packet layer differs. Unlike Spoof it forges no address:
@@ -383,7 +386,7 @@ func KCPDialContext(ctx context.Context, remoteAddr, token string, s KCPSettings
 
 	var session *kcp.UDPSession
 	if s.UseICMP {
-		conn, err := newICMPClientConn(token, max(s.SO_RCVBUF, s.SO_SNDBUF), ipAddr.IP.To4() == nil)
+		conn, err := newICMPClientConnWithOutbound(token, max(s.SO_RCVBUF, s.SO_SNDBUF), ipAddr.IP.To4() == nil, s.Outbound)
 		if err != nil {
 			return nil, err
 		}
@@ -424,8 +427,27 @@ func KCPDialContext(ctx context.Context, remoteAddr, token string, s KCPSettings
 			return nil, fmt.Errorf("pck: failed to open the KCP session: %w", err)
 		}
 	} else {
-		session, err = kcp.DialWithOptions(remoteAddr, block, s.DataShards, s.ParityShards)
+		// kcp-go's convenience dialer owns its own UDP socket and therefore
+		// cannot honour local_addr/interface. Give it a socket that we created
+		// with the same outbound binding as the other carriers.
+		udpConn, dialErr := ListenUDPContext(ctx, s.Outbound, ":0")
+		if dialErr != nil {
+			return nil, fmt.Errorf("kcp: failed to bind local UDP socket for %s: %w", remoteAddr, dialErr)
+		}
+		if s.SO_RCVBUF > 0 {
+			_ = udpConn.SetReadBuffer(s.SO_RCVBUF)
+		}
+		if s.SO_SNDBUF > 0 {
+			_ = udpConn.SetWriteBuffer(s.SO_SNDBUF)
+		}
+		remoteUDP, parseErr := net.ResolveUDPAddr("udp", remoteAddr)
+		if parseErr != nil {
+			udpConn.Close()
+			return nil, parseErr
+		}
+		session, err = ownedKCPSession(remoteUDP, block, s.DataShards, s.ParityShards, udpConn)
 		if err != nil {
+			udpConn.Close()
 			return nil, fmt.Errorf("kcp: failed to dial %s: %w", remoteAddr, err)
 		}
 	}

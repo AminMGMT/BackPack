@@ -1,6 +1,10 @@
 package manage
 
-import "time"
+import (
+	"time"
+
+	"github.com/backpack/backpack/internal/utils/network"
+)
 
 // Measuring the path a tunnel runs over.
 //
@@ -44,7 +48,14 @@ type LinkTestResult struct {
 //
 // Named apart from the CLI's LinkTest screen, which is the menu around it.
 func MeasureLink(t Tunnel) LinkTestResult {
-	q := ProbePath(t.Addr)
+	return MeasureLinkWithOutbound(t, nil)
+}
+
+// MeasureLinkWithOutbound keeps the test's source binding separate from the
+// tunnel's saved configuration: the caller may test a different public IP
+// without editing or restarting the tunnel.
+func MeasureLinkWithOutbound(t Tunnel, outbound *network.Outbound) LinkTestResult {
+	q := ProbePathWithOutbound(t.Addr, outbound)
 	res := LinkTestResult{
 		Name:     t.Name,
 		Target:   q.Target,

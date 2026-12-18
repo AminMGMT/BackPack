@@ -53,6 +53,7 @@ type QuicConfig struct {
 	AggressivePool bool
 	SO_RCVBUF      int
 	SO_SNDBUF      int
+	Outbound       *network.Outbound
 }
 
 func (c *QuicConfig) settings() network.QUICSettings {
@@ -62,6 +63,7 @@ func (c *QuicConfig) settings() network.QUICSettings {
 		MaxIdleTimeout:  quicIdleTimeout(c.KeepAlive),
 		SO_RCVBUF:       c.SO_RCVBUF,
 		SO_SNDBUF:       c.SO_SNDBUF,
+		Outbound:        c.Outbound,
 	}
 }
 

@@ -45,3 +45,6 @@ func ValidateConfigFile(path string) []string { return spec.ValidateConfigFile(p
 // ConfigUnparsable opens the problem ValidateConfigFile reports for a file that
 // does not parse.
 const ConfigUnparsable = spec.Unparsable
+
+// LocalAddrExists reports whether a literal source address is assigned to this host.
+func LocalAddrExists(host string) bool { return spec.LocalAddrExists(host) }

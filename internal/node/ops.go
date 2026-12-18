@@ -14,6 +14,7 @@ import (
 	"github.com/backpack/backpack/internal/geo"
 	"github.com/backpack/backpack/internal/manage"
 	"github.com/backpack/backpack/internal/sysstat"
+	"github.com/backpack/backpack/internal/utils/network"
 )
 
 // ApplyRequest is the complete desired state of one tunnel.
@@ -36,6 +37,14 @@ type ApplyRequest struct {
 // NameRequest addresses one tunnel.
 type NameRequest struct {
 	Name string `json:"name"`
+}
+
+// LinkTestRequest carries a temporary source binding for a link test. It is
+// never stored in the tunnel configuration.
+type LinkTestRequest struct {
+	Name      string `json:"name"`
+	LocalAddr string `json:"localAddr,omitempty"`
+	Interface string `json:"interface,omitempty"`
 }
 
 // Execute performs one operation and returns the answer.
@@ -104,7 +113,7 @@ func Execute(req Request) Response {
 		return okBody(LogsResult{Name: lr.Name, Text: manage.Logs(lr.Name, lines)})
 
 	case OpLinkTest:
-		var nr NameRequest
+		var nr LinkTestRequest
 		if err := json.Unmarshal(req.Body, &nr); err != nil {
 			return failf("malformed link test request")
 		}
@@ -115,7 +124,11 @@ func Execute(req Request) Response {
 		if can, why := manage.LinkTestable(t); !can {
 			return failf("%s", why)
 		}
-		return okBody(manage.MeasureLink(t))
+		out := &network.Outbound{LocalAddr: nr.LocalAddr, Interface: nr.Interface}
+		if err := out.Validate(); err != nil {
+			return failf("invalid test source binding: %v", err)
+		}
+		return okBody(manage.MeasureLinkWithOutbound(t, out))
 
 	case OpDelete:
 		var nr NameRequest

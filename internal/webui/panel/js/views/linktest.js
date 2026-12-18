@@ -103,9 +103,8 @@ function paint(root, res, current) {
 
 /* The two cases the server refuses before it probes anything. */
 function refusal(t) {
-  if (t.role !== 'client') return [
-    'The link test runs on the client (kharej) side, which dials out.',
-    'A server tunnel waits to be dialled and has nothing to probe. Run it from the kharej side.'];
+  // A server-side tunnel can still be tested when its paired Kharej client is
+  // managed by this panel; the API runs the probe on that node.
   if (['udp', 'kcp', 'quic'].includes(t.transport)) return [
     'A UDP tunnel can’t be probed over TCP — its metrics (loss, FEC repairs) measure the link.',
     'A TCP connect would report a working datagram tunnel as dead. Use the metrics screen.'];
@@ -158,7 +157,9 @@ export async function linkTestView(ctx) {
       run?.addEventListener('click', async () => {
         run.disabled = true; run.textContent = 'Probing…';
         $$('.c8', root).forEach(c => { c.className = 'c8'; });
-        try { await api.linkTestRun(name); }
+        const localAddr = root.querySelector('#src8')?.value.trim() || '';
+        const iface = root.querySelector('#iface8')?.value.trim() || '';
+        try { await api.linkTestRun(name, { localAddr, interface: iface }); }
         catch (e) { oops(e, name); run.disabled = false; return; }
         poll = setInterval(tick, 900);
       });

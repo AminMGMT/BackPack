@@ -18,6 +18,7 @@ type PcapCarrier struct {
 	Port       uint16
 	Token      string
 	Interface  string
+	LocalAddr  string
 	GatewayMAC string
 	Flags      []TCPFlags
 	PeerIP     string

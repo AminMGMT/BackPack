@@ -144,7 +144,7 @@ export const tunnelSuggest = () => get('/api/tunnel/suggest?what=port');
 
 /* ---- CLI: 1 Setup Iran / 2 Setup Kharej ---------------------------------- */
 export const tunnelCreate = payload => post('/api/tunnel/create', payload);
-export const linkApply = (link, name = '') => post('/api/tunnel/link/apply', { link, name });
+export const linkApply = (link, name = '', conn = null) => post('/api/tunnel/link/apply', { link, name, ...(conn ? { conn } : {}) });
 export const directOptions  = () => get('/api/direct/options');
 /* What a direct tunnel on this side should start out as: a subnet nothing here
    is using, an interface name that is free, and a preset. The endpoint and its
@@ -161,8 +161,12 @@ export const nativeCreate   = payload => post('/api/native/create', payload);
 /* ---- CLI: Manage → Health Check / Link Test -------------------------------- */
 export const health = () => get('/api/health');
 export const linkTestStatus = () => get('/api/linktest');
-export const linkTestRun = name =>
-  post('/api/linktest?name=' + encodeURIComponent(name));
+export const linkTestRun = (name, opts = {}) => {
+  const q = new URLSearchParams({ name });
+  if (opts.localAddr) q.set('localAddr', opts.localAddr);
+  if (opts.interface) q.set('interface', opts.interface);
+  return post('/api/linktest?' + q.toString());
+};
 
 /* ---- CLI: Manage → Tunnel Metrics, and the long view --------------------- */
 /* Plain text, not JSON — the handler writes journald's own output. */

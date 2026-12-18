@@ -47,6 +47,10 @@ type UdpConfig struct {
 	SO_SNDBUF int
 	// Guard is the peer handshake's policy and key; see network.PeerGuard.
 	Guard *network.PeerGuard
+	// Outbound binds the tunnel's own control and data sockets to the selected
+	// source address/interface. Local backend UDP sockets intentionally remain
+	// unbound to this public uplink.
+	Outbound *network.Outbound
 }
 
 func NewUDPClient(parentCtx context.Context, config *UdpConfig, logger *logrus.Logger) *UdpTransport {
@@ -93,7 +97,7 @@ func (c *UdpTransport) channelDialer() {
 		case <-c.state.Ctx().Done():
 			return
 		default:
-			tunnelTCPConn, err := network.TcpDialer(c.state.Ctx(), c.config.Endpoints.Current(), c.config.DialTimeOut, 30, true, 3, 0, 0, 0)
+			tunnelTCPConn, err := network.TcpDialerVia(c.state.Ctx(), c.config.Outbound, c.config.Endpoints.Current(), c.config.DialTimeOut, 30, true, 3, 0, 0, 0)
 			if err != nil {
 				if c.state.Ctx().Err() != nil {
 					return
@@ -196,7 +200,7 @@ func (c *UdpTransport) tunnelDialer() {
 	// Next() rather than Current(): with load balancing enabled the pool
 	// spreads its connections over every configured endpoint, so one
 	// congested route only slows its own share of the traffic.
-	tunConn, err := dialUDPContext(ctx, c.config.DialTimeOut, c.config.Endpoints.Next())
+	tunConn, err := network.DialUDPContext(ctx, c.config.Outbound, c.config.Endpoints.Next(), c.config.DialTimeOut)
 	if err != nil {
 		c.logger.Error("failed to connect to server:", err)
 		return

@@ -74,6 +74,7 @@ type KcpConfig struct {
 	PckInterface  string
 	PckGatewayMAC string
 	PckFlags      []string
+	Outbound      *network.Outbound
 }
 
 // transportLabel is what the panel and logs call this transport — XDI over ICMP
@@ -103,6 +104,7 @@ func (c *KcpConfig) settings() network.KCPSettings {
 		SO_RCVBUF:    c.SO_RCVBUF,
 		SO_SNDBUF:    c.SO_SNDBUF,
 		UseICMP:      c.UseICMP,
+		Outbound:     c.Outbound,
 	}
 	if c.UsePck {
 		// The flag cycle is validated at load time (checkPck); an unparseable
@@ -115,6 +117,15 @@ func (c *KcpConfig) settings() network.KCPSettings {
 			Interface:  c.PckInterface,
 			GatewayMAC: c.PckGatewayMAC,
 			Flags:      flags,
+		}
+		if c.Outbound != nil {
+			// The generic outbound interface is the one selected by the operator
+			// for all tunnel carriers. PCK's older pck_interface remains a
+			// backwards-compatible override when no generic interface is set.
+			if c.Outbound.Interface != "" {
+				s.Pck.Interface = c.Outbound.Interface
+			}
+			s.Pck.LocalAddr = c.Outbound.LocalAddr
 		}
 	}
 	// Every carrier of the KCP family gets the path control: pck since

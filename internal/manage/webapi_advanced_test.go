@@ -1,6 +1,8 @@
 package manage
 
 import (
+	"encoding/json"
+	"net"
 	"strings"
 	"testing"
 
@@ -188,6 +190,10 @@ func TestConnectionOptionsAreRefusedWhereTheyCannotWork(t *testing.T) {
 	if err := (ConnTune{EdgeIP: "104.16.0.1"}).apply(&tcp, "4443"); err == nil {
 		t.Error("a CDN edge IP was accepted for a non-websocket transport")
 	}
+	pck := TunnelSpec{Role: "client", Transport: "pck"}
+	if err := (ConnTune{LocalAddr: "2001:db8::10"}).apply(&pck, "4443"); err == nil {
+		t.Error("an IPv6 source was accepted for PCK, whose packet socket is IPv4-only")
+	}
 	// Simple auth only means anything where there is TLS to terminate.
 	if err := (ConnTune{SimpleAuth: true}).apply(&tcp, "4443"); err != nil {
 		t.Fatal(err)
@@ -296,5 +302,44 @@ func TestOnlyTheTransportsWithTheProofHandshakeSupportIt(t *testing.T) {
 		if SupportsPeerAuth(tr) {
 			t.Errorf("%s should not", tr)
 		}
+	}
+}
+
+// Editing only the Kharej source binding in the paired-node form must not
+// clear connectivity settings that are intentionally not exposed in that form.
+func TestSparseConnTuneKeepsExistingConnectionSettings(t *testing.T) {
+	peerAuth := true
+	base := ConnTune{
+		SimpleAuth: true, EdgeIP: "104.16.0.1", Proxy: "socks5://127.0.0.1:1080",
+		Interface: "old0", LocalAddr: "192.0.2.10",
+		FallbackAddrs: "198.51.100.10:443, 198.51.100.11:443",
+		LoadBalance:   true, PeerAuth: &peerAuth,
+	}
+
+	var patch ConnTune
+	if err := json.Unmarshal([]byte(`{"localAddr":"192.0.2.20","interface":"eth1"}`), &patch); err != nil {
+		t.Fatalf("decode sparse connection edit: %v", err)
+	}
+	merged := patch.MergeInto(base)
+	if merged.LocalAddr != "192.0.2.20" || merged.Interface != "eth1" {
+		t.Fatalf("source binding was not updated: %+v", merged)
+	}
+	if !merged.SimpleAuth || merged.EdgeIP != base.EdgeIP || merged.Proxy != base.Proxy ||
+		merged.FallbackAddrs != base.FallbackAddrs || !merged.LoadBalance || merged.PeerAuth == nil || !*merged.PeerAuth {
+		t.Fatalf("unsubmitted connectivity settings were lost: %+v", merged)
+	}
+
+	ifaces, err := net.Interfaces()
+	if err != nil || len(ifaces) == 0 {
+		t.Skip("no network interface available for interface validation")
+	}
+	merged.Interface = ifaces[0].Name
+	spec := TunnelSpec{Role: "client", Transport: "wss", FallbackAddrs: []string{"198.51.100.10:443", "198.51.100.11:443"}, LoadBalance: true}
+	if err := merged.apply(&spec, "443"); err != nil {
+		t.Fatalf("apply merged connection settings: %v", err)
+	}
+	if spec.LocalAddr != "192.0.2.20" || spec.Interface != ifaces[0].Name || spec.Proxy != base.Proxy ||
+		!spec.SimpleAuth || !spec.LoadBalance || !peerAuthOn(spec) {
+		t.Fatalf("applying the sparse edit did not preserve the complete connection configuration: %+v", spec)
 	}
 }

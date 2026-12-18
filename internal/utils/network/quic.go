@@ -62,6 +62,9 @@ type QUICSettings struct {
 	// is what keeps QUIC fed under load. See the UDP transport for the same fix.
 	SO_RCVBUF int
 	SO_SNDBUF int
+	// Outbound binds the client's UDP socket to the selected source address,
+	// interface or routing mark. It has no effect on a server listener.
+	Outbound *Outbound
 }
 
 func (s QUICSettings) quicConfig() *quic.Config {
@@ -132,12 +135,13 @@ func selfSignedCert() (tls.Certificate, error) {
 
 // bindUDP opens a UDP socket and sizes its buffers. QUIC is handed this socket
 // and rides in the datagrams it carries.
-func bindUDP(addr string, s QUICSettings) (*net.UDPConn, error) {
+func bindUDP(ctx context.Context, addr string, s QUICSettings) (*net.UDPConn, error) {
 	udpAddr, err := net.ResolveUDPAddr("udp", addr)
 	if err != nil {
 		return nil, fmt.Errorf("quic: resolve %s: %w", addr, err)
 	}
-	conn, err := net.ListenUDP("udp", udpAddr)
+	local := udpAddr.String()
+	conn, err := ListenUDPContext(ctx, s.Outbound, local)
 	if err != nil {
 		return nil, fmt.Errorf("quic: listen udp %s: %w", addr, err)
 	}
@@ -174,7 +178,7 @@ func QUICListen(bindAddr string, s QUICSettings) (*QUICListener, error) {
 	if err != nil {
 		return nil, err
 	}
-	udpConn, err := bindUDP(bindAddr, s)
+	udpConn, err := bindUDP(context.Background(), bindAddr, s)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +207,7 @@ func QUICDial(ctx context.Context, remoteAddr string, s QUICSettings) (*quic.Con
 	if err != nil {
 		return nil, fmt.Errorf("quic: resolve %s: %w", remoteAddr, err)
 	}
-	udpConn, err := bindUDP(":0", s)
+	udpConn, err := bindUDP(ctx, ":0", s)
 	if err != nil {
 		return nil, err
 	}
