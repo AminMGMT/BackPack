@@ -207,7 +207,7 @@ func setupAWG(side directSide) {
 		if _, err := installAWG(name, c); err != nil {
 			tui.Error(err.Error())
 		} else {
-			printLinkBlock(link, "Setup Kharej → AmneziaWG")
+			printLinkBlock(link, "Setup Kharej → Direct → AmneziaWG")
 			tui.Success("Installed; the peer link contains private credentials.")
 		}
 	}

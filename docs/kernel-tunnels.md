@@ -35,9 +35,11 @@ interface only, and does not touch the host's global forwarding or firewall.
 
 ## Setup
 
-The menu does it too: Setup Iran → Kernel Tunnel asks for the method and the
-addresses and prints a setup link; on the kharej, Setup Kharej → Kernel Tunnel
-(or `sudo backpack link apply '<link>'`) builds the other end.
+The menu does it too: Setup Iran → Direct → Kernel Tunnel asks for the method
+and the addresses and prints a setup link; on the kharej, Setup Kharej → Direct
+→ Kernel Tunnel, or one line, `sudo backpack addtunnel '<link>'`, builds the
+other end. In the web panel it is Add a tunnel → Direct, with the kernel methods
+and AmneziaWG in the same list as the other carriers.
 
 Both ends need Linux, root (`CAP_NET_ADMIN`) and `iproute2`. `fou-gre` and
 `gue-ipip` also need the `fou` module, which Backpack loads if it can.

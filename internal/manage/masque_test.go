@@ -222,3 +222,29 @@ func TestEditingAMasqueTunnelKeepsItsCertificateSettings(t *testing.T) {
 		t.Error("an xdi tunnel's file mentions masque")
 	}
 }
+
+// AmneziaWG and the kernel methods are carriers of the Direct step, marked so
+// the panel builds them with their own endpoint, and never in the list the
+// layer-3 create path validates against.
+func TestNativeCarriersJoinTheDirectList(t *testing.T) {
+	got := map[string]map[string]string{}
+	for _, c := range NativeCarriers() {
+		if c["native"] != "1" {
+			t.Errorf("%s is not marked native", c["value"])
+		}
+		got[c["value"]] = c
+	}
+	for _, want := range []string{"awg", "fou-gre", "gue-ipip", "ipip", "sit", "xgre"} {
+		if got[want] == nil {
+			t.Errorf("%s is not offered", want)
+		}
+	}
+	if got["awg"]["needsRoot"] != "" || got["fou-gre"]["needsRoot"] == "" {
+		t.Errorf("root flags are wrong: %v", got)
+	}
+	for _, c := range DirectCarriers() {
+		if got[c["value"]] != nil {
+			t.Errorf("%s is in both lists", c["value"])
+		}
+	}
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nativeFields, nativeProblem, nativePayload } from '../panel/js/lib/native.js';
+import { nativeFields, nativeProblem, nativePayload, nativeRows } from '../panel/js/lib/native.js';
 
 const keys = (kind, m) => nativeFields(kind, m, {}).map(f => f.key);
 
@@ -46,4 +46,12 @@ test('the request has numbers as numbers and blanks as zero', () => {
   assert.equal(p.port, 0);
   assert.equal(p.acceptUdp, true);
   assert.equal(p.kind, 'xgre');
+});
+
+test('the rows are escaped and carry data-nf, not a name the form would post', () => {
+  const html = nativeRows([{ key: 'name', label: 'Name <b>', value: 'a"b' }, { key: 'acceptUdp', label: 'UDP', type: 'check', value: true }]);
+  assert.ok(html.includes('data-nf="name"') && html.includes('data-nf="acceptUdp"'));
+  assert.ok(!html.includes(' name='));
+  assert.ok(!html.includes('Name <b>') && html.includes('Name &lt;b&gt;'));
+  assert.ok(html.includes('checked'));
 });

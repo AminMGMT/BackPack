@@ -7,6 +7,8 @@
  * so that is all this decides. The values a blank form starts with come from the
  * server, which picks a free subnet and a free name. */
 
+import { esc } from './dom.js';
+
 const isAWG = kind => kind === 'awg';
 
 /* The fields of the second question, filled from the server's defaults. m is
@@ -66,4 +68,29 @@ export function nativePayload(kind, v) {
     acceptUdp: !!v.acceptUdp,
     greKey: num(v.greKey),
   };
+}
+
+/* The fields as rows of the Add form's Direct step. They carry data-nf, not a
+ * name: the form's own collector reads names, and these are posted to their own
+ * endpoint by readNative below. */
+export function nativeRows(fields) {
+  return fields.map(f => {
+    if (f.type === 'check') {
+      return `<div class="tg3 full"><div class="tx"><b>${esc(f.label)}</b></div>
+        <label class="nfchk"><input type="checkbox" data-nf="${esc(f.key)}"${f.value ? ' checked' : ''}></label></div>`;
+    }
+    return `<div class="f3 full"><label>${esc(f.label)}</label>
+      <input data-nf="${esc(f.key)}" type="${f.type === 'number' ? 'number' : 'text'}"
+        value="${esc(String(f.value ?? ''))}" placeholder="${esc(f.placeholder || '')}">
+      ${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ''}</div>`;
+  }).join('');
+}
+
+/* The answers on screen, as nativeProblem and nativePayload take them. */
+export function readNative(box) {
+  const v = {};
+  box.querySelectorAll('[data-nf]').forEach(n => {
+    v[n.dataset.nf] = n.type === 'checkbox' ? n.checked : n.value;
+  });
+  return v;
 }

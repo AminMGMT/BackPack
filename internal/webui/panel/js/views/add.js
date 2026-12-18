@@ -17,6 +17,7 @@ import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
 import { oops, toast } from '../ui/toast.js';
 import { go } from '../router.js';
+import { nativeFields, nativeProblem, nativePayload, nativeRows, readNative } from '../lib/native.js';
 
 export function addView(ctx) {
   openScreen('add', {
@@ -232,20 +233,46 @@ export function addView(ctx) {
       /* What /api/direct/options said: the presets with what each sets in the PCK
          engine, and the lists its fine-tune menus offer. */
       let directOpts = null;
+      /* AmneziaWG and the kernel methods are carriers in the same grid. They are
+         built by their own endpoint, with their own fields, and only the Iran
+         end here: the kharej is the setup link. */
+      let carrierList = [];
+      const nativeCarrier = () => carrierList.find(c => c.native && c.value === chosen.carrier);
+      let nativePainted = '';
+      async function paintNative() {
+        const c = nativeCarrier();
+        const pane = root.querySelector('#nativepane');
+        if (!pane) return;
+        if (!c) { nativePainted = ''; pane.hidden = true; return; }
+        pane.hidden = false;
+        if (nativePainted === c.value) return;
+        nativePainted = c.value;
+        let d = {};
+        try { d = (await api.nativeOptions(c.value)).defaults || {}; } catch (e) { oops(e); }
+        if (nativePainted !== c.value) return;
+        pane.querySelector('.nbody').innerHTML = nativeRows(nativeFields(c.value, c, d));
+        pane.querySelector('.ndesc').textContent = c.desc || '';
+      }
       async function paintCarriers() {
         const grid = root.querySelector('.step3direct .trgrid');
         if (!grid) return;
         let carriers = [];
         try { directOpts = await api.directOptions(); carriers = directOpts.carriers || []; } catch (e) { return; }
         if (!carriers.length) return;
+        carrierList = carriers;
         grid.innerHTML = carriers.map((c, i) => {
           const needsRoot = c.needsRoot ? '<span class="root2">needs root</span>' : '';
-          return `<button class="dc${i === 0 ? ' on' : ''}" data-car="${esc(c.value)}"
+          return `<button class="dc${i === 0 ? ' on' : ''}" data-car="${esc(c.value)}"${c.native ? ' data-native="1"' : ''}
             data-fn="setCar" data-args="'${esc(c.value)}'" title="${esc(c.desc || '')}">
             <span class="tn2"><b>${esc(c.label)}</b>
             <span class="key2">${esc(c.value)}</span>${needsRoot}</span></button>`;
         }).join('');
         chosen.carrier = carriers[0].value;
+        if (!root.querySelector('#nativepane')) {
+          grid.closest('.grp3').insertAdjacentHTML('afterend', `<div class="grp3" id="nativepane" hidden>
+            <div class="gl3">The tunnel</div><div class="fnote ndesc"></div>
+            <div class="fgrid nbody"></div></div>`);
+        }
         applyShape();
         showPresetDefaults();
       }
@@ -496,6 +523,9 @@ export function addView(ctx) {
 
       function applyShape() {
         const direct = chosen.direction === 'direct';
+        /* What a native carrier hid is shown again first; the rules below then
+           hide whatever the mode and the carrier still say to. */
+        root.querySelectorAll('[data-native-hid]').forEach(g => { g.hidden = false; delete g.dataset.nativeHid; });
         show('.step3rev', !direct);
         show('.step3direct', direct);
         /* The line above the carriers was the markup's, written for Reverse,
@@ -547,6 +577,26 @@ export function addView(ctx) {
           // its own settings when the operator switched away and back.
           if (wrong) g.classList.remove('open');
         });
+        /* A native carrier (AmneziaWG, a kernel method) is offered on the Iran
+           side only. Every other group of the Direct step belongs to the
+           layer-3 carriers, so they stand aside while one is chosen and come
+           back when it is not. */
+        root.querySelectorAll('[data-native]').forEach(b => { b.hidden = chosen.side === 'client'; });
+        if (chosen.side === 'client' && nativeCarrier()) {
+          const first = carrierList.find(c => !c.native);
+          if (first) {
+            chosen.carrier = first.value;
+            root.querySelectorAll('.dc').forEach(b => b.classList.toggle('on', b.dataset.car === first.value));
+          }
+        }
+        {
+          const native = direct && !!nativeCarrier();
+          root.querySelectorAll('.step3direct .grp3, .step3direct .dr2b, .step[data-s] .grp3, .step[data-s] .dr2b').forEach(g => {
+            if (g.id === 'nativepane' || g.querySelector('.trgrid')) return;
+            if (native && !g.hidden) { g.hidden = true; g.dataset.nativeHid = '1'; }
+          });
+          paintNative();
+        }
         // The token and the far end's address are the panel's business now.
         root.querySelectorAll('.tokgone, .addrgone').forEach(n => { n.hidden = true; });
         if (!direct) transportRows();
@@ -1217,6 +1267,14 @@ export function addView(ctx) {
        * is shown, so pressing Continue on the step before it is the commit.
        */
       async function submitTunnel() {
+        const nat = chosen.direction === 'direct' && nativeCarrier();
+        if (nat) {
+          const v = readNative(root.querySelector('#nativepane'));
+          const why = nativeProblem(nat.value, v);
+          if (why) throw new Error(why);
+          const made = await api.nativeCreate(nativePayload(nat.value, v));
+          return { r: made, name: made.name };
+        }
         /* Only what applies: a hidden field belongs to the other side or the
            other kind of tunnel, and sending it would describe a tunnel nobody
            asked for.

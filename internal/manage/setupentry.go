@@ -39,10 +39,6 @@ func SetupIran() {
 		SetupServer()
 	case directionDirect:
 		setupDirectFor(sideIran)
-	case directionKernel:
-		setupKernel(sideIran)
-	case directionAWG:
-		setupAWG(sideIran)
 	}
 }
 
@@ -55,10 +51,6 @@ func SetupKharej() {
 		SetupClient()
 	case directionDirect:
 		setupDirectFor(sideKharej)
-	case directionKernel:
-		setupKernel(sideKharej)
-	case directionAWG:
-		setupAWG(sideKharej)
 	}
 }
 
@@ -68,8 +60,6 @@ const (
 	directionCancelled tunnelDirection = iota
 	directionReverse
 	directionDirect
-	directionAWG
-	directionKernel
 )
 
 // askDirection is the one question that decides which engine builds the
@@ -90,17 +80,11 @@ func askDirection(machine string) tunnelDirection {
 			Title: "Direct",
 			Desc:  "Iran dials kharej — when inbound to Iran is blocked",
 		},
-		{Title: "AmneziaWG", Desc: "independent native IP tunnel — UDP, Linux and TUN required"},
-		{Title: "Kernel Tunnel", Desc: "FOU-GRE, GUE-IPIP, IPIP and SIT, built by the Linux kernel"},
 	}) {
 	case 0:
 		return directionReverse
 	case 1:
 		return directionDirect
-	case 2:
-		return directionAWG
-	case 3:
-		return directionKernel
 	}
 	return directionCancelled
 }
