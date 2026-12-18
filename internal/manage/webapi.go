@@ -775,10 +775,26 @@ type TunnelEdit struct {
 // A failure here reverts to the config the tunnel had before, as every other
 // edit does.
 func EditTunnelSettings(name string, e TunnelEdit) error {
-	s, err := LoadSpec(name)
+	s, err := editedSpec(name, e)
 	if err != nil {
 		return err
 	}
+	return applySpec(s)
+}
+
+// editedSpec is the tunnel as the edit would leave it, built without writing
+// anything: the steps of EditTunnelSettings, shared with the review that shows
+// what they would change.
+func editedSpec(name string, e TunnelEdit) (TunnelSpec, error) {
+	s, err := LoadSpec(name)
+	if err != nil {
+		return s, err
+	}
+	return e.applyTo(s)
+}
+
+// applyTo runs the edit's steps on a spec already in hand.
+func (e TunnelEdit) applyTo(s TunnelSpec) (TunnelSpec, error) {
 	// What the form was filled with, so only what the operator changed on it
 	// is applied. See changedFrom.
 	shown := tuneOf(s)
@@ -802,14 +818,14 @@ func EditTunnelSettings(name string, e TunnelEdit) error {
 	} {
 		c, err := step(&s)
 		if err != nil {
-			return err
+			return s, err
 		}
 		changed = changed || c
 	}
 	if !changed {
-		return fmt.Errorf("nothing to change")
+		return s, fmt.Errorf("nothing to change")
 	}
-	return applySpec(s)
+	return s, nil
 }
 
 // Each edit step below applies one part of a TunnelEdit to the spec and

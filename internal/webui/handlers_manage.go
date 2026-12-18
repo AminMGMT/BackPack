@@ -100,6 +100,7 @@ func (s *server) handleManage(w http.ResponseWriter, r *http.Request) {
 		"files":   filesView(),
 		"root":    os.Geteuid() == 0,
 		"linux":   runtime.GOOS == "linux",
+		"tuning":  manage.CurrentTuning(),
 		"publicIP": func() string {
 			if ip := manage.PublicIPv4(); ip != "-" {
 				return ip
@@ -278,4 +279,40 @@ func testProxy(c localproxy.Config) proxyTest {
 		return proxyTest{OK: true, Stage: "auth", Detail: "answers as SOCKS5 and accepts the credentials", Ms: ms()}
 	}
 	return proxyTest{OK: true, Stage: "handshake", Detail: "answers as SOCKS5, open to anyone who reaches it", Ms: ms()}
+}
+
+// --- Server tuning ----------------------------------------------------------
+
+// handleTune applies the host tuning the menu's Optimize screen offers:
+// action=optimize runs the ordinary optimizer, action=highconc turns the
+// high-concurrency profile on and action=restore turns it off. The answer is
+// the state after it, and for the first two what was done.
+func (s *server) handleTune(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST only", http.StatusMethodNotAllowed)
+		return
+	}
+	var out struct {
+		Lines    []string           `json:"lines,omitempty"`
+		Reserved string             `json:"reserved,omitempty"`
+		Tuning   manage.TuningState `json:"tuning"`
+	}
+	var err error
+	switch r.FormValue("action") {
+	case "optimize":
+		out.Lines, err = manage.ApplyOptimizations()
+	case "highconc":
+		out.Reserved, err = manage.EnableHighConcurrency()
+	case "restore":
+		err = manage.RestoreHighConcurrency()
+	default:
+		http.Error(w, "action must be optimize, highconc or restore", http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	out.Tuning = manage.CurrentTuning()
+	writeJSON(w, out)
 }

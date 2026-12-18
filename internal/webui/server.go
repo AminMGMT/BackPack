@@ -233,6 +233,8 @@ type server struct {
 	// server built as a literal in a test has them too. See handlers_conntest.go
 	// and handlers_manage.go.
 	conntest conntestRunner
+	// pingall is the last Ping all measurement; see handlers_pingall.go.
+	pingall pingAllRunner
 	// terminals counts the open root shells; see terminal.go.
 	terminals terminalCount
 
@@ -421,6 +423,8 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("/api/direct/options", s.requireAuth(s.handleDirectOptions))
 	mux.HandleFunc("/api/direct/defaults", s.requireAuth(s.handleDirectDefaults))
 	mux.HandleFunc("/api/direct/create", s.requireAuth(s.handleDirectCreate))
+	mux.HandleFunc("/api/native/options", s.requireAuth(s.handleNativeOptions))
+	mux.HandleFunc("/api/native/create", s.requireAuth(s.handleNativeCreate))
 	mux.HandleFunc("/api/tunnel/settings", s.requireAuth(s.handleTunnelSettings))
 	// Managed servers: the fleet and the login each one is reached with. See
 	// handlers_nodes.go.
@@ -460,9 +464,11 @@ func (s *server) routes() *http.ServeMux {
 	// The Connection Test and Manage sections: the menu's tools, from the
 	// browser. See handlers_conntest.go and handlers_manage.go.
 	mux.HandleFunc("/api/conntest", s.requireAuth(s.handleConnTest))
+	mux.HandleFunc("/api/pingall", s.requireAuth(s.handlePingAll))
 	mux.HandleFunc("/api/conntest/history", s.requireAuth(s.handleConnTestHistory))
 	mux.HandleFunc("/api/manage", s.requireAuth(s.handleManage))
 	mux.HandleFunc("/api/manage/refresh", s.requireAuth(s.handleAutoRefresh))
+	mux.HandleFunc("/api/manage/tune", s.requireAdmin(s.handleTune))
 	mux.HandleFunc("/api/manage/proxy", s.requireAdmin(s.handleProxy))
 	// A root shell on this machine. Admin, and a browser session only — never a
 	// token, whatever its scope. See terminal.go.

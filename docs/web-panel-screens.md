@@ -70,6 +70,33 @@ command to carry to the other end and nothing to wait for. See
 
 *CLI: nothing. There is no Backpack state on a managed server to configure.*
 
+### AmneziaWG / kernel… — the Tunnels screen
+
+The **AmneziaWG / kernel…** button next to *Add tunnel* makes the Iran end of an AmneziaWG
+tunnel or of a kernel one (fou-gre, gue-ipip, ipip, sit, xgre) in two boxes: which kind,
+then that kind's own fields, filled with a free subnet, a free name and this server's public
+IP. AmneziaWG has no kharej address to give (the kharej dials in); a kernel tunnel needs the
+kharej's IPv4; the kinds that carry IPv6 inside have no forwarded ports. The tunnel is
+written and started by the same routine the menu uses, then the panel opens its Share
+screen, where the setup link for the kharej is. Kernel tunnels are not encrypted, and the
+box says so. The kharej end is that link, applied on the other server.
+CLI: Setup Iran → Direct → AmneziaWG or a kernel method.
+### Review before saving — the Edit screen
+
+*Save* on a tunnel's Edit screen first asks the server what the edit would change, writing
+nothing, and shows it: each setting with what it was and what it becomes, credentials
+hidden, as the menu's *Review Changes* does. *Save and restart* applies it; an edit that
+changes nothing says so instead of restarting the tunnel. Reverse, direct, AmneziaWG and
+kernel tunnels all go through it.
+### Server tuning — the Manage screen
+
+A card on *Manage* with the menu's *Optimize* screen: **Apply optimizations** (BBR and fq,
+socket-buffer ceilings, file limits, your tunnels' ports kept out of the source-port pool)
+and **Turn on high concurrency** / **Restore the original range** (the opt-in profile that
+widens the source ports to `10240 65535`; no tunnel restarts). Each asks first, then shows
+what it did. The buttons are disabled, with the reason, when the panel is not running as root
+or the host is not Linux. Admin only.
+
 ### Connection test — `#/conntest`
 
 The Iran side of the menu's Connection Test. Public IPv4 and IPv6 addresses on
@@ -154,8 +181,10 @@ were on. `fr-relay` below is an example name.
 | Setup link | `#/t/fr-relay/share` | The link that builds the tunnel's other end, with the one line for a kharej (`sudo backpack link apply '…'`) and the install-and-set-up line for one without Backpack. Add tunnel shows the same block when it builds only this end. | Manage → Manage Tunnels → Setup Link |
 | Traffic limit | `#/t/fr-relay/quota` | How much the tunnel may carry, in and out together, before it goes offline: used, limit and what is left, presets from 50 GB to 10 TB or any amount, and quick adds. Opened from the pencil in the card's bottom band, on the Iran end only. The count survives restarts and updates; the engine takes the tunnel offline the moment it reaches the limit and brings it back when the limit is raised. Reset usage (either end) restarts the tunnel and starts the count from zero, keeping the limit; `backpack tunnel reset-usage <name>` or `--all` does the same from a terminal. | — (panel only) |
 | Add port | the **⋯** menu on a server-end tunnel's card | A box with one field: type `8443` (the same port on the other end) or `8443=127.0.0.1:80`, and it is added to the tunnel's forwarded ports without retyping the list; several can be typed at once. A port already forwarded is refused in the box. It is the tunnel's own edit underneath, so the tunnel restarts once. Not on direct tunnels, whose ports are on their Edit form. | Manage → Manage Tunnels → Edit |
+| Ping all | the **Ping all** button above the tunnel cards | Measures the path to every tunnel's far end in the background and lists one line a tunnel: latency and loss, no reply, or not connected (a server with no peer). *Ping again* measures afresh. The menu's *Manage → Ping All* and the Telegram bot's *Ping all* are the same list. | Manage → Ping All |
 | Change Iran address | the **⋯** menu on a kharej (client) reverse tunnel's card | A box with one field: the new IP or hostname of the Iran server. The tunnel keeps its port, so a port typed with it is refused with the reason; the address it already uses is refused too. It is the tunnel's own edit underneath, so the tunnel restarts once. The Iran end must already be listening on the new address. | Manage → Manage Tunnels → Edit |
 | Add backup Iran address | the **⋯** menu on the same card | A box with one field: another Iran address, tried in turn when the main one stops answering. A bare address uses the tunnel's port; `203.0.113.9:5555` names another. One the tunnel already has is refused. The rest of the connection block (proxy, pinned interface, load balancing) is written back as it was. | Manage → Manage Tunnels → Backup server addresses |
+| Strict peer auth | the **⋯** menu on a card whose transport has the proof handshake (tcp, tcpmux, ws, wss, wsmux, wssmux, udp), either end | Turns `peer_auth = "required"` on or off after saying what it does: with it on this end refuses a peer that does not prove itself, so the other end must be v2.0.0 or later. The tunnel restarts once. A setup link from v2.0.0 already turns it on for both ends; the Add form's *Connection* drawer has the same switch. | Manage → Manage Tunnels → Edit → Strict Peer Authentication |
 | Edit | `#/t/fr-relay/edit` | Every setting the tunnel has. The values come from the same call the CLI's edit screen makes, so a tunnel edited here is byte for byte a tunnel edited in the terminal. | Manage → Manage Tunnels → Edit |
 | Undo | `#/t/fr-relay/undo` | The configuration history for this tunnel, and a restore back to any earlier version of it. | Manage → Manage Tunnels → Config history |
 

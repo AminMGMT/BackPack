@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/backpack/backpack/internal/manage"
+	"github.com/backpack/backpack/internal/manage/tunnelspec"
 	"github.com/backpack/backpack/internal/node"
 )
 
@@ -139,6 +140,11 @@ type tunnelEditRequest struct {
 	// keys and a merged struct would let a reverse form silently set a
 	// layer-3-only value.
 	Direct manage.DirectEdit `json:"direct"`
+
+	// Review asks what the edit would change instead of making it. Nothing is
+	// written and nothing restarts; the answer is the list the menu's Review
+	// Changes shows, credentials hidden.
+	Review bool `json:"review"`
 }
 
 // handleTunnelEdit applies the Edit form. Every change lands in one write and
@@ -156,6 +162,26 @@ func (s *server) handleTunnelEdit(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.TrimSpace(req.Name) == "" {
 		http.Error(w, "missing name", http.StatusBadRequest)
+		return
+	}
+	if req.Review {
+		var (
+			changes []tunnelspec.Change
+			err     error
+		)
+		if t, ok := manage.Find(req.Name); ok && (manage.IsDirectKind(t) || manage.IsNativeKind(t)) {
+			changes, err = manage.ReviewDirectEdit(req.Name, req.Direct)
+		} else {
+			changes, err = manage.ReviewTunnelEdit(req.Name, req.TunnelEdit)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if changes == nil {
+			changes = []tunnelspec.Change{}
+		}
+		writeJSON(w, map[string]any{"changes": changes})
 		return
 	}
 	if t, ok := manage.Find(req.Name); ok && (manage.IsDirectKind(t) || manage.IsNativeKind(t)) {

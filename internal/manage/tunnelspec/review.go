@@ -20,7 +20,9 @@ var Review func(changes []Change) bool
 
 // Change is one setting, before and after. Credentials are never in it.
 type Change struct {
-	Field, Before, After string
+	Field  string `json:"field"`
+	Before string `json:"before"`
+	After  string `json:"after"`
 }
 
 // Reviewed asks Review about replacing before with after.

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"hash/fnv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/backpack/backpack/internal/app"
@@ -438,26 +437,13 @@ func pingResult(lang string, t manage.Tunnel, target string) reply {
 
 // probeTarget is the address worth measuring: the server a client dials, or the
 // peer currently connected to a server.
-func probeTarget(t manage.Tunnel) string {
-	if t.Role == "client" {
-		return t.Addr
-	}
-	snap, err := metrics.Read(app.ConfigDir, t.Name)
-	if err != nil || snap.Peer == "" {
-		return ""
-	}
-	return snap.Peer
-}
+func probeTarget(t manage.Tunnel) string { return manage.PingTarget(t) }
 
 // --- ping all ---------------------------------------------------------------
 
 // pingAllLimit is how many tunnels one message lists. Telegram refuses a
 // message past 4096 characters, and a line is about fifty.
 const pingAllLimit = 60
-
-// pingAllParallel bounds the probes in flight. Each is a handful of short TCP
-// dials, so this keeps a long list from opening a burst of sockets at once.
-const pingAllParallel = 6
 
 // pingAllScreen measures the path to every tunnel's far end and shows them
 // together, so one glance says which link is slow or down.
@@ -484,41 +470,12 @@ func pingAllResult(lang string, tunnels []manage.Tunnel, probe func(string) mana
 	if len(shown) > pingAllLimit {
 		shown = shown[:pingAllLimit]
 	}
-	targets := make([]string, len(shown))
-	var distinct []string
-	seen := map[string]bool{}
-	for i, t := range shown {
-		targets[i] = probeTarget(t)
-		if targets[i] != "" && !seen[targets[i]] {
-			seen[targets[i]] = true
-			distinct = append(distinct, targets[i])
-		}
-	}
-
-	// The probes write into results while others are still running, so the
-	// list being walked is a slice of its own and only the map is shared.
-	results := make(map[string]manage.PathQuality, len(distinct))
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	slots := make(chan struct{}, pingAllParallel)
-	for _, target := range distinct {
-		wg.Add(1)
-		slots <- struct{}{}
-		go func() {
-			defer wg.Done()
-			defer func() { <-slots }()
-			q := probe(target)
-			mu.Lock()
-			results[target] = q
-			mu.Unlock()
-		}()
-	}
-	wg.Wait()
+	rows := manage.PingAll(shown, probe)
 
 	var out strings.Builder
 	out.WriteString(title + "\n\n")
-	for i, t := range shown {
-		out.WriteString(pingAllLine(lang, t.Name, targets[i], results[targets[i]]) + "\n")
+	for _, r := range rows {
+		out.WriteString(pingAllLine(lang, r.Name, r.Target, r.Quality) + "\n")
 	}
 	if extra := len(tunnels) - len(shown); extra > 0 {
 		fmt.Fprintf(&out, "\n"+tr(lang, "+%d more")+"\n", extra)

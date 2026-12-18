@@ -14,6 +14,8 @@ import * as api from '../api.js';
 import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
 import { oops, toast } from '../ui/toast.js';
+import { confirmBox } from '../ui/confirm.js';
+import { changeLine, isNoChange } from '../lib/review.js';
 import { go } from '../router.js';
 import { setupLinkHTML, bindSetupLink } from '../ui/setuplink.js';
 
@@ -671,6 +673,22 @@ export async function editView(ctx) {
       save?.addEventListener('click', async () => {
         const payload = direct ? { name, direct: readDirect(root) } : { name, ...read(root) };
         save.disabled = true;
+        /* What this will change, before it is written: the menu shows the same
+           list and asks. Nothing is written or restarted by asking. */
+        try {
+          const rv = await api.tunnelEdit({ ...payload, review: true });
+          if (isNoChange(null, rv.changes)) { toast('Nothing changed.'); save.disabled = false; return; }
+          const proceed = await confirmBox({
+            title: `Save changes to <q>${esc(name)}</q>?`,
+            body: 'The tunnel restarts. If it does not come up, the old settings are put back.',
+            lines: rv.changes.map(changeLine), go: 'Save and restart',
+          });
+          if (!proceed) { save.disabled = false; return; }
+        } catch (e) {
+          if (isNoChange(e)) { toast('Nothing changed.'); } else { oops(e); }
+          save.disabled = false;
+          return;
+        }
         try {
           const r = await api.tunnelEdit(payload);
           if (r.status === 'partial') {

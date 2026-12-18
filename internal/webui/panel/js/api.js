@@ -155,6 +155,8 @@ export const directOptions  = () => get('/api/direct/options');
 export const directDefaults = side =>
   get('/api/direct/defaults?side=' + encodeURIComponent(side || ''));
 export const directCreate   = payload => post('/api/direct/create', payload);
+export const nativeOptions  = kind => get('/api/native/options' + (kind ? '?kind=' + encodeURIComponent(kind) : ''));
+export const nativeCreate   = payload => post('/api/native/create', payload);
 
 /* ---- CLI: Manage → Health Check / Link Test -------------------------------- */
 export const health = () => get('/api/health');
@@ -274,6 +276,8 @@ export const setChannel   = beta =>
 /* The Iran side of a test: start it, read how it is going, stop it. The kharej
    side is the one line the state carries in `command`. */
 export const connTest = () => get('/api/conntest');
+export const pingAll = () => get('/api/pingall');
+export const pingAllStart = () => post('/api/pingall', new URLSearchParams({ action: 'start' }));
 export const connTestHistory = () => get('/api/conntest/history');
 export const connTestStart = ({ host = '', preset = '', path = 'manual', ipv4 = '', ipv6 = '', only = [], mode = 'full' } = {}) =>
   post('/api/conntest', new URLSearchParams({ action: 'start', host, preset, path, ipv4, ipv6, only: only.join(','), mode }));
@@ -283,6 +287,8 @@ export const connTestStop = () => post('/api/conntest', new URLSearchParams({ ac
 export const manageState = () => get('/api/manage');
 export const setAutoRefresh = hours =>
   post('/api/manage/refresh', new URLSearchParams({ hours: String(hours) }));
+export const tuneHost = action =>
+  post('/api/manage/tune', new URLSearchParams({ action }));
 export const proxyEnable = ({ type, port, username = '', password = '' }) =>
   post('/api/manage/proxy', new URLSearchParams({ action: 'enable', type, port: String(port), username, password }));
 export const proxyDisable = () => post('/api/manage/proxy', new URLSearchParams({ action: 'disable' }));
