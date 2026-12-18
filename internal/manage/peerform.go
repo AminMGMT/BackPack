@@ -102,9 +102,11 @@ func (f PeerForm) ToNewDirectTunnel() NewDirectTunnel {
 		SpoofPeerIP:  f.SpoofPeerIP,
 		SNIDomain:    f.SNIDomain,
 		GREKey:       f.GREKey,
-		MTU:          f.MTU,
-		MSSClamp:     f.MSSClamp,
-		AutoMTU:      f.AutoMTU,
+
+		MasqueTarget: f.MasqueTarget, MasqueServerName: f.MasqueServerName,
+		MTU:      f.MTU,
+		MSSClamp: f.MSSClamp,
+		AutoMTU:  f.AutoMTU,
 
 		PckConns: f.PckConns, PckKCPMode: f.PckKCPMode, PckKCPMTU: f.PckKCPMTU,
 		PckKCPSndWnd: f.PckKCPSndWnd, PckKCPRcvWnd: f.PckKCPRcvWnd, PckKCPBlock: f.PckKCPBlock,
