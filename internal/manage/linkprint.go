@@ -38,7 +38,7 @@ func printLinkBlock(link, menuPath string) {
 	if l, err := DecodeShareLink(link); err == nil && (l.Kind == "awg" || l.Kind == "kernel") {
 		tui.Info("Install The Same BackPack Build On Both Machines, Then Apply:")
 		fmt.Println(link)
-		fmt.Println("sudo backpack link apply '" + link + "'")
+		fmt.Println("sudo backpack addtunnel '" + link + "'")
 		return
 	}
 	command := InstallCommand(link)
@@ -51,7 +51,7 @@ func printLinkBlock(link, menuPath string) {
 	fmt.Println()
 	if command == "" {
 		tui.Info("Install The Same BackPack Build On Kharej, Then Apply:")
-		fmt.Println(tui.Color(tui.Bold+tui.White, "sudo backpack link apply '"+link+"'"))
+		fmt.Println(tui.Color(tui.Bold+tui.White, "sudo backpack addtunnel '"+link+"'"))
 	} else {
 		tui.Info("Install BackPack And Set Up This Tunnel (Kharej Without BackPack, As Root):")
 		fmt.Println(tui.Color(tui.Bold+tui.White, command))

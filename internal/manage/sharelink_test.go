@@ -338,7 +338,7 @@ func TestManagedHTTPSSetupInstructionsRequireMatchingBuild(t *testing.T) {
 		t.Fatal("managed helper link would install the published legacy release")
 	}
 	out := capture(t, func() { printLinkBlock(raw, "unused") })
-	for _, expected := range []string{"Same BackPack Build On Kharej", "HTTPS → Same Protocol → Setup Link", "sudo backpack link apply '" + raw + "'"} {
+	for _, expected := range []string{"Same BackPack Build On Kharej", "HTTPS → Same Protocol → Setup Link", "sudo backpack addtunnel '" + raw + "'"} {
 		if !strings.Contains(out, expected) {
 			t.Fatalf("missing setup instruction %q", expected)
 		}

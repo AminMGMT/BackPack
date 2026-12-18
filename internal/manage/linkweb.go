@@ -68,9 +68,9 @@ func SetupLinkFor(name, host string) (SetupLinkInfo, error) {
 		info.Host, info.NeedsAddress, info.GRE = l.Host, l.Host == "", true
 	}
 	if info.For == "kharej" {
-		info.Apply = "sudo backpack link apply '" + raw + "'"
+		info.Apply = "sudo backpack addtunnel '" + raw + "'"
 		if gre && l.Host == "" {
-			info.Apply = "sudo backpack link apply --host " + greHostPlaceholder + " '" + raw + "'"
+			info.Apply = "sudo backpack addtunnel --host " + greHostPlaceholder + " '" + raw + "'"
 		}
 		info.Install = InstallCommand(raw)
 		info.Where = "sudo backpack → Setup Kharej → Setup Link"
