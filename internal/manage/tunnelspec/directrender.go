@@ -68,6 +68,9 @@ type L3Spec struct {
 	// preserved here without this file being touched.
 	Spoof config.SpoofConfig
 	Pck   config.PckConfig
+	// Masque is the MASQUE carrier's table: the certificate and key on the
+	// listening (Iran) end, the private target, the name to verify and the CA.
+	Masque config.MasqueConfig
 
 	// The pck_* tuning of the PCK engine. Zero is "from the preset", and that
 	// is how a new tunnel is written: only the keys somebody chose appear in
@@ -114,6 +117,11 @@ func (s L3Spec) Render() string {
 	mode := "dial"
 	if s.Side == SideKharej {
 		mode = "listen"
+	}
+	// MASQUE's listening end holds the certificate, and that is Iran: see
+	// config.L3Config.OnIran.
+	if s.Carrier == l3.CarrierMasque {
+		mode = map[bool]string{true: "listen", false: "dial"}[s.Side != SideKharej]
 	}
 	writeKV(&b, "mode", quote(mode))
 	writeKV(&b, "addr", quote(s.Addr))
@@ -190,6 +198,7 @@ func (s L3Spec) Render() string {
 
 	writeSpoofKeys(&b, s.Spoof)
 	writePckKeys(&b, s.Pck)
+	writeMasqueKeys(&b, s)
 
 	if len(s.Ports) > 0 {
 		b.WriteString("\n# Ports forwarded over the tunnel. Optional: without them the tunnel\n")
@@ -629,4 +638,31 @@ func (s L3Spec) PortProtocol() string {
 func (s *L3Spec) SetPortProtocol(v string) {
 	s.AcceptUDP = v == config.PortsUDP || v == config.PortsBoth
 	s.UDPOnly = v == config.PortsUDP
+}
+
+// writeMasqueKeys emits the MASQUE carrier's settings, only for that carrier: a
+// certificate path in any other tunnel's file is a key nothing reads. The
+// private target is written whatever it is, because both ends must agree on it
+// and a default that is only implied cannot be checked against the other file.
+func writeMasqueKeys(b *strings.Builder, s L3Spec) {
+	if s.Carrier != l3.CarrierMasque {
+		return
+	}
+	m := s.Masque
+	b.WriteString("\n# MASQUE: packets travel inside an HTTP/3 CONNECT-UDP request. The Iran end\n")
+	b.WriteString("# listens and needs a certificate and key for a name the kharej can verify;\n")
+	b.WriteString("# the kharej always verifies it. masque_target is private and must match.\n")
+	writeKV(b, "masque_target", quote(m.TargetAddr()))
+	if m.CertFile != "" {
+		writeKV(b, "masque_cert", quote(m.CertFile))
+	}
+	if m.KeyFile != "" {
+		writeKV(b, "masque_key", quote(m.KeyFile))
+	}
+	if m.ServerName != "" {
+		writeKV(b, "masque_server_name", quote(m.ServerName))
+	}
+	if m.CAFile != "" {
+		writeKV(b, "masque_ca", quote(m.CAFile))
+	}
 }

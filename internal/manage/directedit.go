@@ -74,13 +74,13 @@ func showRemovedDirect(d config.LegacyDirectConfig) {
 // editL3Ports does the same for an [l3] tunnel.
 func editL3Ports(t Tunnel, cfg config.Config) bool {
 	l := cfg.L3
-	iran := !strings.EqualFold(strings.TrimSpace(l.Mode), "listen")
+	iran := l.OnIran()
 	if strings.EqualFold(strings.TrimSpace(l.Carrier), l3.CarrierPck) {
 		return editPck(t, l)
 	}
 
 	tui.Info("Kind         : Direct (Layer 3)")
-	tui.Info("This Server  : " + l3Role(l.Mode))
+	tui.Info("This Server  : " + l3SideOf(l))
 	tui.Info("Carrier      : " + carrierLabel(orDefault(l.Carrier, "udp")))
 	tui.Info("Wrapping     : " + l3EncapLabel(l))
 	tui.Info("Address      : " + l.Addr)

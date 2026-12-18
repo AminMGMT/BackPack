@@ -51,7 +51,8 @@ func TestTheAddFormFitsAGRETunnel(t *testing.T) {
 	peer := rowFor("peerAddr")
 	hasIran, hasKharej := false, false
 	for _, when := range peer {
-		hasIran = hasIran || when == "server"
+		// MASQUE's Iran end listens, so its row is the one with no peer to dial.
+		hasIran = hasIran || when == "server-!masque"
 		hasKharej = hasKharej || when == "client-gre"
 	}
 	if !hasIran || !hasKharej {

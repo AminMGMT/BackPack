@@ -124,6 +124,12 @@ func setupL3(side directSide) {
 		setupGRE(side)
 		return
 	}
+	// MASQUE's Iran end listens, which is the other way round from every
+	// carrier below, so it has its own short flow: see masquesetup.go.
+	if carrier == l3.CarrierMasque {
+		setupMasque(side)
+		return
+	}
 	// PCK forwards ports over KCP and has no TUN: none of the questions below
 	// about interfaces, addresses, MTU or error correction apply. See directpck.go.
 	if carrier == l3.CarrierPck {
@@ -380,6 +386,11 @@ func setupL3FromLink(chosen string) {
 			form.ServerAddr = host
 		}
 	}
+	if link.Tr == l3.CarrierMasque && strings.TrimSpace(form.ServerAddr) == "" {
+		// The link names the domain the certificate is for; from one made
+		// without it, it is asked.
+		form.ServerAddr = strings.Trim(strings.TrimSpace(tui.Prompt("Iran Domain (The Name Its Certificate Is For): ")), "[]")
+	}
 	if link.Tr == "spoof" {
 		// What the link cannot carry is this side's own: the source it forges,
 		// its interface — and, from a link made without it, where the Iran
@@ -407,6 +418,8 @@ func setupL3FromLink(chosen string) {
 	switch {
 	case l3.KernelCarrier(form.Carrier):
 		row(greKharejRow(form))
+	case form.Carrier == l3.CarrierMasque:
+		row("Dials", net.JoinHostPort(form.ServerAddr, form.TunnelPort)+" (UDP, certificate verified)")
 	default:
 		row("Listens On", "port "+form.TunnelPort)
 	}
@@ -437,7 +450,11 @@ func setupL3FromLink(chosen string) {
 		tui.Warn("Created, But " + service + " Is Not Running — Check Its Log.")
 	}
 	scheduleFromLink(form.Name, link)
-	tui.Info("Comes Up When The Iran Server Dials In.")
+	if link.Tr == l3.CarrierMasque {
+		tui.Info("Dials The Iran Server, Which Must Already Be Listening.")
+	} else {
+		tui.Info("Comes Up When The Iran Server Dials In.")
+	}
 	tui.PressEnter()
 }
 

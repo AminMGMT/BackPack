@@ -807,6 +807,8 @@ export function dashboard(ctx) {
       store.refresh();
       go(`/t/${encodeURIComponent(made.name)}/share`);
     } catch (e) { oops(e); }
+  }
+
   /* Strict peer authentication, either end. The connection block is sent whole,
      as the Edit form sends it, with only this switch changed. */
   async function togglePeerAuth(name) {
@@ -821,6 +823,8 @@ export function dashboard(ctx) {
       toast(`Strict peer authentication is ${on ? 'off' : 'on'}.`);
     } catch (e) { oops(e); }
     store.refresh();
+  }
+
   /* The path to every tunnel's far end, measured in the background (about ten
      seconds a distinct server) and read back until it is done. Shown as the
      list the menu prints; Ping again measures afresh. */

@@ -53,7 +53,7 @@ func eachIranL3Tunnel(visit func(l3Tunnel)) {
 		if err != nil || !cfg.L3.Enabled() {
 			continue
 		}
-		if strings.EqualFold(strings.TrimSpace(cfg.L3.Mode), "listen") {
+		if !cfg.L3.OnIran() {
 			continue
 		}
 		// A PCK tunnel has no peer address on a TUN for another kharej's target

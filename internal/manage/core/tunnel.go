@@ -119,7 +119,10 @@ func tunnelOf(name string, cfg config.Config) (Tunnel, bool) {
 		}
 		t.Ports = cfg.AWG.Ports
 	case cfg.L3.Enabled():
-		t.Role = L3Role(cfg.L3.Mode)
+		t.Role = "kharej"
+		if cfg.L3.OnIran() {
+			t.Role = "iran"
+		}
 		t.Transport = "l3/" + OrDefault(cfg.L3.Carrier, "udp")
 		t.Addr = cfg.L3.Addr
 		t.Ports = cfg.L3.Ports
