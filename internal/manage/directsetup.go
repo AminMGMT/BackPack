@@ -96,8 +96,18 @@ func askSharedToken(side directSide) (string, bool) {
 // setupL3 builds an [l3] tunnel: a private network between the two servers.
 func setupL3(side directSide) {
 	fmt.Println()
-	carrier, ok := askL3Carrier()
+	carrier, native, ok := askSetupCarrier()
 	if !ok {
+		return
+	}
+	// AmneziaWG and the kernel tunnels are direct tunnels with their own
+	// wizards: the carrier list is where they are chosen, as in the panel.
+	switch native {
+	case NativeAWG:
+		setupAWG(side)
+		return
+	case nativeKernelChoice:
+		setupKernel(side)
 		return
 	}
 	// The Iran side decides everything the two ends must agree on and hands
@@ -635,6 +645,38 @@ func askL3Carrier() (string, bool) {
 		return "", false
 	}
 	return carriers[i]["value"], true
+}
+
+// nativeKernelChoice is the setup list's name for "a kernel tunnel"; setupKernel
+// asks which method itself.
+const nativeKernelChoice = "kernel"
+
+// askSetupCarrier is askL3Carrier with the two native tunnels at the end, for
+// setting a tunnel up. An edit does not offer them: a tunnel is not moved from
+// one kind to the other. native is "" for a layer-3 carrier.
+func askSetupCarrier() (carrier, native string, ok bool) {
+	carriers := DirectCarriers()
+	opts := make([]tui.Option, 0, len(carriers)+2)
+	for _, c := range carriers {
+		desc := c["desc"]
+		if c["needsRoot"] != "" {
+			desc += " · needs root"
+		}
+		opts = append(opts, tui.Option{Title: c["label"], Desc: desc})
+	}
+	opts = append(opts,
+		tui.Option{Title: "AmneziaWG", Desc: "independent native IP tunnel — UDP, Linux and TUN required"},
+		tui.Option{Title: "Kernel Tunnel", Desc: "FOU-GRE, GUE-IPIP, IPIP, SIT and xGRE, built by the Linux kernel — NOT encrypted"})
+	i := tui.ChooseOpt("How Should The Packets Travel?", opts)
+	switch {
+	case i < 0:
+		return "", "", false
+	case i < len(carriers):
+		return carriers[i]["value"], "", true
+	case i == len(carriers):
+		return "", NativeAWG, true
+	}
+	return "", nativeKernelChoice, true
 }
 
 // askGREKey is the RFC 2890 key, which both GRE kinds offer and mean the same

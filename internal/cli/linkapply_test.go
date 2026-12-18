@@ -87,3 +87,25 @@ func TestLinkApplyRefusesWhatItCannotDo(t *testing.T) {
 		t.Error("main would not route `backpack link` here")
 	}
 }
+
+// `backpack addtunnel '<link>'` is `link apply` in one word, for pasting on the
+// other server.
+func TestAddtunnelIsLinkApply(t *testing.T) {
+	prevApply, prevAwait, prevRoot := applyLink, awaitLink, isRoot
+	t.Cleanup(func() { applyLink, awaitLink, isRoot = prevApply, prevAwait, prevRoot })
+	isRoot = func() bool { return true }
+	var gotLink string
+	var gotOpts manage.LinkApplyOptions
+	applyLink = func(raw string, o manage.LinkApplyOptions) (manage.LinkApplied, error) {
+		gotLink, gotOpts = raw, o
+		return manage.LinkApplied{Name: "client-443", Kind: "reverse", Active: true}, nil
+	}
+	awaitLink = func(string, time.Duration) (bool, string) { return true, "" }
+	if !IsCommand("addtunnel") {
+		t.Fatal("main would not route addtunnel here")
+	}
+	r := Run([]string{"addtunnel", "--name", "k1", "backpack://abc"})
+	if r.Code != CodeOK || gotLink != "backpack://abc" || gotOpts.Name != "k1" {
+		t.Errorf("exit %d, applied %q %+v: %s", r.Code, gotLink, gotOpts, r.Err)
+	}
+}

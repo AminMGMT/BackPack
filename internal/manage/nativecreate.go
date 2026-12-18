@@ -94,6 +94,28 @@ func NativeMethods() []map[string]string {
 	return out
 }
 
+// NativeCarriers is NativeMethods shaped as entries of the direct carriers list,
+// so the panel offers AmneziaWG and each kernel method in the same grid as the
+// other direct carriers. "native" marks them: they are built by NewNativeTunnel,
+// not by the layer-3 create path, and only the Iran end is made here.
+func NativeCarriers() []map[string]string {
+	var out []map[string]string
+	for _, m := range NativeMethods() {
+		c := map[string]string{"value": m["value"], "label": m["label"], "desc": m["desc"], "native": "1"}
+		if m["kernel"] != "" {
+			c["needsRoot"] = "1"
+			c["kernel"] = "1"
+		}
+		for _, k := range []string{"udpPort", "innerV6Only"} {
+			if m[k] != "" {
+				c[k] = m[k]
+			}
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
 // SuggestNative fills a blank form for a method: this machine's public IP, a
 // free tunnel pair, a free name and the default port.
 func SuggestNative(kind string) map[string]any {

@@ -73,7 +73,7 @@ The standalone JSON command does not install services. A tunnel run as a
 service uses an `[awg]` table in a tunnel config file instead, which the engine
 starts with `backpack -c file.toml`, with port forwarding and metrics. That file
 holds private keys, so it must be a regular file with mode `0600`. The menus,
-setup links know it: under Setup Iran / Setup Kharej choose AmneziaWG, and
+setup links know it: under Setup Iran / Setup Kharej choose Direct, then AmneziaWG, and
 Iran prints a setup link that carries the peer's own identity (never the
 listener's private key) for `sudo backpack link apply '<link>'` on the kharej.
 The panel shows and edits it (forwarded ports, TCP/UDP, limits); creating one
