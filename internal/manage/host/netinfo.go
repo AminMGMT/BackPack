@@ -210,6 +210,17 @@ func globallyRoutable(ip net.IP) bool {
 	return true
 }
 
+// RoutableHost reports whether a host string is a public address or a name: not
+// a private, carrier-grade-NAT or Defense-block number that only the network
+// around this server uses. Names are taken to be public.
+func RoutableHost(host string) bool {
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	if ip == nil {
+		return !strings.EqualFold(host, "localhost") && host != ""
+	}
+	return globallyRoutable(ip)
+}
+
 // PortInUse reports whether a TCP port is already bound locally.
 func PortInUse(port string) bool {
 	ln, err := net.Listen("tcp", ":"+port)

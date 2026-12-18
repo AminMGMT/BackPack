@@ -551,11 +551,11 @@ func panelHost(r *http.Request) string {
 // privateHost reports whether an address is one only this network can reach.
 // A name is assumed to be public: a domain that resolves here resolves there.
 func privateHost(host string) bool {
-	ip := net.ParseIP(host)
-	if ip == nil {
-		return strings.EqualFold(host, "localhost")
-	}
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified()
+	// The same test the server's own address goes through: besides the private
+	// ranges it refuses carrier-grade NAT and the Defense blocks some networks
+	// number their insides from, so a panel opened over one of those (#130)
+	// still puts the public address in a setup link.
+	return !manage.RoutableHost(host)
 }
 
 // peerConnOnNode reads back the far end's own connectivity answers.
