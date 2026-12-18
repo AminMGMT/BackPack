@@ -44,6 +44,29 @@ func autoRefreshMenu() {
 
 // optimizeMenu is main-menu item 6.
 func optimizeMenu() {
+	for {
+		tui.Clear()
+		st := manage.CurrentTuning()
+		hc := "off"
+		if st.HighConcurrency {
+			hc = "on — source ports " + st.HighConcurrencyRange
+		}
+		idx := tui.ChooseOpt("Optimize", []tui.Option{
+			{Title: "Apply Network Optimizations", Desc: "BBR, buffers, file limits"},
+			{Title: "High-Concurrency Profile", Desc: "many connections: wider source ports — " + hc},
+		})
+		switch idx {
+		case 0:
+			applyOptimizationsMenu()
+		case 1:
+			highConcurrencyMenu(st)
+		default:
+			return
+		}
+	}
+}
+
+func applyOptimizationsMenu() {
 	tui.Clear()
 	tui.Title("Optimize — BBR, Buffers, Limits")
 	fmt.Println()
@@ -54,6 +77,42 @@ func optimizeMenu() {
 	optimize.Apply(func(line string) { tui.Info("• " + line) }, manage.ReservedPorts())
 	fmt.Println()
 	tui.Warn("Reboot To Fully Apply File Limits.")
+	tui.PressEnter()
+}
+
+// highConcurrencyMenu turns the opt-in profile on or off. It is the menu's
+// side of `backpack tune high-concurrency` and `backpack tune restore`.
+func highConcurrencyMenu(st manage.TuningState) {
+	tui.Clear()
+	tui.Title("High-Concurrency Profile")
+	fmt.Println()
+	tui.Info("Widens The Source Ports To " + st.HighConcurrencyRange + " For A Server Carrying Very Many")
+	tui.Info("Connections. Every Port A Tunnel Listens On Stays Reserved; Tunnels And")
+	tui.Info("The Restart Schedule Are Not Touched. Busy-Poll Settings Are Turned Off.")
+	fmt.Println()
+	if st.HighConcurrency {
+		tui.Info("It Is On Now.")
+		if !tui.Confirm("Put The Original Port Range Back", false) {
+			return
+		}
+		if err := manage.RestoreHighConcurrency(); err != nil {
+			tui.Error(err.Error())
+		} else {
+			tui.Success("Original Port Range, Reservations And Busy-Poll Settings Restored.")
+		}
+		tui.PressEnter()
+		return
+	}
+	if !tui.Confirm("Turn It On", false) {
+		return
+	}
+	reserved, err := manage.EnableHighConcurrency()
+	if err != nil {
+		tui.Error(err.Error())
+	} else {
+		tui.Success("On. Reserved Ports: " + reserved)
+		tui.Info("Applied Live And Saved For Boot. Existing Sockets Keep Their Old Busy-Read Option Until They Reconnect.")
+	}
 	tui.PressEnter()
 }
 

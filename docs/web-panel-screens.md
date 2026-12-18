@@ -70,6 +70,15 @@ command to carry to the other end and nothing to wait for. See
 
 *CLI: nothing. There is no Backpack state on a managed server to configure.*
 
+### Server tuning — the Manage screen
+
+A card on *Manage* with the menu's *Optimize* screen: **Apply optimizations** (BBR and fq,
+socket-buffer ceilings, file limits, your tunnels' ports kept out of the source-port pool)
+and **Turn on high concurrency** / **Restore the original range** (the opt-in profile that
+widens the source ports to `10240 65535`; no tunnel restarts). Each asks first, then shows
+what it did. The buttons are disabled, with the reason, when the panel is not running as root
+or the host is not Linux. Admin only.
+
 ### Connection test — `#/conntest`
 
 The Iran side of the menu's Connection Test. Public IPv4 and IPv6 addresses on
