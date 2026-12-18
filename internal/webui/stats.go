@@ -120,6 +120,10 @@ type TunnelInfo struct {
 	ProxyProtocol  bool     `json:"proxyProtocol,omitempty"`
 	LoadBalance    bool     `json:"loadBalance,omitempty"`
 	FallbackAddrs  []string `json:"fallbackAddrs,omitempty"`
+	// PeerAuth is strict peer authentication on this end; PeerAuthable says the
+	// transport has the handshake it needs, so the card knows to offer it.
+	PeerAuth     bool `json:"peerAuth,omitempty"`
+	PeerAuthable bool `json:"peerAuthable,omitempty"`
 	// CertType is "letsencrypt" or "self-signed", only for wss/wssmux servers.
 	CertDomain string `json:"certDomain,omitempty"`
 	CertType   string `json:"certType,omitempty"`
@@ -526,6 +530,7 @@ func fillConfig(info *TunnelInfo, t manage.Tunnel) {
 		info.MaxConnections = sc.MaxConnections
 		info.BandwidthMbps = sc.BandwidthMbps
 		info.ProxyProtocol = sc.ProxyProtocol
+		info.PeerAuth = sc.PeerAuth == "required"
 		if sc.Transport == config.WSS || sc.Transport == config.WSSMUX {
 			if sc.ACMEDomain != "" {
 				info.CertType, info.CertDomain = "letsencrypt", sc.ACMEDomain
@@ -541,7 +546,9 @@ func fillConfig(info *TunnelInfo, t manage.Tunnel) {
 		info.Preset = manage.PresetValueLabel(cc.Preset)
 		info.LoadBalance = cc.LoadBalance
 		info.FallbackAddrs = cc.FallbackAddrs
+		info.PeerAuth = cc.PeerAuth == "required"
 	}
+	info.PeerAuthable = manage.SupportsPeerAuth(string(t.Transport))
 }
 
 // --- geo lookup with cache --------------------------------------------------

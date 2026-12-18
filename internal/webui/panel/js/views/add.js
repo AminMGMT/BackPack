@@ -85,6 +85,8 @@ export function addView(ctx) {
       const isKCP = t => ['kcp', 'xdi', 'spoof', 'pck'].includes(t);
       const isHTTPS = t => ['naive', 'xhttp', 'vision'].includes(t);
       const needsTLS = t => ['wss', 'wssmux'].includes(t);
+      /* The transports with the proof handshake — SupportsPeerAuth in manage. */
+      const hasPeerProof = t => ['tcp', 'tcpmux', 'ws', 'wss', 'wsmux', 'wssmux', 'udp'].includes(t);
       /* Both taken from internal/manage/config.go, because the server refuses
          these combinations by name and a form that offers them is a form that
          collects an answer only to have it rejected. */
@@ -103,6 +105,7 @@ export function addView(ctx) {
         on('[name^="tune.mux"]', isMux(t));
         on('[name^="tune.kcp"]', isKCP(t));
         on('[data-when="tls"]', needsTLS(t));
+        on('[data-when="peerauth"]', hasPeerProof(t));
 
         /* The packet-carrier drawer only means anything on its own transport —
            on plain TCP it was offering settings nothing reads. The spoof drawer
@@ -516,7 +519,7 @@ export function addView(ctx) {
            the one telling the operator it was required. */
         root.querySelectorAll('[data-when]').forEach(n => {
           const when = n.dataset.when;
-          if (when === 'server' || when === 'client' || when === 'tls') return;
+          if (when === 'server' || when === 'client' || when === 'tls' || when === 'peerauth') return;
           const row = n.closest('.f3, .tg3, .f, .row') || n;
           /* "!gre" is every carrier but that one: the rows a kernel GRE link
              has no use for — a tunnel port, a token, error correction. */

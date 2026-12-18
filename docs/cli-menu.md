@@ -113,6 +113,7 @@ server pastes.
 | **Simple Token Auth** `[y/N]` | wss/wssmux only — for a TLS-terminating proxy in front |
 | **TCP Flag Pattern** / interface override | the reverse `pck` transport only. [TCP + PCK](tcp-pck.md) |
 | **Send Real Client IP (PROXY Protocol)** `[y/N]` | where the transport can carry it. [Real client IP](real-client-ip.md) |
+| **Strict Peer Authentication** (Edit) | Refuses a peer that does not prove itself on the handshake, so the token never crosses the wire. Offered on the transports that have the handshake (tcp, tcpmux, ws, wss, wsmux, wssmux, udp). The other end must be v2.0.0 or later or it is locked out; a setup link from v2.0.0 turns it on for both. The panel has the same switch. |
 | **How Should The Tunnel Be Tuned?** | [Presets](performance-presets.md) |
 | **Fine-Tune The Advanced Settings** `[y/N]` | [↓ the advanced settings](#the-advanced-settings-fine-tune) |
 | **Restart This Tunnel On Both Servers Every N Hours (0 = Off)** | off by default — the tunnel recovers from a dropped path on its own. When set, both servers restart it at the same moment (a systemd timer in UTC; the link carries the schedule). Hours count from midnight UTC, so under a day the interval is rounded down to one that divides the day (1, 2, 3, 4, 6, 8, 12); 24 and over, to whole days |

@@ -365,6 +365,15 @@ type ConnTune struct {
 	// It overrides LoadBalance, which is the engine's rule and not a choice
 	// made here — see TunnelSpec.HealthFailover.
 	HealthFailover bool `json:"healthFailover"`
+
+	// PeerAuth is strict peer authentication, on either end: this end refuses a
+	// peer that does not prove itself. It is part of the block so that saving
+	// the block back, as the panel's backup-address action does, keeps it.
+	//
+	// A pointer, because false is an answer: a block that does not mention it
+	// leaves the setting as it was, which matters for a tunnel built from a
+	// setup link, whose strict mode was set before this block is applied.
+	PeerAuth *bool `json:"peerAuth"`
 }
 
 func connOf(s TunnelSpec) ConnTune {
@@ -377,8 +386,11 @@ func connOf(s TunnelSpec) ConnTune {
 		FallbackAddrs:  strings.Join(s.FallbackAddrs, ", "),
 		LoadBalance:    s.LoadBalance,
 		HealthFailover: s.HealthFailover,
+		PeerAuth:       ptrBool(peerAuthOn(s)),
 	}
 }
+
+func ptrBool(b bool) *bool { return &b }
 
 // apply writes the connectivity answers onto a spec. defaultPort is the tunnel
 // port a bare backup address inherits, exactly as the wizard fills it in.
@@ -386,6 +398,9 @@ func (f ConnTune) apply(s *TunnelSpec, defaultPort string) error {
 	// Only a TLS transport has a TLS binding to turn off. Elsewhere the setting
 	// would be written out and ignored, which is worse than not offering it.
 	s.SimpleAuth = f.SimpleAuth && needsTLS(s.Transport)
+	if f.PeerAuth != nil {
+		s.PeerAuth = peerAuthValue(*f.PeerAuth && SupportsPeerAuth(s.Transport))
+	}
 
 	if s.Role != "client" {
 		return nil
