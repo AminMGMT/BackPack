@@ -23,6 +23,7 @@ const (
 
 var (
 	PublicIPv4       = host.PublicIPv4
+	RoutableHost     = host.RoutableHost
 	PublicIPv6       = host.PublicIPv6
 	PublicIPv4Detail = host.PublicIPv4Detail
 	PublicIPv6Detail = host.PublicIPv6Detail
