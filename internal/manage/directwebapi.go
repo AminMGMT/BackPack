@@ -839,27 +839,32 @@ func offeredOnPanel(name string) bool {
 // pointers are for: a zero that means "set this to zero" and a zero that means
 // "the form did not ask" are otherwise the same value.
 func EditDirectSettings(name string, e DirectEdit) error {
-	// Read through the loader first: it is what refuses a name that is not a
-	// tunnel's, before the path is built from it.
-	cfg, err := LoadTunnelConfig(name)
-	if err != nil {
-		return err
-	}
-	if body, ok, err := nativeEditBody(cfg, e); ok {
-		if err != nil {
-			return err
-		}
-		return tunnelspec.ApplyBody(name, body, "panel edit")
-	}
-	raw, err := os.ReadFile(app.ConfigPath(name))
-	if err != nil {
-		return err
-	}
-	body, err := editedDirectBody(name, string(raw), e)
+	_, body, err := directEditFiles(name, e)
 	if err != nil {
 		return err
 	}
 	return tunnelspec.ApplyBody(name, body, "panel edit")
+}
+
+// directEditFiles is the tunnel's file as it is and as the edit would write it,
+// touching nothing: what EditDirectSettings applies and what the review of it
+// shows.
+func directEditFiles(name string, e DirectEdit) (before, after string, err error) {
+	// Read through the loader first: it is what refuses a name that is not a
+	// tunnel's, before the path is built from it.
+	cfg, err := LoadTunnelConfig(name)
+	if err != nil {
+		return "", "", err
+	}
+	raw, err := os.ReadFile(app.ConfigPath(name))
+	if err != nil {
+		return "", "", err
+	}
+	if body, ok, err := nativeEditBody(cfg, e); ok {
+		return string(raw), body, err
+	}
+	body, err := editedDirectBody(name, string(raw), e)
+	return string(raw), body, err
 }
 
 // editedDirectBody is the file the panel's edit writes, with no filesystem in
