@@ -125,3 +125,82 @@ export function askBox({ title, body, label, placeholder = '', go = 'OK', icon =
     scrim.addEventListener('click', ev => { if (ev.target === scrim) done(null); });
   });
 }
+
+/* A question with several answers: the same box as askBox, with a field for each.
+ *
+ * fields are { key, label, value, placeholder, hint, type }, type being 'text'
+ * (the default), 'number', 'check' or 'select' (then with options of
+ * { value, label }). check(values) returns the sentence to show when the answers
+ * cannot be used, or nothing when they can; the box stays open on a refusal.
+ * Resolves to { key: value }, or null when it was cancelled. */
+export function formBox({ title, body, fields, go = 'OK', icon = 'plus', check }) {
+  return new Promise(resolve => {
+    const scrim = el('div', { class: 'cfZ' }, el('div', { class: 'veilZ' }));
+    const error = el('div', { class: 'erZ' });
+    const inputs = {};
+    const rows = fields.map(f => {
+      let input;
+      if (f.type === 'select') {
+        input = el('select', { class: 'inZ', 'aria-label': f.label },
+          (f.options || []).map(o => el('option', { value: o.value, text: o.label })));
+        input.value = f.value ?? (f.options && f.options[0] ? f.options[0].value : '');
+      } else if (f.type === 'check') {
+        input = el('input', { type: 'checkbox', 'aria-label': f.label });
+        input.checked = !!f.value;
+      } else {
+        input = el('input', { type: f.type === 'number' ? 'number' : 'text', class: 'inZ',
+                              placeholder: f.placeholder || '', autocomplete: 'off', spellcheck: 'false',
+                              'aria-label': f.label });
+        input.value = f.value ?? '';
+      }
+      inputs[f.key] = input;
+      return el('div', { class: 'inpZ' + (f.type === 'check' ? ' chkZ' : '') }, [
+        f.type === 'check' ? null : el('label', { text: f.label }),
+        input,
+        f.type === 'check' ? el('label', { text: f.label }) : null,
+        f.hint ? el('div', { class: 'hiZ', text: f.hint }) : null,
+      ]);
+    });
+    const box = el('div', { class: 'boxZ wideZ' }, [
+      el('div', { class: 'icZ', html: svg(icon) }),
+      el('h2', { html: title }),
+      body ? el('p', { text: body }) : null,
+      ...rows,
+      error,
+      el('div', { class: 'actZ' }, [
+        el('button', { on: { click: () => done(null) } }, 'Cancel'),
+        el('button', { class: 'go', on: { click: submit } }, go),
+      ]),
+      el('div', { class: 'escZ', html: '<kbd>Esc</kbd> cancels' }),
+    ]);
+    scrim.append(box);
+    document.body.append(scrim);
+    paintIcons(scrim);
+    scrim.classList.add('on');
+    requestAnimationFrame(() => { const first = rows.length && Object.values(inputs)[0]; if (first) first.focus(); });
+
+    const read = () => Object.fromEntries(fields.map(f => {
+      const i = inputs[f.key];
+      return [f.key, f.type === 'check' ? i.checked : i.value.trim()];
+    }));
+    function submit() {
+      const values = read();
+      const why = check ? check(values) : '';
+      if (why) { error.textContent = why; return; }
+      done(values);
+    }
+    const key = ev => {
+      if (ev.key === 'Escape') done(null);
+      if (ev.key === 'Enter' && ev.target.tagName !== 'SELECT') submit();
+    };
+    box.addEventListener('input', () => { error.textContent = ''; });
+    function done(answer) {
+      document.removeEventListener('keydown', key);
+      scrim.classList.remove('on');
+      setTimeout(() => scrim.remove(), 280);
+      resolve(answer);
+    }
+    document.addEventListener('keydown', key);
+    scrim.addEventListener('click', ev => { if (ev.target === scrim) done(null); });
+  });
+}

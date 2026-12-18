@@ -155,6 +155,8 @@ export const directOptions  = () => get('/api/direct/options');
 export const directDefaults = side =>
   get('/api/direct/defaults?side=' + encodeURIComponent(side || ''));
 export const directCreate   = payload => post('/api/direct/create', payload);
+export const nativeOptions  = kind => get('/api/native/options' + (kind ? '?kind=' + encodeURIComponent(kind) : ''));
+export const nativeCreate   = payload => post('/api/native/create', payload);
 
 /* ---- CLI: Manage → Health Check / Link Test -------------------------------- */
 export const health = () => get('/api/health');
