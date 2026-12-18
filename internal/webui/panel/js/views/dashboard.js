@@ -15,6 +15,7 @@ import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
 import { confirmBox, askBox } from '../ui/confirm.js';
 import { addPorts } from '../lib/ports.js';
+import { pingLine, pingSummary } from '../lib/pingall.js';
 import { newIranAddress, addBackupAddress } from '../lib/addresses.js';
 import { go } from '../router.js';
 import { statsOf, trendText, NEUTRAL_PCT } from '../lib/trend.js';
@@ -472,6 +473,7 @@ export function dashboard(ctx) {
       <h2>Tunnels</h2>
       <span class="cnt" id="tCount">0</span>
       <span class="sp"></span>
+      <button class="sb" data-act="pingall" title="Latency and loss to every tunnel's far end">Ping all</button>
       <button class="sb" data-act="restartall">Restart all</button>
       <button class="sb primary" data-act="add">Add tunnel</button>
     </div>
@@ -598,6 +600,7 @@ export function dashboard(ctx) {
          tunnel, and measuring the path is the Connection Test section's job.
          Its screen is still reachable from the metrics dialog. */
       case 'add':    go('/add'); break;
+      case 'pingall': await pingAll(btn); break;
       case 'restartall': {
         if (!await confirmBox({
           title: 'Restart every tunnel?',
@@ -764,6 +767,31 @@ export function dashboard(ctx) {
       toast(`${r.value} is now a backup.`);
     } catch (e) { oops(e); }
     store.refresh();
+  }
+
+  /* The path to every tunnel's far end, measured in the background (about ten
+     seconds a distinct server) and read back until it is done. Shown as the
+     list the menu prints; Ping again measures afresh. */
+  async function pingAll(btn) {
+    for (;;) {
+      btn.disabled = true;
+      toast('Measuring every tunnel — this takes a little while…');
+      let v;
+      try {
+        await api.pingAllStart().catch(e => { if (!/already running/.test(String(e.message || e))) throw e; });
+        do {
+          await new Promise(r => setTimeout(r, 1500));
+          v = await api.pingAll();
+        } while (v.busy && document.body.contains(btn));
+      } catch (e) { oops(e); btn.disabled = false; return; }
+      btn.disabled = false;
+      if (!document.body.contains(btn)) return;
+      const again = await confirmBox({
+        title: 'Ping all', body: pingSummary(v), go: 'Ping again', icon: 'logs',
+        lines: (v.rows || []).map(pingLine),
+      });
+      if (!again) return;
+    }
   }
 
   const closeSheets = () =>

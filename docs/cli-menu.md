@@ -22,7 +22,7 @@ long form. For *how to set a tunnel up*, use the
 | 3 | **Manage** | Everything about existing tunnels, plus the diagnostics. [↓](#3-manage) |
 | 4 | **Backup & Restore** | The whole configuration as one `.tar.gz`. [↓](#4-backup--restore) |
 | 5 | **Web Panel** | The monitoring dashboard — port, login, certificate. [↓](#5-web-panel) |
-| 6 | **Optimize** | Applies system-wide kernel/network tuning: BBR + fq, socket-buffer ceilings, file-descriptor limits. Answer yes and it prints each change. A reboot is recommended for the file-limit changes. It also keeps the kernel's own ephemeral port range (`32768 60999`) rather than widening it, and reserves the ports your tunnels listen on — see [what it does to ports](#optimize-and-your-service-ports) |
+| 6 | **Optimize** | Two entries. **Apply Network Optimizations** applies system-wide kernel/network tuning: BBR + fq, socket-buffer ceilings, file-descriptor limits; answer yes and it prints each change. **High-Concurrency Profile** turns on or off the opt-in profile that widens the source ports to `10240 65535` for a server carrying very many connections (every tunnel port stays reserved, no tunnel restarts) — the menu's side of `backpack tune high-concurrency` and `backpack tune restore`, and of the panel's *Server tuning* card. A reboot is recommended for the file-limit changes. It also keeps the kernel's own ephemeral port range (`32768 60999`) rather than widening it, and reserves the ports your tunnels listen on — see [what it does to ports](#optimize-and-your-service-ports) |
 | 7 | **Telegram Bot** | Reports, alerts and control from Iran. [↓](#7-telegram-bot) |
 | 8 | **Update** | Verified update with automatic rollback. [↓](#8-update) |
 | 9 | **Uninstall** | Removes everything Backpack installed. |
@@ -251,6 +251,7 @@ Side?** — **Setup Link** (paste the line; only the name is asked) or
 | **Status** | A live table of every tunnel: role, transport, state, uptime, traffic. |
 | **Health Check** | Tests the server, the panel and every tunnel, and prints a **fix** under each problem it finds. Start here when something is wrong. [More](health-check.md) |
 | **Link Test** | Measures the real route (latency, jitter, loss) and recommends a transport with matching timers. On a lossy link it names the exact FEC ratio and offers to apply it. [More](choosing-a-transport.md) |
+| **Ping All** | Latency and loss to the far end of every tunnel at once, one line a tunnel (a client measures the server it dials, a server the peer connected to; tunnels sharing a server are measured once). The panel's *Ping all* and the Telegram bot's *Ping all* show the same list. |
 | **Exit Health** | Scores and ranks every server address of a tunnel by `rtt + 2·jitter + 20·loss%`, and offers to pin the healthiest as the primary. The manual companion to health failover. |
 | **IP Spoofing Tester** | Two-node test that finds which forged source IPs actually cross the path. [More](ip-spoofing.md#the-ip-spoofing-tester) |
 | **Tunnel Metrics** | Traffic and connections per transport and, on KCP, retransmits, loss and packets repaired by FEC. Totals survive restarts. [More](tunnel-metrics.md) |
