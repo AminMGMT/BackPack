@@ -36,6 +36,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Added
 
+- **The panel reviews an edit before saving it.** The menu's *Review Changes* (each setting, before and after, credentials hidden) had no panel side: *Save* on the Edit screen restarted the tunnel at once. It now asks the server what the edit would change, shows that list, and saves on *Save and restart*; an edit that changes nothing says so. Nothing is written by asking.
 - **Server tuning from the menu and the panel.** The high-concurrency profile (`backpack tune high-concurrency`) had no menu entry and no panel control, and the panel had no Optimize at all. *Optimize* in the menu now has *Apply Network Optimizations* and *High-Concurrency Profile* (on/off), and *Manage* in the panel has a *Server tuning* card with the same two actions. All three call one routine.
 - **Ping all in the menu and the panel.** *Manage → Ping All* in the menu and a *Ping all* button above the panel's tunnel cards measure the path to every tunnel's far end and list one line a tunnel, as the Telegram bot's *Ping all* did alone before. All three share one routine, so tunnels that share a server are measured once everywhere.
 - **The panel shows the saved Connection Tests.** *Earlier tests* under the Connection test compares each transport across every saved test (steady runs, loss, RTT, median speed), as the menu's *Test history → Compare* and `backpack test compare` do. Tests were saved from the panel and could only be read from the terminal.
