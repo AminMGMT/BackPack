@@ -39,6 +39,8 @@ var (
 	LinkDial              = core.LinkDial
 	LinkEdge              = core.LinkEdge
 	SetLinkDial           = core.SetLinkDial
+	LinkPeer              = core.LinkPeer
+	SetLinkPeer           = core.SetLinkPeer
 
 	RestartForNewBinary = core.RestartForNewBinary
 	RestartLater        = core.RestartLater

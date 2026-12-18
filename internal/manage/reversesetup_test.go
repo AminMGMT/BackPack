@@ -353,10 +353,12 @@ func TestTheReverseWizardOrder(t *testing.T) {
 	}{
 		{"func SetupServer", []string{
 			"chooseTransport()",
+			// Name, then this server, then the kharej, then the port.
+			`tui.PromptDefault("Tunnel Name"`,
 			`"Iran IP Or Domain (What Kharej Dials)"`,
+			"askKharejAddress()",
 			`tui.Prompt("Tunnel Port: ")`,
 			`"Forwarded Ports (e.g. 443, 8080=127.0.0.1:2096): "`,
-			`tui.PromptDefault("Tunnel Name"`,
 			`tui.PromptDefault("Security Token", randomToken(64))`,
 			"choosePortProtocol(&s, config.PortsTCP)",
 			"setupServerTLS(&s)",
@@ -378,9 +380,10 @@ func TestTheReverseWizardOrder(t *testing.T) {
 		{"func SetupClient", []string{
 			"chooseTransport()",
 			`"How Do You Want To Set Up This Side?"`,
-			`tui.Prompt("Iran IP Or Domain: ")`,
-			`tui.Prompt("Tunnel Port: ")`,
 			`tui.PromptDefault("Tunnel Name"`,
+			`tui.Prompt("Iran IP Or Domain: ")`,
+			"askOwnAddress()",
+			`tui.Prompt("Tunnel Port: ")`,
 			`tui.Prompt("Security Token (From The Iran Server): ")`,
 			"askConnectionOptions(&s, remotePort)",
 			"choosePreset(s.Transport)",

@@ -22,6 +22,10 @@ type tunnelMeta struct {
 	// of resolving it. Both are set from the panel's Add form.
 	LinkDial string `json:"link_dial,omitempty"`
 	LinkEdge string `json:"link_edge,omitempty"`
+	// LinkPeer is the far server's own address — the kharej's, on a tunnel the
+	// Iran side made. The setup link carries it, so a kharej with several
+	// addresses leaves by the one named here.
+	LinkPeer string `json:"link_peer,omitempty"`
 }
 
 var metaMu sync.Mutex
@@ -84,6 +88,24 @@ func LinkDial(name string) string {
 	metaMu.Lock()
 	defer metaMu.Unlock()
 	return loadMeta()[name].LinkDial
+}
+
+// LinkPeer returns the far server's own address the setup link names.
+func LinkPeer(name string) string {
+	metaMu.Lock()
+	defer metaMu.Unlock()
+	return loadMeta()[name].LinkPeer
+}
+
+// SetLinkPeer records it ("" clears it).
+func SetLinkPeer(name, peer string) {
+	metaMu.Lock()
+	defer metaMu.Unlock()
+	m := loadMeta()
+	e := m[name]
+	e.LinkPeer = peer
+	m[name] = e
+	saveMeta(m)
 }
 
 // LinkEdge returns the CDN edge IP the setup link hands a websocket kharej.

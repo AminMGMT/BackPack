@@ -50,6 +50,11 @@ type NewDirectTunnel struct {
 	// servers' real addresses in it.
 	PeerAddr string `json:"peerAddr"`
 
+	// IranAddr is this server's own address as the setup link names it, on the
+	// Iran side: the first of the two addresses the form asks for, before the
+	// kharej's. Empty takes this panel's address.
+	IranAddr string `json:"iranAddr"`
+
 	// GRELocal is this server's own address for a GRE link. Empty, the usual
 	// case, takes the source of the route to the other server.
 	GRELocal string `json:"greLocal"`
@@ -314,8 +319,17 @@ func CreateDirectTunnel(n NewDirectTunnel) (service string, active bool, err err
 	if err != nil {
 		return "", false, err
 	}
+	iranAddr := ""
+	if spec.Side == sideIran {
+		if iranAddr, err = cleanAddress("this server's address", n.IranAddr); err != nil {
+			return "", false, err
+		}
+	}
 	if err := writeDirectConfig(name, body); err != nil {
 		return "", false, err
+	}
+	if iranAddr != "" {
+		SetLinkDial(name, iranAddr, LinkEdge(name))
 	}
 	service = app.ServiceName(name)
 	if err := StartService(service); err != nil {
@@ -645,6 +659,11 @@ func SuggestDirectPort() string {
 // saying so — since v2.0.0 removed udp and quic it is the one change a tunnel
 // built on either needs before it can start again.
 type DirectSettings struct {
+	// IranAddr is this server's own address as the setup link names it, and
+	// PeerAddr the kharej's, on the Iran side (the end that dials).
+	IranAddr string `json:"iranAddr,omitempty"`
+	PeerAddr string `json:"peerAddr,omitempty"`
+
 	Name      string `json:"name"`
 	Side      string `json:"side"`
 	Carrier   string `json:"carrier"`
@@ -713,6 +732,12 @@ type DirectSettings struct {
 
 // DirectEdit is what the panel may change.
 type DirectEdit struct {
+	// PeerAddr moves an Iran-side tunnel to another kharej address (host alone
+	// keeps the port), and IranAddr is this server's own address as the setup
+	// link names it; "" clears it. Both are nil unless the form sent them.
+	PeerAddr *string `json:"peerAddr"`
+	IranAddr *string `json:"iranAddr"`
+
 	// Carrier moves the tunnel onto another carrier. Both ends must match, so
 	// the form says to change the other server too.
 	Carrier        *string `json:"carrier"`
@@ -762,7 +787,9 @@ func DirectSettingsOf(name string) (DirectSettings, error) {
 		}
 		return DirectSettings{}, fmt.Errorf("%q is not a direct tunnel", name)
 	}
-	return directSettingsFrom(name, cfg.L3), nil
+	out := directSettingsFrom(name, cfg.L3)
+	out.IranAddr = LinkDial(name)
+	return out, nil
 }
 
 // directSettingsFrom is the mapping, with no filesystem in it.
@@ -838,6 +865,9 @@ func directSettingsFrom(name string, l config.L3Config) DirectSettings {
 		Kernel: kernel,
 		GREKey: l.GREKey,
 	}
+	if l.OnIran() && !strings.EqualFold(strings.TrimSpace(l.Carrier), l3.CarrierMasque) {
+		ds.PeerAddr = strings.Trim(addrHost(l.Addr, l.Addr), "[]")
+	}
 	if pck {
 		// None of the TUN's settings is real for it, whatever the file still says.
 		ds.Iface, ds.LocalIP, ds.PeerIP, ds.MTU, ds.AutoMTU, ds.FEC = "", "", "", 0, false, false
@@ -904,11 +934,25 @@ func offeredOnPanel(name string) bool {
 // pointers are for: a zero that means "set this to zero" and a zero that means
 // "the form did not ask" are otherwise the same value.
 func EditDirectSettings(name string, e DirectEdit) error {
+	var iran *string
+	if e.IranAddr != nil {
+		a, err := cleanAddress("the Iran address", *e.IranAddr)
+		if err != nil {
+			return err
+		}
+		iran = &a
+	}
 	_, body, err := directEditFiles(name, e)
 	if err != nil {
 		return err
 	}
-	return tunnelspec.ApplyBody(name, body, "panel edit")
+	if err := tunnelspec.ApplyBody(name, body, "panel edit"); err != nil {
+		return err
+	}
+	if iran != nil {
+		SetLinkDial(name, *iran, LinkEdge(name))
+	}
+	return nil
 }
 
 // directEditFiles is the tunnel's file as it is and as the edit would write it,
@@ -1140,6 +1184,11 @@ func applyDirectEdit(l config.L3Config, e DirectEdit) (config.L3Config, error) {
 		}
 		l.Carrier = carrier
 	}
+	if e.PeerAddr != nil {
+		if err := applyPeerAddrEdit(&l, *e.PeerAddr); err != nil {
+			return l, err
+		}
+	}
 	pck := strings.EqualFold(strings.TrimSpace(l.Carrier), l3.CarrierPck)
 	if pck {
 		if err := applyPckEdit(&l, e); err != nil {
@@ -1357,4 +1406,35 @@ func l3BlockOwner(addr string) string {
 		}
 	}
 	return ""
+}
+
+// applyPeerAddrEdit points an Iran-side tunnel at the kharej's new address, as
+// the menu's Edit → Kharej address does: a host alone keeps the port. A GRE link
+// has no port, and the new address's family decides which of its two links it is.
+func applyPeerAddrEdit(l *config.L3Config, in string) error {
+	in = strings.TrimSpace(in)
+	if in == "" || strings.Trim(addrHost(l.Addr, l.Addr), "[]") == strings.Trim(in, "[]") {
+		return nil // nothing asked, or the same address
+	}
+	if !l.OnIran() || strings.EqualFold(strings.TrimSpace(l.Carrier), l3.CarrierMasque) {
+		return fmt.Errorf("the kharej's address is kept on the Iran side, which dials it")
+	}
+	if l3.KernelCarrier(l.Carrier) {
+		host := strings.Trim(in, "[]")
+		carrier, err := greCarrierForHost(host, "")
+		if err != nil {
+			return err
+		}
+		if carrier != l.Carrier {
+			l.GRELocal = ""
+		}
+		l.Addr, l.Carrier = host, carrier
+		return nil
+	}
+	addr, err := withPeerHost(l.Addr, in)
+	if err != nil {
+		return err
+	}
+	movePeer(l, addr)
+	return nil
 }

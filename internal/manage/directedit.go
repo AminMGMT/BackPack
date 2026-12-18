@@ -162,6 +162,16 @@ func editL3Ports(t Tunnel, cfg config.Config) bool {
 			Desc: "now " + orDefault(l.SpoofPeerIP, "not set")})
 	}
 
+	// This server's own address as the setup link names it, on the end that
+	// dials: asked on its own so the link can be handed out again unchanged
+	// except for it. Outside l3EditAction's range like the peer address.
+	iranAt := -1
+	if iran && !strings.EqualFold(strings.TrimSpace(l.Carrier), l3.CarrierMasque) {
+		iranAt = len(options)
+		options = append(options, tui.Option{Title: "Iran Address (Setup Link)",
+			Desc: "now " + orDefault(LinkDial(t.Name), "this server's public address")})
+	}
+
 	// The carrier, last of all and outside l3EditAction's range like the peer
 	// address above it. It has to match the other machine, so it was left
 	// out of this screen while every carrier still ran; a tunnel on one of the
@@ -181,6 +191,10 @@ func editL3Ports(t Tunnel, cfg config.Config) bool {
 		if spec, ok := askNewL3Carrier(t, l); ok {
 			applyEdit(t, spec.Render())
 		}
+		return true
+	}
+	if chosen >= 0 && chosen == iranAt {
+		changeLinkAddress(t.Name, true)
 		return true
 	}
 	if chosen >= 0 && chosen == peer {

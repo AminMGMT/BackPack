@@ -139,10 +139,12 @@ func TestWizardOrderMatchesReverse(t *testing.T) {
 				"askSetupCarrier()",
 				// Iran, in the order the operator asked for: where, which
 				// port, what to forward, then the name and the token.
+				// The name, then this server, then the kharej — the same
+				// order the reverse wizard asks them in.
+				"askDirectIdentity(side, carrier)",
 				`tui.Prompt("Kharej IP Or Domain: ")`,
 				`tui.PromptDefault("Tunnel Port", "9000")`,
 				`tui.Prompt("Forwarded Ports (Blank For TUN): ")`,
-				`uniqueName(tui.PromptDefault("Tunnel Name"`,
 				"askL3Token(&cfg)",
 				"askPortProtocol(allPortProtocols, config.PortsTCP)",
 				// The carrier's own questions — the forged-source carrier's

@@ -43,6 +43,8 @@ func setupGRE(side directSide) {
 	cfg := l3Spec{Side: side, Carrier: l3.CarrierGRE, Encap: "gre"}
 	cfg.LocalIP, cfg.PeerIP = freeL3Subnet(side)
 
+	var own, ownRecord string
+	cfg.Name, own, ownRecord = askDirectIdentity(side, "gre")
 	other, there := "Kharej", "kharej"
 	if side == sideKharej {
 		other, there = "Iran", "Iran"
@@ -93,8 +95,6 @@ func setupGRE(side directSide) {
 		return
 	}
 
-	cfg.Name = uniqueName(tui.PromptDefault("Tunnel Name", freeName(cfg.DefaultName())))
-
 	if side == sideIran && len(cfg.Ports) > 0 {
 		proto, ok := askPortProtocol(allPortProtocols, config.PortsTCP)
 		if !ok {
@@ -120,11 +120,17 @@ func setupGRE(side directSide) {
 
 	link := ""
 	var extras linkExtras
+	extras.own = ownRecord
 	if side == sideIran {
 		extras.restartHours, extras.restartMinute = askScheduledRestart()
 		// The kharej's GRE link has to name this server's real address, and
-		// nothing on the kharej can work it out: the link carries it.
-		link = pendingShareLinkFrom(cfg, greLinkHostFor(cfg), extras)
+		// nothing on the kharej can work it out: the link carries it. An
+		// address typed above is the one it names.
+		greHost := own
+		if greHost == "" {
+			greHost = greLinkHostFor(cfg)
+		}
+		link = pendingShareLinkFrom(cfg, greHost, extras)
 	}
 	summariseL3(cfg, link)
 	if extras.restartHours > 0 {

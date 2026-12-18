@@ -55,6 +55,11 @@ func SetupServer() {
 		_ = switchTransport(&s, transport) // its engine transport and encryption
 	}
 
+	// The two servers, in the order the operator knows them: the tunnel's
+	// name, this server, then the kharej. Both addresses travel in the setup
+	// link, so nothing is asked again on the other side.
+	s.Name = uniqueName(tui.PromptDefault("Tunnel Name", "server-"+transport))
+
 	// The address the kharej will dial, which the setup link carries to it.
 	// The machine's own public address is the default; a domain, or another
 	// address when this server is reached through one, replaces it.
@@ -63,6 +68,7 @@ func SetupServer() {
 		detected = ""
 	}
 	host := strings.Trim(strings.TrimSpace(tui.PromptDefault("Iran IP Or Domain (What Kharej Dials)", detected)), "[]")
+	kharejAddr := askKharejAddress()
 
 	// A port alone listens on every address; "85.10.11.51:443" pins it to
 	// one, so another service can hold the same port on another address.
@@ -136,8 +142,6 @@ func SetupServer() {
 		return
 	}
 
-	s.Name = uniqueName(tui.PromptDefault("Tunnel Name", "server-"+bind.Port))
-
 	// Iran makes the token; the setup link carries it to kharej.
 	if managedTransport(transport) {
 		s.Token = randomToken(64)
@@ -194,7 +198,7 @@ func SetupServer() {
 
 	restartHours, restartMinute := askScheduledRestart()
 
-	extras := linkExtras{hosts: backups, restartHours: restartHours, restartMinute: restartMinute}
+	extras := linkExtras{hosts: backups, peer: kharejAddr, restartHours: restartHours, restartMinute: restartMinute}
 	link := pendingReverseLink(s, host, extras)
 	summariseReverse(s, host, link)
 	if restartHours > 0 {
@@ -207,6 +211,9 @@ func SetupServer() {
 		return
 	}
 	applyLinkExtras(s.Name, extras)
+	if host != "" && host != detected {
+		SetLinkDial(s.Name, host, LinkEdge(s.Name))
+	}
 	if link != "" {
 		tui.Info("Also Under Manage Tunnels → This Tunnel → Setup Link.")
 	}
@@ -249,7 +256,13 @@ func SetupClient() {
 		_ = switchTransport(&s, transport) // its engine transport and encryption
 	}
 
+	// Name, then Iran, then this server: the same order as the Iran side asks.
+	s.Name = uniqueName(tui.PromptDefault("Tunnel Name", "client-"+transport))
 	remoteHost := strings.Trim(strings.TrimSpace(tui.Prompt("Iran IP Or Domain: ")), "[]")
+	kharejAddr := ""
+	if !managedTransport(transport) {
+		kharejAddr = askOwnAddress()
+	}
 	remotePort := ""
 	if managedTransport(transport) {
 		remotePort = tui.PromptDefault("Tunnel Port (From Iran)", "443")
@@ -267,8 +280,6 @@ func SetupClient() {
 	if !managedTransport(transport) && !checkServerAddress(remoteHost, transport, remotePort) {
 		return
 	}
-
-	s.Name = uniqueName(tui.PromptDefault("Tunnel Name", "client-"+remotePort))
 
 	// No default: a token that does not match looks exactly like a blocked
 	// port, and the Iran server is where it was made.
@@ -305,6 +316,7 @@ func SetupClient() {
 		if !chooseSpeed(&s) {
 			return
 		}
+		useKharejAddr(&s, kharejAddr)
 		askConnectionOptions(&s, remotePort)
 	}
 
@@ -358,7 +370,7 @@ func askConnectionOptions(s *TunnelSpec, remotePort string) {
 				s.Interface = raw
 				break
 			}
-			s.LocalAddr = strings.TrimSpace(tui.PromptDefault("Source Address (Optional)", ""))
+			s.LocalAddr = strings.TrimSpace(tui.PromptDefault("Source Address (Optional)", s.LocalAddr))
 		}
 	}
 
@@ -423,6 +435,12 @@ func setupClientFromLink(chosen string) {
 
 	s := reverseClientFromLink(link, host)
 	s.Name = uniqueName(tui.PromptDefault("Tunnel Name", s.Name))
+	switch {
+	case s.LocalAddr != "":
+		tui.Info("Iran: " + host + " · This Server: " + s.LocalAddr + " (From The Link) — The Tunnel Leaves By It.")
+	case link.KharejAddr != "":
+		tui.Warn("The Link Names " + link.KharejAddr + " As This Server's Address, But It Is Not On This Machine — The Route Chooses.")
+	}
 
 	// What the link cannot carry, because it is this side's own answer: a CDN
 	// edge to reach Iran through, PCK's flag pattern and interface, a proxy or
@@ -514,8 +532,23 @@ func reverseClientFromLink(link ShareLink, host string) TunnelSpec {
 	}
 	if managedTransport(link.Tr) {
 		managedClientFromLink(&s, link, host)
+	} else {
+		useKharejAddr(&s, link.KharejAddr)
 	}
 	return s
+}
+
+// useKharejAddr leaves by the address the Iran side was told this server has,
+// when it is one of this machine's own: on a server with several addresses the
+// tunnel then leaves from that one rather than the route's default. An address
+// that is not on this machine — a NAT's outside address, a typo — is left
+// alone, because binding to it would stop the tunnel from connecting at all.
+func useKharejAddr(s *TunnelSpec, addr string) {
+	addr = strings.Trim(strings.TrimSpace(addr), "[]")
+	if addr == "" || s.LocalAddr != "" || net.ParseIP(addr) == nil || !localAddrExists(addr) {
+		return
+	}
+	s.LocalAddr = addr
 }
 
 // pendingReverseLink is the setup link the Iran tunnel will have once it is
@@ -848,4 +881,40 @@ func forwardsPort(specs []string, port string) bool {
 		}
 	}
 	return false
+}
+
+// askKharejAddress asks for the kharej server's own address, the second of the
+// two a setup asks for. It is optional: blank records nothing, and the link then
+// leaves the kharej to its own default route. A server with several addresses is
+// where it matters — the link tells the kharej which one to leave by.
+func askKharejAddress() string {
+	for {
+		raw := tui.PromptDefault("Kharej IP Or Domain (Blank = Not Recorded)", "")
+		a, err := cleanAddress("the kharej address", raw)
+		if err == nil {
+			return a
+		}
+		tui.Error(err.Error())
+	}
+}
+
+// askOwnAddress asks this kharej server's own address, to leave by when the
+// server has several. Blank leaves it to the route; an address that is not on
+// this machine is refused at once, because binding to it would stop the tunnel
+// from connecting.
+func askOwnAddress() string {
+	for {
+		raw := tui.PromptDefault("This Server's IP (Blank = Automatic)", "")
+		a, err := cleanAddress("this server's address", raw)
+		switch {
+		case err != nil:
+			tui.Error(err.Error())
+		case a == "":
+			return ""
+		case net.ParseIP(a) == nil || !localAddrExists(a):
+			tui.Error(a + " Is Not An Address On This Server.")
+		default:
+			return a
+		}
+	}
 }

@@ -159,6 +159,8 @@ func setupL3(side directSide) {
 	greKey := uint32(0)
 
 	cfg := l3Spec{Side: side, Carrier: carrier, Encap: encap, GREKey: greKey}
+	var own, ownRecord string
+	cfg.Name, own, ownRecord = askDirectIdentity(side, carrier)
 	// Chosen against what is already on the machine, so a second tunnel does
 	// not land on the first one's subnet. See freeL3Subnet. On Iran they are
 	// not asked at all — the code carries them to kharej — and can be changed
@@ -212,8 +214,6 @@ func setupL3(side directSide) {
 		}
 	}
 
-	cfg.Name = uniqueName(tui.PromptDefault("Tunnel Name", cfg.DefaultName()))
-
 	if !askL3Token(&cfg) {
 		return
 	}
@@ -253,12 +253,14 @@ func setupL3(side directSide) {
 	// screen when the operator says yes.
 	link := ""
 	var extras linkExtras
+	extras.own = ownRecord
 	if side == sideIran {
 		extras.restartHours, extras.restartMinute = askScheduledRestart()
 		// The spoof carrier's kharej cannot learn this server's real address
 		// from packets that carry a forged one, so the link takes it along.
-		host := ""
-		if carrier == "spoof" {
+		// An address typed above is the one it names.
+		host := own
+		if carrier == "spoof" && host == "" {
 			host = linkHost()
 		}
 		link = pendingShareLinkFrom(cfg, host, extras)
@@ -929,4 +931,35 @@ func askL3FECPair(cfg *l3Spec) {
 		plan := defaultL3FEC()
 		cfg.FECData, cfg.FECParity = plan.Data, plan.Parity
 	}
+}
+
+// askDirectIdentity opens a direct tunnel's wizard the way the reverse one
+// opens: the tunnel's name, then this server's address when it is the Iran
+// side — the kharej reads it from the setup link — and the kharej's own after
+// it, which each flow asks as it always did. own is what to put in the link as
+// this server's address; record is the part of it worth keeping, which is
+// nothing when it is just what detection would have found.
+func askDirectIdentity(side directSide, carrier string) (name, own, record string) {
+	name = uniqueName(tui.PromptDefault("Tunnel Name", freeName(strings.ToLower(carrier)+"-"+side.String())))
+	if side != sideIran {
+		return name, "", ""
+	}
+	detected := PublicIPv4()
+	if detected == "-" {
+		detected = ""
+	}
+	for {
+		raw := tui.PromptDefault("Iran IP Or Domain (This Server, What The Link Names)", detected)
+		a, err := cleanAddress("this server's address", raw)
+		if err != nil {
+			tui.Error(err.Error())
+			continue
+		}
+		own = a
+		break
+	}
+	if own != detected {
+		record = own
+	}
+	return name, own, record
 }
