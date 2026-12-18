@@ -196,6 +196,10 @@ func (s *sessionStore) clear() {
 }
 
 type server struct {
+	// tunnelsNow shares one gathering of the tunnel list between requests that
+	// arrive together; see coalescer.
+	tunnelsNow coalescer[[]TunnelInfo]
+
 	authMu   sync.Mutex
 	sessions *sessionStore
 
@@ -754,7 +758,7 @@ func (s *server) handleStats(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleTunnels(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, gatherTunnels(s.nodes.Runner()))
+	writeJSON(w, s.tunnelsNow.do(func() []TunnelInfo { return gatherTunnels(s.nodes.Runner()) }))
 }
 
 func (s *server) handleLogs(w http.ResponseWriter, r *http.Request) {
