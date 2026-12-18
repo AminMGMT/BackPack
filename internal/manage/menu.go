@@ -276,6 +276,13 @@ func editPortsMenu(name string) {
 				})
 				actions = append(actions, func() { editCertificate(name, spec) })
 			}
+			if SupportsPeerAuth(spec.Transport) {
+				opts = append(opts, tui.Option{
+					Title: "Strict Peer Authentication: " + onOff(peerAuthOn(spec)),
+					Desc:  "refuse a peer that does not prove itself",
+				})
+				actions = append(actions, func() { togglePeerAuth(name, spec) })
+			}
 			if len(ConfigHistory(name)) > 0 {
 				opts = append(opts, tui.Option{
 					Title: "Undo A Change",
@@ -353,6 +360,13 @@ func editPortsMenu(name string) {
 					Desc:  "this end's packet flags",
 				})
 				actions = append(actions, func() { editPckFlags(name, spec) })
+			}
+			if SupportsPeerAuth(spec.Transport) {
+				opts = append(opts, tui.Option{
+					Title: "Strict Peer Authentication: " + onOff(peerAuthOn(spec)),
+					Desc:  "refuse a peer that does not prove itself",
+				})
+				actions = append(actions, func() { togglePeerAuth(name, spec) })
 			}
 			if len(ConfigHistory(name)) > 0 {
 				opts = append(opts, tui.Option{

@@ -15,6 +15,8 @@ import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
 import { confirmBox, askBox, formBox } from '../ui/confirm.js';
 import { addPorts } from '../lib/ports.js';
+import { peerAuthPrompt } from '../lib/peerauth.js';
+import { pingLine, pingSummary } from '../lib/pingall.js';
 import { newIranAddress, addBackupAddress } from '../lib/addresses.js';
 import { nativeFields, nativeProblem, nativePayload } from '../lib/native.js';
 import { go } from '../router.js';
@@ -322,6 +324,7 @@ ${st ? `<div class="permenu">
   <button data-do="stop"><span>${svg('stop')}</span>Stop</button>
   <button data-do="restart"><span>${svg('restart')}</span>Restart</button>
   ${canAddPort(t) ? `<button data-do="addport"><span>${svg('plus')}</span>Add port…</button>` : ''}
+  ${t.peerAuthable ? `<button data-do="peerauth"><span>${svg('link')}</span>Strict peer auth: ${t.peerAuth ? 'on' : 'off'}…</button>` : ''}
   ${canChangeIran(t) ? `<button data-do="iranaddr"><span>${svg('link')}</span>Change Iran address…</button>
   <button data-do="backupaddr"><span>${svg('plus')}</span>Add backup Iran address…</button>` : ''}
   <div class="sep2"></div>
@@ -473,6 +476,7 @@ export function dashboard(ctx) {
       <h2>Tunnels</h2>
       <span class="cnt" id="tCount">0</span>
       <span class="sp"></span>
+      <button class="sb" data-act="pingall" title="Latency and loss to every tunnel's far end">Ping all</button>
       <button class="sb" data-act="restartall">Restart all</button>
       <button class="sb" data-act="native">AmneziaWG / kernel…</button>
       <button class="sb primary" data-act="add">Add tunnel</button>
@@ -601,6 +605,7 @@ export function dashboard(ctx) {
          Its screen is still reachable from the metrics dialog. */
       case 'add':    go('/add'); break;
       case 'native': await addNative(); break;
+      case 'pingall': await pingAll(btn); break;
       case 'restartall': {
         if (!await confirmBox({
           title: 'Restart every tunnel?',
@@ -626,6 +631,7 @@ export function dashboard(ctx) {
     cardEl.querySelector('.card-more').classList.remove('on');
 
     if (action === 'addport') { await addPort(name); return; }
+    if (action === 'peerauth') { await togglePeerAuth(name); return; }
     if (action === 'iranaddr') { await changeIranAddress(name); return; }
     if (action === 'backupaddr') { await addBackupIranAddress(name); return; }
     if (action === 'share') { go(`/t/${encodeURIComponent(name)}/share`); return; }
@@ -801,6 +807,43 @@ export function dashboard(ctx) {
       store.refresh();
       go(`/t/${encodeURIComponent(made.name)}/share`);
     } catch (e) { oops(e); }
+  /* Strict peer authentication, either end. The connection block is sent whole,
+     as the Edit form sends it, with only this switch changed. */
+  async function togglePeerAuth(name) {
+    const t = store.tunnel(name);
+    if (!t) return;
+    const on = !!t.peerAuth;
+    if (!await confirmBox(peerAuthPrompt(esc(name), on))) return;
+    toast('Changing it — the tunnel restarts once…');
+    try {
+      const cur = await api.tunnelSettings(name);
+      await api.tunnelEdit({ name, conn: { ...(cur.conn || {}), peerAuth: !on } });
+      toast(`Strict peer authentication is ${on ? 'off' : 'on'}.`);
+    } catch (e) { oops(e); }
+    store.refresh();
+  /* The path to every tunnel's far end, measured in the background (about ten
+     seconds a distinct server) and read back until it is done. Shown as the
+     list the menu prints; Ping again measures afresh. */
+  async function pingAll(btn) {
+    for (;;) {
+      btn.disabled = true;
+      toast('Measuring every tunnel — this takes a little while…');
+      let v;
+      try {
+        await api.pingAllStart().catch(e => { if (!/already running/.test(String(e.message || e))) throw e; });
+        do {
+          await new Promise(r => setTimeout(r, 1500));
+          v = await api.pingAll();
+        } while (v.busy && document.body.contains(btn));
+      } catch (e) { oops(e); btn.disabled = false; return; }
+      btn.disabled = false;
+      if (!document.body.contains(btn)) return;
+      const again = await confirmBox({
+        title: 'Ping all', body: pingSummary(v), go: 'Ping again', icon: 'logs',
+        lines: (v.rows || []).map(pingLine),
+      });
+      if (!again) return;
+    }
   }
 
   const closeSheets = () =>

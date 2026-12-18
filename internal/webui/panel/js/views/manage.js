@@ -17,6 +17,7 @@ import * as api from '../api.js';
 import * as store from '../store.js';
 import { toast, oops } from '../ui/toast.js';
 import { confirmBox } from '../ui/confirm.js';
+import { tuningBlock, highConcurrencyText } from '../lib/tuning.js';
 
 const I = {
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -200,6 +201,24 @@ function fileRows(files) {
     + (missing && !q ? `<p class="tl-hint dim">${missing} not present — features not in use on this server.</p>` : '');
 }
 
+/* ---- Server tuning ------------------------------------------------------- */
+/* The menu's Optimize screen: the ordinary optimizer, and the opt-in profile
+   that widens the source ports for a server carrying very many connections. */
+function tuneCard(t) {
+  const block = tuningBlock(t);
+  const dis = block ? 'disabled' : '';
+  return `<div class="tl-card mg-tool mg-sq" id="mgTune">
+    <div class="mg-h"><span class="ic">${I.dice}</span><div><b>Server tuning</b><small>Kernel and socket settings for many connections</small></div>
+      <span class="tl-pill ${t?.highConcurrency ? 'ok' : ''}"><i></i>${t?.highConcurrency ? 'high concurrency' : 'default'}</span></div>
+    ${block ? `<p class="tl-hint dim">${esc(block)}</p>` : ''}
+    <div class="tl-note"><b>Optimize</b> BBR and fq, socket-buffer ceilings, file limits, and your tunnels' ports kept out of the source-port pool. A reboot finishes the file limits.</div>
+    <div class="tl-actions"><button type="button" class="tl-btn" id="tuneOpt" ${dis}>Apply optimizations</button></div>
+    <div class="tl-note"><b>High concurrency</b> ${esc(highConcurrencyText(t))}. Widens the source ports; every tunnel port stays reserved and no tunnel restarts.</div>
+    <div class="tl-actions"><button type="button" class="tl-btn" id="tuneHC" ${dis}>${t?.highConcurrency ? 'Restore the original range' : 'Turn on high concurrency'}</button></div>
+    <pre class="tl-out" id="tuneOut" hidden></pre>
+  </div>`;
+}
+
 function filesCard(files) {
   const missing = files.filter(f => !f.exists).length;
   return `<div class="tl-card mg-tool mg-files ${filesOpen ? 'open' : ''}" id="mgFiles">
@@ -227,7 +246,7 @@ export function manageView(ctx) {
 
   const paint = () => {
     if (!st) return;
-    grid.innerHTML = refreshCard(st.refresh || {}) + proxyCard(st.proxy || {}, test) + filesCard(st.files || []);
+    grid.innerHTML = refreshCard(st.refresh || {}) + proxyCard(st.proxy || {}, test) + tuneCard(st.tuning) + filesCard(st.files || []);
     paintClock();
   };
   const repaintProxy = () => {
@@ -281,9 +300,37 @@ export function manageView(ctx) {
     } catch (e) { oops(e); }
   };
 
+  /* The two tuning actions. Each says what it will do first, asks the server,
+     and draws the state it comes back with, so the card never claims a change
+     the server did not make. */
+  const tune = async b => {
+    const on = st.tuning?.highConcurrency;
+    const action = b.id === 'tuneOpt' ? 'optimize' : on ? 'restore' : 'highconc';
+    const ask = {
+      optimize: { title: 'Apply the network optimizations?', body: 'BBR, buffers and file limits are written to the system settings. Tunnels keep running; a reboot finishes the file limits.', go: 'Apply' },
+      highconc: { title: 'Turn on high concurrency?', body: 'The source-port range is widened for a server carrying very many connections. Every port a tunnel listens on stays reserved, and no tunnel restarts.', go: 'Turn on' },
+      restore: { title: 'Restore the original port range?', body: 'The source ports, reservations and busy-poll settings go back to what they were.', go: 'Restore' },
+    }[action];
+    if (!await confirmBox(ask)) return;
+    b.disabled = true;
+    try {
+      const r = await api.tuneHost(action);
+      st.tuning = r.tuning;
+      const c = $('#mgTune', view);
+      if (c) c.outerHTML = tuneCard(st.tuning);
+      const out = $('#tuneOut', view);
+      if (out && (r.lines?.length || r.reserved)) {
+        out.hidden = false;
+        out.textContent = r.lines?.length ? r.lines.join('\n') : `Reserved ports: ${r.reserved}`;
+      }
+      toast(action === 'restore' ? 'The original port range is back.' : action === 'highconc' ? 'High concurrency is on.' : 'The optimizations are applied.');
+    } catch (e) { oops(e); b.disabled = false; }
+  };
+
   view.addEventListener('click', async ev => {
     const b = ev.target.closest('button');
     if (!b || !view.contains(b)) return;
+    if (b.id === 'tuneOpt' || b.id === 'tuneHC') { tune(b); return; }
     if (b.dataset.copy) {
       const ok = await copyText($(b.dataset.copy, view)?.textContent.trim() || '');
       flashCopied(b.querySelector('span') || b, ok);
