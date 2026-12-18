@@ -278,7 +278,7 @@ func DecodeShareLink(s string) (out ShareLink, err error) {
 	}
 	if strings.HasPrefix(s, connTestScheme) {
 		return out, fmt.Errorf("this is a connection-test link, not a setup link — on the kharej run " +
-			"sudo backpack → 0) Connection Test, or: backpack link apply '<the link>'")
+			"sudo backpack → 0) Connection Test, or: backpack addtunnel '<the link>'")
 	}
 	body := strings.TrimPrefix(s, shareScheme)
 	ver, payload, ok := strings.Cut(body, ".")
@@ -323,7 +323,7 @@ func DecodeShareLink(s string) (out ShareLink, err error) {
 	}
 	if json.Unmarshal(raw, &kind) == nil && kind.Kind == connTestKind {
 		return out, fmt.Errorf("this is a connection-test link, not a setup link — on the kharej run " +
-			"sudo backpack → 0) Connection Test, or: backpack link apply '<the link>'")
+			"sudo backpack → 0) Connection Test, or: backpack addtunnel '<the link>'")
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return out, fmt.Errorf("the setup link is damaged — copy it again, all of it")

@@ -194,7 +194,7 @@ func (c *conntestRunner) start(parent context.Context, hosts []string, preset st
 	}
 	c.update(func(v *conntestView) {
 		v.State, v.Link = ctWaiting, link
-		v.Command = "sudo backpack link apply '" + link + "'"
+		v.Command = "sudo backpack addtunnel '" + link + "'"
 		v.Install = manage.InstallCommand(link)
 		v.Deadline = time.Now().Add(manage.ConnTestJoinWait()).Unix()
 	})
