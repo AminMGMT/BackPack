@@ -164,6 +164,43 @@ function diagnosisPane(root, data) {
   });
 }
 
+/* The Report pane: a text the operator reads, then copies or saves. Nothing is
+   sent from here. */
+function reportPane(root) {
+  const out = root.querySelector('#reptext');
+  const sw = root.querySelector('#repmask');
+  if (!out || !sw) return;
+  let text = '';
+  const load = async () => {
+    out.textContent = 'Reading…';
+    try {
+      text = (await api.report(sw.getAttribute('aria-checked') === 'true')).text;
+      out.textContent = text;
+    } catch (e) { text = ''; out.textContent = 'The report could not be built: ' + (e.message || e); }
+  };
+  sw.addEventListener('click', () => {
+    const on = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', String(on));
+    sw.classList.toggle('on', on);
+    load();
+  });
+  root.querySelector('#repcopy')?.addEventListener('click', ev => { if (text) { copyText(text); flashCopied(ev.currentTarget); } });
+  root.querySelector('#repsave')?.addEventListener('click', () => {
+    if (!text) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'backpack-report.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  root.querySelector('#repgh')?.addEventListener('click', () => open('https://github.com/AminMGMT/BackPack/issues', '_blank', 'noopener'));
+  /* Built when its section is first opened, not with the screen: it gathers
+     every tunnel, which is work nobody asked for yet. */
+  const rail = root.querySelector('.rail3 [data-k="report"]');
+  let built = false;
+  rail?.addEventListener('click', () => { if (!built) { built = true; load(); } });
+}
+
 export function settingsView(ctx) {
   openScreen('settings', {
     pick: '.dlg',
@@ -208,6 +245,7 @@ export function settingsView(ctx) {
         tg: val(tg), ses: val(ses), ab: val(ab), upd: val(upd), cert: val(cert), diag: val(dg),
       });
       diagnosisPane(root, val(dg));
+      reportPane(root);
 
       /* ---- Two-factor sign-in ----
        *

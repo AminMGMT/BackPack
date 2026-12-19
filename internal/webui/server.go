@@ -455,6 +455,7 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("/api/relays", s.requireAuth(s.handleRelayOptions))
 	mux.HandleFunc("/api/health", s.requireAuth(s.handleHealth))
 	mux.HandleFunc("/api/alerts", s.requireReadAuth(s.handleAlerts))
+	mux.HandleFunc("/api/report", s.requireAuth(s.handleReport))
 	mux.HandleFunc("/api/pathdiag", s.requireReadAuth(s.handlePathdiag))
 	mux.HandleFunc("/api/pathdiag/start", s.requireAuth(s.handlePathdiagStart))
 	mux.HandleFunc("/api/diagnosis", s.requireReadAuth(s.handleDiagnosis))
