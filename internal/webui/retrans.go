@@ -2,6 +2,7 @@ package webui
 
 import (
 	"encoding/json"
+	"log"
 	"net"
 	"os"
 	"os/exec"
@@ -128,7 +129,12 @@ type retransTracker struct {
 func newRetransTracker(path string) *retransTracker {
 	t := &retransTracker{totals: map[string]*RetransTotal{}, last: map[string]map[string]sockCounters{}, path: path}
 	if b, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(b, &t.totals)
+		if err := json.Unmarshal(b, &t.totals); err != nil {
+			// Read as empty, and said: the totals start over from now, which is
+			// all a damaged file costs, but it should not look like a new install.
+			log.Printf("retrans: %s is damaged and its totals start over: %v", path, err)
+			t.totals = nil
+		}
 	}
 	if t.totals == nil {
 		t.totals = map[string]*RetransTotal{}
