@@ -2633,7 +2633,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 			}
 			echoes.l3(ctx, echoIP, link.L3)
 		}
-		e, err := startCTEngine(dir, name, body)
+		e, err := startCTEngine(dir, name, ctPinSource(body, connTestSource(ctx)))
 		if err != nil {
 			local[key] = err.Error()
 			if managedTransport(c.Tr) {

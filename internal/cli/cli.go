@@ -78,9 +78,9 @@ const usage = `backpack — non-interactive commands
   backpack tunnel reset-usage <name> | --all
                                         set what a tunnel has carried back to zero (restarts it)
   backpack check -c <file>              validate a config without starting it
-  backpack link apply [--name N] [--host IP] '<setup link>'
+  backpack link apply [--name N] [--host IP] [--source IP] '<setup link>'
                                         build and start the tunnel a setup link describes
-  backpack addtunnel [--name N] [--host IP] '<setup link>'
+  backpack addtunnel [--name N] [--host IP] [--source IP] '<setup link>'
                                         the same as link apply, shorter
   backpack proxy enable <socks5|http> <port> [--user U --pass P]
   backpack proxy disable | status [--json]
@@ -562,20 +562,25 @@ func runLink(args []string) Result {
 	rest := args[1:]
 	for i := 0; i < len(rest); i++ {
 		switch a := rest[i]; {
-		case a == "--name" || a == "--host":
+		case a == "--name" || a == "--host" || a == "--source":
 			if i+1 >= len(rest) {
 				return fail(CodeUsage, "%s needs a value\n", a)
 			}
-			if a == "--name" {
+			switch a {
+			case "--name":
 				o.Name = rest[i+1]
-			} else {
+			case "--host":
 				o.Host = rest[i+1]
+			default:
+				o.Source = rest[i+1]
 			}
 			i++
 		case strings.HasPrefix(a, "--name="):
 			o.Name = strings.TrimPrefix(a, "--name=")
 		case strings.HasPrefix(a, "--host="):
 			o.Host = strings.TrimPrefix(a, "--host=")
+		case strings.HasPrefix(a, "--source="):
+			o.Source = strings.TrimPrefix(a, "--source=")
 		case strings.HasPrefix(a, "-"):
 			return fail(CodeUsage, "unknown option %q\n", a)
 		default:
@@ -590,6 +595,9 @@ func runLink(args []string) Result {
 	if manage.IsConnTestLink(link) {
 		// A Connection Test link from the Iran server: nothing is installed,
 		// the test tunnels run for a few minutes and the verdict is printed.
+		if o.Source != "" {
+			os.Setenv(manage.ConnTestSourceEnv, o.Source)
+		}
 		if !runConnTest(link) {
 			return Result{Code: CodeFailed}
 		}

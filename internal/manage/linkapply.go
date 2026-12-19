@@ -29,6 +29,10 @@ type LinkApplyOptions struct {
 	// Host is the Iran server's address, for a link made where it could not
 	// be found, or to dial another one.
 	Host string
+	// Source is the address of this server the tunnel leaves by, for a server
+	// with several; it must be one of its own. Empty takes the link's, or the
+	// route's.
+	Source string
 }
 
 // LinkApplied is what was built.
@@ -166,6 +170,12 @@ func kharejFromLink(link ShareLink, o LinkApplyOptions) (TunnelSpec, error) {
 		return TunnelSpec{}, ErrLinkNeedsHost
 	}
 	s := reverseClientFromLink(link, host)
+	if src := strings.Trim(strings.TrimSpace(o.Source), "[]"); src != "" {
+		if err := checkTestSource(src); err != nil {
+			return TunnelSpec{}, err
+		}
+		s.LocalAddr = src
+	}
 	if o.Name != "" {
 		s.Name = o.Name
 	}

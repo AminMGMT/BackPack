@@ -305,6 +305,7 @@ func editPortsMenu(name string) {
 		} else {
 			tui.Info("Iran Address   : " + spec.RemoteAddr)
 			tui.Info("This Server    : " + orDefault(spec.LocalAddr, "automatic (the route's)"))
+			tui.Info("Interface      : " + orDefault(spec.Interface, "automatic"))
 			tui.Info("Transport      : " + transportLabel(selectedTransport(spec)))
 			tui.Info("Backups        : " + fallbackSummary(spec.FallbackAddrs))
 			tui.Info("Fallbacks      : " + chainSummary(spec.Transport, spec.FallbackTransports))
@@ -332,6 +333,7 @@ func editPortsMenu(name string) {
 				{Title: "Preset", Desc: "Balance, Turbo or Aggressive"},
 				{Title: "Load Balancing", Desc: "use all addresses at once"},
 				{Title: "This Server's Address", Desc: "the IP it leaves by, when it has several"},
+				{Title: "Interface: " + orDefault(spec.Interface, "automatic"), Desc: "the network device it leaves by"},
 			}
 			actions := []func(){
 				func() { changeTunnelPort(name, spec) },
@@ -342,6 +344,7 @@ func editPortsMenu(name string) {
 				func() { changeTunnelPreset(name, spec) },
 				func() { toggleLoadBalance(name, spec) },
 				func() { changeSourceAddress(name, spec) },
+				func() { changeInterface(name, spec) },
 			}
 			if encryptionEditable(spec) {
 				opts = append(opts, tui.Option{
@@ -903,6 +906,36 @@ func changeSourceAddress(name string, spec TunnelSpec) {
 		return
 	}
 	spec.LocalAddr = a
+	if err := applySpec(spec); err != nil {
+		tui.Error("Failed: " + err.Error())
+		tui.PressEnter()
+		return
+	}
+	tui.Success("Saved — Restarted.")
+	tui.PressEnter()
+}
+
+// changeInterface pins a kharej tunnel to a network device, for a server with
+// several uplinks. A datagram transport cannot be pinned to one.
+func changeInterface(name string, spec TunnelSpec) {
+	fmt.Println()
+	if isDatagram(spec.Transport) {
+		tui.Error("A datagram transport leaves by the route; pin it with This Server's Address instead.")
+		tui.PressEnter()
+		return
+	}
+	if names := routableInterfaces(); len(names) > 0 {
+		tui.Info("Interfaces: " + strings.Join(names, ", "))
+	}
+	raw := strings.TrimSpace(tui.PromptDefault("Interface (Blank = Automatic)", spec.Interface))
+	if raw != "" {
+		if _, err := net.InterfaceByName(raw); err != nil {
+			tui.Error(fmt.Sprintf("No such interface: %v", err))
+			tui.PressEnter()
+			return
+		}
+	}
+	spec.Interface = raw
 	if err := applySpec(spec); err != nil {
 		tui.Error("Failed: " + err.Error())
 		tui.PressEnter()
