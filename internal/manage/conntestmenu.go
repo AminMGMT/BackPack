@@ -160,8 +160,15 @@ func ctChooseTransports(direct bool) ([]string, bool) {
 
 // RunConnTestKharejTUI runs the kharej side and prints the verdict.
 func RunConnTestKharejTUI(raw string) bool {
+	// Asked only where there is a choice, and only at a terminal.
+	src, err := chooseTestSource(ctIsTerminal(os.Stdout) && ctIsTerminal(os.Stdin))
+	if err != nil {
+		tui.Error(err.Error())
+		return false
+	}
 	if a, err := parseConnTestLink(raw); err == nil && len(a.Routes) > 0 {
 		ctx, stop := connTestContext()
+		ctx = WithConnTestSource(ctx, src)
 		defer stop()
 		board := &ctPathBoard{}
 		paths, err := runConnTestSuiteKharej(ctx, a.Routes, os.Stdout, board.update)
@@ -176,6 +183,7 @@ func RunConnTestKharejTUI(raw string) bool {
 	}
 
 	ctx, stop := connTestContext()
+	ctx = WithConnTestSource(ctx, src)
 	defer stop()
 	fmt.Println()
 	title := ""

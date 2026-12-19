@@ -183,6 +183,8 @@ function shapeForTransport(root, settings, tunnel) {
 
   // Which half of the tunnel this is decides the rest.
   show(byName('serverAddr'), !server);
+  show(byName('conn.interface'), !server && !isDatagram(t));
+  show(byName('conn.localAddr'), !server);
   show(byName('iranAddr'), server);
   show(byName('kharejAddr'), server);
   show(byName('ports'), server);
@@ -682,6 +684,11 @@ export async function editView(ctx) {
       }
       save?.addEventListener('click', async () => {
         const payload = direct ? { name, direct: readDirect(root) } : { name, ...read(root) };
+        /* The connection block is saved whole — a field it does not carry is
+           cleared — so what this form edits goes into what the tunnel has, not
+           in its place: a proxy, an edge IP or backup addresses survive a change
+           of interface. */
+        if (!direct && payload.conn) payload.conn = { ...(settings.conn || {}), ...payload.conn };
         save.disabled = true;
         /* What this will change, before it is written: the menu shows the same
            list and asks. Nothing is written or restarted by asking. */
