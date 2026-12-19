@@ -18,6 +18,7 @@ import * as store from '../store.js';
 import { toast, oops } from '../ui/toast.js';
 import { confirmBox } from '../ui/confirm.js';
 import { tuningBlock, highConcurrencyText } from '../lib/tuning.js';
+import { mountInsight } from '../lib/insight.js';
 
 const I = {
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -240,7 +241,9 @@ export function manageView(ctx) {
     <div class="sech2 tl-head"><h2>Manage</h2><span class="sp"></span></div>
     <p class="tl-sub">The machine-level tools from the menu's Manage screen, each where you can see what it is doing.</p>
     <div class="mg-grid" id="mgGrid"><div class="tl-card tl-loading">Reading this server…</div></div>
+    <div class="mg-grid mg-insight" id="mgInsight"></div>
   </div>`;
+  mountInsight($('#mgInsight', view));
   const grid = $('#mgGrid', view);
   let st = null, test = null, skew = 0, tick = null, reading = false;
 

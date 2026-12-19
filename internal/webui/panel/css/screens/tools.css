@@ -587,3 +587,20 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .as-tools{display:grid;gap:10px;margin-top:10px}
 .panel .as-tools div{display:flex;flex-direction:column;gap:3px}
 .panel .as-tools span{font-size:12px;color:var(--mu);line-height:1.55}
+
+/* Diagnosis and Report, on Manage */
+.panel .mg-insight{margin-top:14px}
+.panel .mg-ins .ins-list{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow:auto;margin:12px 0}
+.panel .mg-ins .ev{position:relative;padding-left:18px}
+.panel .mg-ins .ev::before{content:"";position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;background:var(--s1);border:1.5px solid var(--ln3)}
+.panel .mg-ins .ev.bad::before{background:var(--er);border-color:var(--er)}
+.panel .mg-ins .ev.good::before{background:var(--ok);border-color:var(--ok)}
+.panel .mg-ins .ev.warn::before{background:var(--wr);border-color:var(--wr)}
+.panel .mg-ins .ev b{display:block;font-size:12.5px;font-weight:620}
+.panel .mg-ins .ev .tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--sunk);color:var(--mu);margin-left:7px}
+.panel .mg-ins .ev span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;line-height:1.5}
+.panel .mg-ins .ev .why{color:var(--mu)}
+.panel .mg-ins .ev .evd{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;word-break:break-all}
+.panel .mg-ins .ins-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.panel .mg-ins .ins-pre{margin:12px 0 8px;max-height:260px;overflow:auto;font-size:10.5px;line-height:1.55;white-space:pre-wrap;color:var(--mu)}
+.panel .mg-ins .ins-mask{display:flex;gap:7px;align-items:center;font-size:11.5px;color:var(--dim);margin-bottom:10px}
