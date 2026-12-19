@@ -232,7 +232,7 @@ function card(t, idx) {
   const ports = String(t.ports || '').split(',')
     .map(p => p.trim()).filter(Boolean)
     .map(p => p.split('=')[0]).join(', ');
-  const [ip, port] = String(t.addr || '').split(':');
+  const [ip, port] = splitAddr(t.addr);
 
   const series = seriesOf(t);
   const st = statsOf(series.map(p => p.v));
@@ -285,8 +285,9 @@ ${field(t, idx)}
   <div class="headline${hasPing ? '' : ' none'}">${headlineHTML(t)}</div>
   <div class="hcap">${hcapHTML(t)}</div>
 
-  <div class="lines">
-    <span class="ip">${esc(ip || '—')}</span><span class="sep"></span>
+  <div class="qual">${qualHTML(t)}</div>
+
+  <div class="lines">${endsHTML(t, ip)}<span class="sep"></span>
     <span class="pt">${/^(ip6)?gre$/i.test(t.carrier || '') ? 'GRE' : `port ${esc(port || t.tunnelPort || '—')}`}</span>
   </div>
 </div>
@@ -451,12 +452,41 @@ function headlineHTML(t) {
   const hasPing = t.ping !== undefined && t.ping >= 0;
   return `${hasPing ? t.ping : '—'}<em>${hasPing ? 'ms' : 'no ping'}</em>`;
 }
+/* How steady the path is, from the recent probes of the far end: absent until
+   there are enough answers, never a zero standing in for "not measured". */
+/* host and port of "1.2.3.4:443" or "[2a01::1]:443" — split at the last colon,
+   since an IPv6 address is full of them. */
+function splitAddr(addr) {
+  const a = String(addr || '');
+  const i = a.lastIndexOf(':');
+  if (i < 0 || (a.includes(']') && a.lastIndexOf(']') > i)) return [a.replace(/[[\]]/g, ''), ''];
+  return [a.slice(0, i).replace(/[[\]]/g, ''), a.slice(i + 1)];
+}
+
+function qualHTML(t) {
+  const bits = [];
+  if (typeof t.jitterMs === 'number') bits.push(`<span>jitter <b>${t.jitterMs < 10 ? t.jitterMs.toFixed(1) : Math.round(t.jitterMs)}</b> ms</span>`);
+  if (typeof t.lossPct === 'number') bits.push(`<span class="${t.lossPct > 2 ? 'bad' : ''}">loss <b>${t.lossPct < 10 ? t.lossPct.toFixed(1) : Math.round(t.lossPct)}</b>%</span>`);
+  return bits.join('<i>·</i>');
+}
+
+/* Both ends, each under its own name. The older field is what is left when the
+   server could not tell either end. */
+function endsHTML(t, fallbackIP) {
+  const parts = [];
+  if (t.iranIP) parts.push(`<span class="ip"><em>Iran</em> ${esc(t.iranIP)}</span>`);
+  if (t.kharejIP) parts.push(`<span class="ip"><em>Kharej</em> ${esc(t.kharejIP)}</span>`);
+  if (!parts.length) parts.push(`<span class="ip">${esc(fallbackIP || '—')}</span>`);
+  return parts.join('<span class="sep"></span>');
+}
 const hcapHTML = t => `${esc(bytes(t.totalBytes || 0))}${t.uptime ? ` · up ${esc(t.uptime)}` : ''}`;
 const totHTML = t => `<i>↓</i>${esc(bytes(t.inBytes || 0))}<i>↑</i>${esc(bytes(t.outBytes || 0))}`;
 
 function updateFigures(el, t) {
   setHTML(el.querySelector('.headline'), headlineHTML(t));
   setHTML(el.querySelector('.hcap'), hcapHTML(t));
+  setHTML(el.querySelector('.qual'), qualHTML(t));
+  setHTML(el.querySelector('.lines'), `${endsHTML(t, splitAddr(t.addr)[0])}<span class="sep"></span>${el.querySelector('.lines .pt')?.outerHTML || ''}`);
   setHTML(el.querySelector('.tot'), totHTML(t));
   if (!t.quotaSettable) return;
   const meter = el.querySelector('.mfoot .qm');
