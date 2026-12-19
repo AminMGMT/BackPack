@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/backpack/backpack/internal/app"
+	"github.com/backpack/backpack/internal/assist"
 	"github.com/backpack/backpack/internal/diag"
 	"github.com/backpack/backpack/internal/manage"
 	"github.com/backpack/backpack/internal/mcpserver"
@@ -26,7 +28,71 @@ import (
 // else. With mask set — the default — names and host parts of addresses are
 // hidden from the assistant, because what it reads goes to whoever runs it.
 func ServeMCP(ctx context.Context, r io.Reader, w io.Writer, mask bool) error {
-	return mcpserver.Serve(ctx, r, w, mcpserver.Info{Name: "backpack", Version: app.Version}, mcpTools(mask))
+	tools := mcpTools(mask)
+	// On the kharej server set up for it, the Iran server's agent connects here
+	// through the tunnel, and every tool gains a "server" argument that sends
+	// the same question across to it.
+	if cfg, err := assist.Load(); err == nil && cfg.Listen != "" && cfg.Agent == "" {
+		hub, err := assist.Listen(cfg.Listen, cfg.Secret)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "backpack --mcp: could not wait for the Iran server on %s (%v); only this server's tools are offered\n", cfg.Listen, err)
+		} else {
+			defer hub.Close()
+			tools = withPeer(tools, hub, mask)
+		}
+	}
+	return mcpserver.Serve(ctx, r, w, mcpserver.Info{Name: "backpack", Version: app.Version}, tools)
+}
+
+// withPeer lets every tool run on the Iran server instead, and adds a tool that
+// says whether its agent is connected.
+func withPeer(tools []mcpserver.Tool, hub *assist.Hub, mask bool) []mcpserver.Tool {
+	server := map[string]any{"type": "string", "enum": []string{"this", "iran"},
+		"description": "\"this\" (default) answers from this server; \"iran\" asks the Iran server through the tunnel."}
+	out := make([]mcpserver.Tool, 0, len(tools)+1)
+	for _, t := range tools {
+		t := t
+		local := t.Run
+		props := map[string]any{"server": server}
+		for k, v := range t.Properties {
+			props[k] = v
+		}
+		t.Properties = props
+		t.Run = func(ctx context.Context, a map[string]any) (string, error) {
+			if strArg(a, "server") != "iran" {
+				return local(ctx, a)
+			}
+			rest := map[string]any{}
+			for k, v := range a {
+				if k != "server" {
+					rest[k] = v
+				}
+			}
+			return hub.Call(ctx, t.Name, rest, mask)
+		}
+		out = append(out, t)
+	}
+	return append(out, mcpserver.Tool{
+		Name:        "iran_link",
+		Description: "Whether the Iran server's agent is connected to this one through the tunnel. If it is not, tools with server=iran fail; it connects by itself within a minute or so of this session starting.",
+		Run: func(context.Context, map[string]any) (string, error) {
+			if name, ok := hub.Connected(); ok {
+				return "connected: " + name, nil
+			}
+			return "not connected yet", nil
+		},
+	})
+}
+
+// RunTool runs one of the read-only tools here and returns its text. It is what
+// the Iran server's agent answers the kharej server's assistant with.
+func RunTool(ctx context.Context, tool string, args map[string]any, mask bool) (string, error) {
+	for _, t := range mcpTools(mask) {
+		if t.Name == tool {
+			return t.Run(ctx, args)
+		}
+	}
+	return "", fmt.Errorf("this server has no tool named %q", tool)
 }
 
 // aliasTable maps what the assistant is shown to the real tunnel.

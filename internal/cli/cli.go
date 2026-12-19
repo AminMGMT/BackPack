@@ -82,6 +82,8 @@ const usage = `backpack — non-interactive commands
                                         build and start the tunnel a setup link describes
   backpack addtunnel [--name N] [--host IP] [--source IP] '<setup link>'
                                         the same as link apply, shorter
+  backpack assistant enable --tunnel NAME | join CODE | status | disable
+                                        let an AI assistant reach the Iran server through a tunnel
   backpack proxy enable <socks5|http> <port> [--user U --pass P]
   backpack proxy disable | status [--json]
                                         the built-in proxy a tunnel's port forwards to
@@ -122,6 +124,8 @@ func Run(args []string) Result {
 		// The short form of `link apply`, for pasting one line on the other
 		// server: sudo backpack addtunnel '<setup link>'.
 		return runLink(append([]string{"apply"}, args[1:]...))
+	case "assistant":
+		return runAssistant(args[1:])
 	case "proxy":
 		return runProxy(args[1:])
 	case "test":
@@ -512,7 +516,7 @@ func takeJSONFlag(args []string) (bool, []string) {
 // drifting — a command added below is routable immediately.
 func IsCommand(s string) bool {
 	switch s {
-	case "tunnel", "check", "version", "link", "addtunnel", "proxy", "tune", "test", "help":
+	case "tunnel", "check", "version", "link", "addtunnel", "proxy", "assistant", "tune", "test", "help":
 		return true
 	}
 	return false
