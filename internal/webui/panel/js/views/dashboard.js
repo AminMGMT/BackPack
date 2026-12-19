@@ -232,7 +232,7 @@ function card(t, idx) {
   const ports = String(t.ports || '').split(',')
     .map(p => p.trim()).filter(Boolean)
     .map(p => p.split('=')[0]).join(', ');
-  const [ip, port] = String(t.addr || '').split(':');
+  const [ip, port] = splitAddr(t.addr);
 
   const series = seriesOf(t);
   const st = statsOf(series.map(p => p.v));
@@ -454,6 +454,15 @@ function headlineHTML(t) {
 }
 /* How steady the path is, from the recent probes of the far end: absent until
    there are enough answers, never a zero standing in for "not measured". */
+/* host and port of "1.2.3.4:443" or "[2a01::1]:443" — split at the last colon,
+   since an IPv6 address is full of them. */
+function splitAddr(addr) {
+  const a = String(addr || '');
+  const i = a.lastIndexOf(':');
+  if (i < 0 || (a.includes(']') && a.lastIndexOf(']') > i)) return [a.replace(/[[\]]/g, ''), ''];
+  return [a.slice(0, i).replace(/[[\]]/g, ''), a.slice(i + 1)];
+}
+
 function qualHTML(t) {
   const bits = [];
   if (typeof t.jitterMs === 'number') bits.push(`<span>jitter <b>${t.jitterMs < 10 ? t.jitterMs.toFixed(1) : Math.round(t.jitterMs)}</b> ms</span>`);
@@ -477,7 +486,7 @@ function updateFigures(el, t) {
   setHTML(el.querySelector('.headline'), headlineHTML(t));
   setHTML(el.querySelector('.hcap'), hcapHTML(t));
   setHTML(el.querySelector('.qual'), qualHTML(t));
-  setHTML(el.querySelector('.lines'), `${endsHTML(t, String(t.addr || '').split(':')[0])}<span class="sep"></span>${el.querySelector('.lines .pt')?.outerHTML || ''}`);
+  setHTML(el.querySelector('.lines'), `${endsHTML(t, splitAddr(t.addr)[0])}<span class="sep"></span>${el.querySelector('.lines .pt')?.outerHTML || ''}`);
   setHTML(el.querySelector('.tot'), totHTML(t));
   if (!t.quotaSettable) return;
   const meter = el.querySelector('.mfoot .qm');
