@@ -185,6 +185,14 @@ clock), the Built-in Proxy (on this server, or wired to a reverse tunnel with th
 kharej's `backpack proxy enable` line; a test that speaks its handshake) and
 File Locations (a search bar that opens), on one page.
 
+Below them, two cards for when something is wrong. **Diagnosis** lists what the
+server recorded — a tunnel down or restarted, a stretch of heavy resending, a change
+to the firewall — newest first, each with the evidence and the cause that could be
+worked out (or the statement that none could); it copies as text and can be cleared.
+**Report** builds one text of the tunnels' state, those findings and the last path
+analysis, with names and the host part of addresses hidden by default, to copy or
+save. Nothing is sent from the panel.
+
 *CLI: 3 Manage → Auto Refresh, Built-in Proxy, File Locations.*
 
 ### Tunnels — `#/tunnels`
