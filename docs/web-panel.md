@@ -4,6 +4,12 @@ A dashboard on **port 7777**, matching the CLI's look. It
 shows live CPU / RAM / disk / traffic, each tunnel's state, real ping, and logs.
 Backup, Telegram setup and the panel password live in **Settings**.
 
+Two pages are for when something is wrong: **Analysis** measures the route to a
+tunnel's far end and says what kind of interference it resembles, and
+**Assistant** sets up an AI assistant that can read both servers (read-only; see
+its page). On **Manage**, *Diagnosis* lists what went wrong and why, and *Report*
+builds a text to send to whoever helps you — nothing is sent from the panel.
+
 Run it on the **Iran** server, where you watch things from. It can also add a
 tunnel's Iran end, edit a tunnel and hand over its setup link — the same calls
 the CLI makes; see [screen by screen](web-panel-screens.md).
@@ -130,4 +136,4 @@ that does the same job — is in
 
 ---
 
-*Last verified against Backpack v2.0.0.*
+*Last verified against Backpack v2.1.0.*

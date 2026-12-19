@@ -2,9 +2,7 @@
 
 All notable changes to Backpack are documented here.
 
-## Unreleased
-
-Not a release yet: the version and date are set when it is tagged.
+## v2.1.0 — 2026-12-19
 
 ### Changed
 

@@ -292,4 +292,4 @@ v2.0.0 با v1.9.0 کار می‌کند. روی مسیر آزمایشی ۱۰۰ �
 
 ---
 
-*Last verified against Backpack v2.0.0.*
+*Last verified against Backpack v2.1.0.*
