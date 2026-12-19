@@ -257,6 +257,11 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
 .dlg.set .tl2 .ev span{display:block;font-size:11px;color:var(--dim);margin-top:2px;line-height:1.5}
 .dlg.set .tl2 .ev .tag3{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;
   background:var(--sunk);color:var(--mu);margin-left:7px}
+.dlg.set .tl2 .ev.bad::before{background:var(--er,#e5484d);border-color:var(--er,#e5484d)}
+.dlg.set .tl2 .ev.good::before{background:var(--ok,#30a46c);border-color:var(--ok,#30a46c)}
+.dlg.set .tl2 .ev.warn::before{background:var(--wr);border-color:var(--wr)}
+.dlg.set .tl2 .ev .why{color:var(--mu)}
+.dlg.set .tl2 .ev .evd{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--dim);word-break:break-all}
 .dlg.set .tl2 .ev.next .tag3{background:color-mix(in srgb,var(--wr) 16%,transparent);color:var(--wr)}
 body[data-t="dark"]{
   --veilC:rgba(0,0,0,.62);

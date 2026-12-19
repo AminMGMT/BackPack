@@ -302,6 +302,8 @@ func Serve() error {
 	go runRateSampler(probeCtx.Done())
 	// What each tunnel has had to send again, kept the same way. See retrans.go.
 	go runRetransSampler(probeCtx.Done())
+	// And the diagnosis: what went wrong, when and why. See diagnose.go.
+	go runDiagnosis(probeCtx.Done())
 	// Asked once now, so the first Settings or Maintenance opened does not
 	// wait on GitHub. See updateAnswer.
 	go updateAnswer.get()
@@ -453,6 +455,8 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("/api/relays", s.requireAuth(s.handleRelayOptions))
 	mux.HandleFunc("/api/health", s.requireAuth(s.handleHealth))
 	mux.HandleFunc("/api/alerts", s.requireReadAuth(s.handleAlerts))
+	mux.HandleFunc("/api/diagnosis", s.requireReadAuth(s.handleDiagnosis))
+	mux.HandleFunc("/api/diagnosis/clear", s.requireAuth(s.handleDiagnosisClear))
 	mux.HandleFunc("/api/linktest", s.requireAuth(s.handleLinkTest))
 	mux.HandleFunc("/api/confhist", s.requireAuth(s.handleConfHistory))
 	mux.HandleFunc("/api/confhist/restore", s.requireAuth(s.handleConfRestore))

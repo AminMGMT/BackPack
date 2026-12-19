@@ -344,6 +344,10 @@ export const terminalURL = (cols, rows) =>
 /* ---- alerts -------------------------------------------------------------- */
 export const alerts = () => get('/api/alerts');
 
+/* What went wrong on this server, when, and why: see internal/diag. */
+export const diagnosis = (limit = 100) => get('/api/diagnosis?limit=' + encodeURIComponent(limit));
+export const diagnosisClear = () => post('/api/diagnosis/clear');
+
 /* The panel's own base, for the few places that build an address outside the
    fetch helpers above — a link, a form action. */
 export const base = () => BASE;
