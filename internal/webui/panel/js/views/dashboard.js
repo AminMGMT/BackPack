@@ -467,6 +467,15 @@ function qualHTML(t) {
   const bits = [];
   if (typeof t.jitterMs === 'number') bits.push(`<span>jitter <b>${t.jitterMs < 10 ? t.jitterMs.toFixed(1) : Math.round(t.jitterMs)}</b> ms</span>`);
   if (typeof t.lossPct === 'number') bits.push(`<span class="${t.lossPct > 2 ? 'bad' : ''}">loss <b>${t.lossPct < 10 ? t.lossPct.toFixed(1) : Math.round(t.lossPct)}</b>%</span>`);
+  const r = t.resent;
+  if (r && typeof r.percent === 'number') {
+    const pct = r.percent < 10 ? r.percent.toFixed(2) : r.percent.toFixed(1);
+    const vol = r.bytes ? ` · ${esc(bytes(r.bytes))}` : '';
+    const why = r.source === 'kcp'
+      ? 'Segments KCP had to send again or gave up on, of all it sent.'
+      : 'Segments this tunnel\u2019s connections had to send again, of all they sent, since it was first watched. A resend means the segment or its acknowledgement did not arrive in time.';
+    bits.push(`<span class="${r.percent > 2 ? 'bad' : ''}" title="${esc(why)}">resent <b>${pct}</b>%${vol}</span>`);
+  }
   return bits.join('<i>·</i>');
 }
 

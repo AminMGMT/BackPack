@@ -300,6 +300,8 @@ func Serve() error {
 	// The cards' rate history, kept whether or not a browser is polling. See
 	// runRateSampler.
 	go runRateSampler(probeCtx.Done())
+	// What each tunnel has had to send again, kept the same way. See retrans.go.
+	go runRetransSampler(probeCtx.Done())
 	// Asked once now, so the first Settings or Maintenance opened does not
 	// wait on GitHub. See updateAnswer.
 	go updateAnswer.get()
