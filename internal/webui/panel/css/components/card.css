@@ -225,7 +225,12 @@ body[data-accent="signal"] .c7 .kind span.pr{background:color-mix(in srgb,var(--
 .c7 .relay{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:620;
   padding:5px 9px 5px 7px;border-radius:8px;background:var(--sunk);border:1px solid var(--ln);color:var(--tx2)}
 .c7 .relay svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.c7 .lines{display:flex;align-items:center;gap:7px;height:18px;margin-top:10px;
+.c7 .qual{display:flex;gap:7px;min-height:16px;margin-top:6px;font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+.c7 .qual b{font-weight:620;color:var(--tx2)}
+.c7 .qual .bad,.c7 .qual .bad b{color:var(--wr, #d98a00)}
+.c7 .qual i{font-style:normal;color:var(--faint)}
+.c7 .lines em{font-style:normal;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-right:3px}
+.c7 .lines{flex-wrap:wrap;row-gap:2px;min-height:18px;display:flex;align-items:center;gap:7px;margin-top:10px;
   font-size:11.5px;color:var(--dim)}
 .c7 .lines .ip,.c7 .lines .pt{font-variant-numeric:tabular-nums;color:var(--mu)}
 .c7 .lines .sep{width:3px;height:3px;border-radius:50%;background:var(--faint);flex:none}
