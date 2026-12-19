@@ -110,6 +110,12 @@ func applyLinkExtras(name string, x linkExtras) {
 	if len(x.hosts) > 0 {
 		SetLinkHosts(name, x.hosts)
 	}
+	if x.peer != "" {
+		SetLinkPeer(name, x.peer)
+	}
+	if x.own != "" {
+		SetLinkDial(name, x.own, LinkEdge(name))
+	}
 	if x.restartHours > 0 {
 		if err := SetScheduledRestart(name, x.restartHours, x.restartMinute); err != nil {
 			tui.Warn("Scheduled Restart Not Set: " + err.Error())

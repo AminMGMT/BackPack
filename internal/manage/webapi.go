@@ -461,7 +461,11 @@ type NewTunnel struct {
 	// on (a domain behind a CDN, say; empty is the panel's own), the CDN edge
 	// IP a websocket transport dials instead, and this server's other
 	// addresses as its backups.
-	KharejDial    string `json:"kharejDial"`
+	KharejDial string `json:"kharejDial"`
+	// KharejAddr is the kharej server's own address, the second of the two the
+	// form asks for (the Iran address is KharejDial). The link carries it and
+	// the kharej leaves by it when it is one of its own.
+	KharejAddr    string `json:"kharejAddr"`
 	KharejEdge    string `json:"kharejEdge"`
 	KharejBackups string `json:"kharejBackups"`
 
@@ -503,8 +507,18 @@ func CreateTunnel(n NewTunnel) (service string, active bool, err error) {
 
 // kharejLink is what the Add form says about the kharej end, checked.
 type kharejLink struct {
-	dial, edge string
-	backups    []string
+	dial, edge, peer string
+	backups          []string
+}
+
+// cleanAddress is a host typed for one of the two servers: an IP or a domain,
+// no port. "" is allowed and means none.
+func cleanAddress(what, raw string) (string, error) {
+	a := strings.Trim(strings.TrimSpace(raw), "[]")
+	if a != "" && strings.ContainsAny(a, " /") || (strings.Contains(a, ":") && net.ParseIP(a) == nil) {
+		return "", fmt.Errorf("%s is a domain or an IP, without a port: %q", what, raw)
+	}
+	return a, nil
 }
 
 // kharejLinkSettings checks the form's kharej settings. transport is the
@@ -517,6 +531,10 @@ func kharejLinkSettings(n NewTunnel, transport string) (kharejLink, error) {
 	k.dial = strings.Trim(strings.TrimSpace(n.KharejDial), "[]")
 	if k.dial != "" && (strings.ContainsAny(k.dial, " /:") && net.ParseIP(k.dial) == nil) {
 		return k, fmt.Errorf("the address the kharej dials is a domain or an IP, without a port: %q", n.KharejDial)
+	}
+	var err error
+	if k.peer, err = cleanAddress("the kharej server's address", n.KharejAddr); err != nil {
+		return k, err
 	}
 	if edge := strings.TrimSpace(n.KharejEdge); edge != "" {
 		if !isWS(strings.ToLower(strings.TrimSpace(n.Transport))) {
@@ -542,6 +560,9 @@ func (k kharejLink) record(name string) {
 	}
 	if len(k.backups) > 0 {
 		SetLinkHosts(name, k.backups)
+	}
+	if k.peer != "" {
+		SetLinkPeer(name, k.peer)
 	}
 }
 
@@ -766,6 +787,13 @@ type TunnelEdit struct {
 	// which is a different instruction from "leave the certificate alone".
 	ACMEDomain *string `json:"acmeDomain"`
 	ACMEEmail  *string `json:"acmeEmail"`
+
+	// The two servers' addresses as the setup link names them, on the Iran side
+	// of a reverse tunnel: the one the kharej dials, and the kharej's own. An
+	// empty string clears one. The kharej side has the same two as its server
+	// address and its source address.
+	IranAddr   *string `json:"iranAddr"`
+	KharejAddr *string `json:"kharejAddr"`
 }
 
 // EditTunnelSettings applies every change in one pass and restarts the tunnel
@@ -775,11 +803,46 @@ type TunnelEdit struct {
 // A failure here reverts to the config the tunnel had before, as every other
 // edit does.
 func EditTunnelSettings(name string, e TunnelEdit) error {
+	iran, kharej, err := e.linkAddresses()
+	if err != nil {
+		return err
+	}
 	s, err := editedSpec(name, e)
 	if err != nil {
 		return err
 	}
-	return applySpec(s)
+	if (iran != nil || kharej != nil) && s.Role != "server" {
+		return fmt.Errorf("the two addresses of a setup link are kept on the Iran side; here, the server address and the source address are the same two")
+	}
+	if err := applySpec(s); err != nil {
+		return err
+	}
+	if iran != nil {
+		SetLinkDial(name, *iran, LinkEdge(name))
+	}
+	if kharej != nil {
+		SetLinkPeer(name, *kharej)
+	}
+	return nil
+}
+
+// linkAddresses checks the two addresses of an edit, nil for one not sent.
+func (e TunnelEdit) linkAddresses() (iran, kharej *string, err error) {
+	for _, f := range []struct {
+		what string
+		in   *string
+		out  **string
+	}{{"the Iran address", e.IranAddr, &iran}, {"the kharej address", e.KharejAddr, &kharej}} {
+		if f.in == nil {
+			continue
+		}
+		a, err := cleanAddress(f.what, *f.in)
+		if err != nil {
+			return nil, nil, err
+		}
+		*f.out = &a
+	}
+	return iran, kharej, nil
 }
 
 // editedSpec is the tunnel as the edit would leave it, built without writing
@@ -1077,6 +1140,11 @@ type TunnelSettings struct {
 	// the screen to say why or what to do about it.
 	ACMEDomain string `json:"acmeDomain,omitempty"`
 	ACMEEmail  string `json:"acmeEmail,omitempty"`
+
+	// IranAddr and KharejAddr are the two addresses the setup link carries,
+	// kept on the Iran side (server only); see TunnelEdit.
+	IranAddr   string `json:"iranAddr,omitempty"`
+	KharejAddr string `json:"kharejAddr,omitempty"`
 }
 
 // TunnelSettingsOf reads a tunnel's editable settings from its config.
@@ -1107,6 +1175,7 @@ func TunnelSettingsOf(name string) (TunnelSettings, error) {
 		out.TunnelPort = addrPort(s.BindAddr)
 		out.BindHost = bindHostOf(s.BindAddr)
 		out.Ports = VisiblePorts(s.Ports, s.Token)
+		out.IranAddr, out.KharejAddr = LinkDial(name), LinkPeer(name)
 	} else {
 		out.TunnelPort = addrPort(s.RemoteAddr)
 		out.ServerHost = addrHost(s.RemoteAddr, "")

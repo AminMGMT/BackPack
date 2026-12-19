@@ -183,6 +183,8 @@ function shapeForTransport(root, settings, tunnel) {
 
   // Which half of the tunnel this is decides the rest.
   show(byName('serverAddr'), !server);
+  show(byName('iranAddr'), server);
+  show(byName('kharejAddr'), server);
   show(byName('ports'), server);
   // The HTTPS helpers and udp offer one kind only, so there is nothing to
   // choose there.
@@ -458,12 +460,20 @@ const field = (name, label, hint = '') => `<div class="f"><label>${label}</label
  * is made of — no MTU, no auto MTU, no error correction — and has a set of its
  * own: the engine's six pck_* values under a fine-tune drawer. The preset
  * decides them unless one is set, and a changed preset sets them back. */
+/* The two servers of a direct tunnel, on the end that dials: this server's own
+   address as the setup link names it, and the kharej's, which a host alone moves
+   without touching the port. */
+const addressFields = set => set.side === 'iran' && set.carrier !== 'masque'
+  ? field('iranAddr', 'Iran address (this server)', 'What the setup link names as this server. Empty uses this panel’s address.') +
+    (set.peerAddr ? field('peerAddr', 'Kharej address', 'A host keeps the port. Change the other server to match, or the tunnel will not meet.') : '')
+  : '';
+
 function pckMarkup(set) {
   const ports = !!set.holdsPorts;
   const chev = '<svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
   const menu = (name, label, shown) => `<div class="f"><label>${label}</label><div class="sel" data-name="${name}">${shown}` +
     `<span class="sp"></span>${chev}</div></div>`;
-  return `<div class="pane" data-tab="Direct">` +
+  return `<div class="pane" data-tab="Direct">` + addressFields(set) +
     `<div class="f"><label>Carrier</label><div class="sel" data-name="carrier">${esc(set.carrier || '')}<span class="sp"></span>${chev}</div>` +
     `<div class="hint">PCK has no TUN device, so it can't become a routing carrier — add a new tunnel on both servers.</div></div>` +
     ((set.pckNotes || []).length ? `<div class="hint pcknote">${esc(set.pckNotes.join(' · '))}</div>` : '') +
@@ -490,7 +500,7 @@ function directMarkup(set) {
   if (set.pck) return pckMarkup(set);
   const ports = !!set.holdsPorts;
   const gre = !!set.kernel;
-  return `<div class="pane" data-tab="Direct">` +
+  return `<div class="pane" data-tab="Direct">` + addressFields(set) +
     `<div class="f"><label>Carrier</label><div class="sel" data-name="carrier">${esc(set.carrier || '')}` +
     `<span class="sp"></span><svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>` +
     (set.unrunnable ? `<div class="hint warn">${esc(set.unrunnable)}</div>` : '') +

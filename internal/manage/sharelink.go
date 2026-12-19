@@ -121,6 +121,11 @@ type ShareLink struct {
 	MasqueTarget string `json:"mq,omitempty"`
 	MasqueName   string `json:"mqn,omitempty"`
 
+	// KharejAddr is the kharej server's own address, as the Iran side was told
+	// it at setup. A kharej with more than one address leaves by this one, and
+	// both servers' addresses travel in the one link.
+	KharejAddr string `json:"ka,omitempty"`
+
 	// The forged-source carrier's paired half. SrcIPs is what the PRODUCER
 	// forges — the receiver turns it into what it expects from its peer, which
 	// is the pairing people get wrong most and the one no wizard question can
@@ -717,7 +722,7 @@ func ShareLinkFor(name, host string) (string, error) {
 	if dial := LinkDial(name); dial != "" {
 		host = dial // the address recorded for the kharej to dial wins
 	}
-	return shareLinkWith(name, host, cfg, linkExtras{hosts: LinkHosts(name), edge: LinkEdge(name),
+	return shareLinkWith(name, host, cfg, linkExtras{hosts: LinkHosts(name), edge: LinkEdge(name), peer: LinkPeer(name),
 		restartHours: hours, restartMinute: minute})
 }
 
@@ -726,13 +731,15 @@ func ShareLinkFor(name, host string) (string, error) {
 type linkExtras struct {
 	hosts                       []string
 	edge                        string
+	peer                        string // the kharej's own address
+	own                         string // this server's address, when typed rather than detected
 	restartHours, restartMinute int
 }
 
 // shareLinkWith is shareLinkOf with the extras added.
 func shareLinkWith(name, host string, cfg config.Config, x linkExtras) (string, error) {
 	raw, err := shareLinkOf(name, host, cfg)
-	if err != nil || (len(x.hosts) == 0 && x.edge == "" && x.restartHours <= 0) {
+	if err != nil || (len(x.hosts) == 0 && x.edge == "" && x.peer == "" && x.restartHours <= 0) {
 		return raw, err
 	}
 	l, err := DecodeShareLink(raw)
@@ -740,6 +747,9 @@ func shareLinkWith(name, host string, cfg config.Config, x linkExtras) (string, 
 		return "", err
 	}
 	l.Hosts = x.hosts
+	if x.peer != "" && l.KharejAddr == "" {
+		l.KharejAddr = x.peer
+	}
 	if isWS(l.Tr) {
 		l.Edge = x.edge
 	}
@@ -788,6 +798,13 @@ func shareLinkOf(name, host string, cfg config.Config) (string, error) {
 			}
 		}
 		l.Encap = "gre"
+		// The dialling side is told where the kharej is, so the kharej's own
+		// address is in the link: both servers' addresses travel together.
+		if cfg.L3.OnIran() && l.Tr != l3.CarrierMasque {
+			if h, _, err := net.SplitHostPort(cfg.L3.Addr); err == nil {
+				l.KharejAddr = strings.Trim(h, "[]")
+			}
+		}
 		l.Port = addrPort(cfg.L3.Addr)
 		l.Preset = cfg.L3.Preset
 		l.Ports = strings.Join(cfg.L3.Ports, ", ")

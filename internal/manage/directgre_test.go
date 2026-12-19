@@ -374,14 +374,15 @@ func TestTheGREWizardAsksOnlyWhatGREHas(t *testing.T) {
 	greLinkHostFor = func(l3Spec) string { return "198.51.100.1" }
 
 	answers := strings.Join([]string{
-		"203.0.113.9", // Kharej IP Or Domain
-		"443",         // Forwarded Ports
-		"",            // Tunnel Name: the default
-		"",            // Carry UDP: no
-		"1",           // Tuning: Turbo
-		"",            // Fine-Tune: no
-		"",            // Scheduled restart: off
-		"n",           // Create This Tunnel: no
+		"",             // Tunnel Name: the default
+		"198.51.100.1", // Iran IP Or Domain: this server
+		"203.0.113.9",  // Kharej IP Or Domain
+		"443",          // Forwarded Ports
+		"",             // Carry UDP: no
+		"1",            // Tuning: Turbo
+		"",             // Fine-Tune: no
+		"",             // Scheduled restart: off
+		"n",            // Create This Tunnel: no
 	}, "\n") + "\n"
 	restore := tui.SetInput(strings.NewReader(answers))
 	out := capture(t, func() { setupGRE(sideIran) })

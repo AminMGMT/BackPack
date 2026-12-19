@@ -145,6 +145,8 @@ func setupPckAsking(side directSide, skipPcap bool) {
 		return
 	}
 	cfg := l3Spec{Side: side, Carrier: l3.CarrierPck, Encap: "gre"}
+	var own, ownRecord string
+	cfg.Name, own, ownRecord = askDirectIdentity(side, l3.CarrierPck)
 
 	if side == sideIran {
 		host := strings.Trim(strings.TrimSpace(tui.Prompt("Kharej IP Or Domain: ")), "[]")
@@ -216,8 +218,6 @@ func setupPckAsking(side directSide, skipPcap bool) {
 			return
 		}
 	}
-	cfg.Name = uniqueName(tui.PromptDefault("Tunnel Name", cfg.DefaultName()))
-
 	cfg.Preset = choosePckPreset()
 	if tui.Confirm("Fine-Tune The Advanced Settings", false) {
 		if !askPckFineTune(&cfg, side == sideIran) {
@@ -227,9 +227,10 @@ func setupPckAsking(side directSide, skipPcap bool) {
 
 	link := ""
 	var extras linkExtras
+	extras.own = ownRecord
 	if side == sideIran {
 		extras.restartHours, extras.restartMinute = askScheduledRestart()
-		link = pendingShareLinkFrom(cfg, "", extras)
+		link = pendingShareLinkFrom(cfg, own, extras)
 	}
 	if err := validL3Spec(cfg); err != nil {
 		tui.Error(err.Error())
@@ -502,6 +503,10 @@ func editPck(t Tunnel, l config.L3Config) bool {
 			}
 			movePeer(&l, addr)
 			saveL3(t, l)
+			return true
+		})
+		add("Iran Address (Setup Link)", "now "+orDefault(LinkDial(t.Name), "this server's public address"), func() bool {
+			changeLinkAddress(t.Name, true)
 			return true
 		})
 	}

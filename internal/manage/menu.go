@@ -188,6 +188,8 @@ func editPortsMenu(name string) {
 			}
 			tui.Info("Tunnel Port     : " + shown)
 			tui.Info("Forwarded Ports : " + strings.Join(VisiblePorts(spec.Ports, spec.Token), ", "))
+			tui.Info("Iran Address    : " + orDefault(LinkDial(name), "this server's public address"))
+			tui.Info("Kharej Address  : " + orDefault(LinkPeer(name), "not recorded"))
 			tui.Info("Transport       : " + transportLabel(selectedTransport(spec)))
 			tui.Info("Preset          : " + presetLabel(spec.Preset))
 			if supportsProxyProtocol(spec.Transport) {
@@ -223,6 +225,9 @@ func editPortsMenu(name string) {
 				{Title: "Real Client IP", Desc: "PROXY protocol, for device limits"},
 				{Title: "Limits", Desc: "connections and bandwidth"},
 			}
+			opts = append(opts,
+				tui.Option{Title: "Iran Address", Desc: "what the setup link tells the kharej to dial"},
+				tui.Option{Title: "Kharej Address", Desc: "the kharej's own IP, carried in the setup link"})
 			actions := []func(){
 				func() { changeTunnelPort(name, spec) },
 				func() { changeForwardedPorts(name, spec) },
@@ -230,6 +235,8 @@ func editPortsMenu(name string) {
 				func() { changeTunnelPreset(name, spec) },
 				func() { toggleProxyProtocol(name, spec) },
 				func() { editLimits(name, spec) },
+				func() { changeLinkAddress(name, true) },
+				func() { changeLinkAddress(name, false) },
 			}
 			opts = append(opts, tui.Option{
 				Title: "Forwarded Ports Carry: " + portProtocolLabel(spec.PortProtocol()),
@@ -297,6 +304,7 @@ func editPortsMenu(name string) {
 			actions[idx]()
 		} else {
 			tui.Info("Iran Address   : " + spec.RemoteAddr)
+			tui.Info("This Server    : " + orDefault(spec.LocalAddr, "automatic (the route's)"))
 			tui.Info("Transport      : " + transportLabel(selectedTransport(spec)))
 			tui.Info("Backups        : " + fallbackSummary(spec.FallbackAddrs))
 			tui.Info("Fallbacks      : " + chainSummary(spec.Transport, spec.FallbackTransports))
@@ -323,6 +331,7 @@ func editPortsMenu(name string) {
 				{Title: "Fallback Transports", Desc: "failover when the transport is blocked"},
 				{Title: "Preset", Desc: "Balance, Turbo or Aggressive"},
 				{Title: "Load Balancing", Desc: "use all addresses at once"},
+				{Title: "This Server's Address", Desc: "the IP it leaves by, when it has several"},
 			}
 			actions := []func(){
 				func() { changeTunnelPort(name, spec) },
@@ -332,6 +341,7 @@ func editPortsMenu(name string) {
 				func() { changeFallbackTransports(name, spec) },
 				func() { changeTunnelPreset(name, spec) },
 				func() { toggleLoadBalance(name, spec) },
+				func() { changeSourceAddress(name, spec) },
 			}
 			if encryptionEditable(spec) {
 				opts = append(opts, tui.Option{
@@ -853,6 +863,55 @@ func changeFallbackAddrs(name string, spec TunnelSpec) {
 }
 
 // changeClientHost prompts for and applies a new server address on a client.
+// changeLinkAddress sets one of the two addresses the setup link carries, kept
+// on the Iran side: the one the kharej dials, or the kharej's own. A blank
+// answer clears it. The link changes with it, and the kharej already built is
+// not told: the new link is the way to move it.
+func changeLinkAddress(name string, iran bool) {
+	fmt.Println()
+	label, cur := "Kharej IP Or Domain (Blank = Not Recorded)", LinkPeer(name)
+	if iran {
+		label, cur = "Iran IP Or Domain (Blank = This Server's Public Address)", LinkDial(name)
+	}
+	a, err := cleanAddress("the address", tui.PromptDefault(label, cur))
+	if err != nil {
+		tui.Error(err.Error())
+		tui.PressEnter()
+		return
+	}
+	if iran {
+		SetLinkDial(name, a, LinkEdge(name))
+	} else {
+		SetLinkPeer(name, a)
+	}
+	tui.Success("Saved. The Setup Link Now Carries It — Hand The Kharej The New Link (Manage → Setup Link).")
+	tui.PressEnter()
+}
+
+// changeSourceAddress sets the address a kharej leaves by when it has several.
+// It must be one of this machine's own: binding to any other stops the tunnel
+// from connecting.
+func changeSourceAddress(name string, spec TunnelSpec) {
+	fmt.Println()
+	a, err := cleanAddress("this server's address", tui.PromptDefault("This Server's IP (Blank = Automatic)", spec.LocalAddr))
+	if err == nil && a != "" && (net.ParseIP(a) == nil || !localAddrExists(a)) {
+		err = fmt.Errorf("%s is not an address on this server", a)
+	}
+	if err != nil {
+		tui.Error(err.Error())
+		tui.PressEnter()
+		return
+	}
+	spec.LocalAddr = a
+	if err := applySpec(spec); err != nil {
+		tui.Error("Failed: " + err.Error())
+		tui.PressEnter()
+		return
+	}
+	tui.Success("Saved — Restarted.")
+	tui.PressEnter()
+}
+
 func changeClientHost(name string, spec TunnelSpec) {
 	fmt.Println()
 	host := tui.PromptDefault("Iran IP Or Domain", addrHost(spec.RemoteAddr, ""))
