@@ -73,6 +73,8 @@ const samples = {
   confHistory: [['t1']], confRestore: [['t1', 1790000000]],
   backupImport: [[new Blob(['{}'])]], autoBackup: [[]], setAutoBackup: [[true], [false]],
   showcase: [[]],
+  assistant: [[]], report: [[], [false]], pathdiag: [[]], pathdiagStart: [['203.0.113.7', '443']],
+  diagnosis: [[], [50]], diagnosisClear: [[]],
   sessions: [[]], sessionRevoke: [['s1']], sessionRevokeOthers: [[]],
   setPassword: [[{ password: 'a-new-password' }]],
   totp: [[]], totpStart: [[]], totpConfirm: [['123456']], totpDisable: [['pw']], totpRecovery: [['pw']],

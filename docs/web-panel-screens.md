@@ -97,6 +97,34 @@ widens the source ports to `10240 65535`; no tunnel restarts). Each asks first, 
 what it did. The buttons are disabled, with the reason, when the panel is not running as root
 or the host is not Linux. Admin only.
 
+### Path analysis — `#/analysis`
+
+The step beyond the Connection Test: why a route fails, not only whether it does.
+Pick the far end of one of the server's tunnels, or type an address and port, and
+the panel measures the way there from this server alone — an echo series (loss,
+round trip, jitter), fifteen TCP connections to the tunnel port with each outcome
+named (opened, refused, silent), a few other ports on the same address, the packet
+size the path carries (Linux), and whether this server's DNS agrees with a public
+resolver. The measurements are read together into findings (a blackholed address, a
+single silent port, refusals that look like injected resets, intermittent drops, a
+narrow path, rewritten DNS), each with what to do. Every verdict is worded as what the
+evidence resembles: a filter cannot be seen from outside, only its effects. The
+report can be copied as text, with the host part of every address hidden by
+default. One analysis runs at a time; admin only to start one.
+
+### Assistant — `#/assistant`
+
+How to let an AI assistant read both ends of the tunnels. `backpack --mcp` answers an
+assistant over standard input and output — the Model Context Protocol — and the assistant
+starts it itself, over ssh for a server that is not the machine it runs on, so nothing new
+is exposed: no port, no token. The page gives the configuration to paste for Claude Desktop
+and the two commands for Claude Code, one entry for the Iran server and one for the kharej
+server, so the assistant sees both sides of one tunnel together, and lists the tools it will
+be able to use. Every tool only reads: the report, the Diagnosis findings, one path analysis
+of a tunnel's far end, and a tunnel's journal. By default tunnel names are shown as
+tunnel-1, tunnel-2… and the host part of every address is hidden; `--mcp-unmasked` turns that
+off, and the page says what that sends to whoever runs the assistant.
+
 ### Connection test — `#/conntest`
 
 The Iran side of the menu's Connection Test. Public IPv4 and IPv6 addresses on

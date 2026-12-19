@@ -344,6 +344,22 @@ export const terminalURL = (cols, rows) =>
 /* ---- alerts -------------------------------------------------------------- */
 export const alerts = () => get('/api/alerts');
 
+/* A report to copy or save for whoever looks after the other end: see
+   internal/webui/report.go. Addresses and names are hidden unless asked. */
+export const report = (mask = true) => get('/api/report?mask=' + (mask ? '1' : '0'));
+
+/* What an AI assistant can be given through `backpack --mcp`. */
+export const assistant = () => get('/api/assistant');
+
+/* The path analysis: measurements of the route to one far end. See
+   internal/pathdiag. */
+export const pathdiag = () => get('/api/pathdiag');
+export const pathdiagStart = (host, port) => post('/api/pathdiag/start', { host, port });
+
+/* What went wrong on this server, when, and why: see internal/diag. */
+export const diagnosis = (limit = 100) => get('/api/diagnosis?limit=' + encodeURIComponent(limit));
+export const diagnosisClear = () => post('/api/diagnosis/clear');
+
 /* The panel's own base, for the few places that build an address outside the
    fetch helpers above — a link, a form action. */
 export const base = () => BASE;

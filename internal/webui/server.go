@@ -300,6 +300,10 @@ func Serve() error {
 	// The cards' rate history, kept whether or not a browser is polling. See
 	// runRateSampler.
 	go runRateSampler(probeCtx.Done())
+	// What each tunnel has had to send again, kept the same way. See retrans.go.
+	go runRetransSampler(probeCtx.Done())
+	// And the diagnosis: what went wrong, when and why. See diagnose.go.
+	go runDiagnosis(probeCtx.Done())
 	// Asked once now, so the first Settings or Maintenance opened does not
 	// wait on GitHub. See updateAnswer.
 	go updateAnswer.get()
@@ -451,6 +455,12 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("/api/relays", s.requireAuth(s.handleRelayOptions))
 	mux.HandleFunc("/api/health", s.requireAuth(s.handleHealth))
 	mux.HandleFunc("/api/alerts", s.requireReadAuth(s.handleAlerts))
+	mux.HandleFunc("/api/report", s.requireAuth(s.handleReport))
+	mux.HandleFunc("/api/assistant", s.requireReadAuth(s.handleAssistant))
+	mux.HandleFunc("/api/pathdiag", s.requireReadAuth(s.handlePathdiag))
+	mux.HandleFunc("/api/pathdiag/start", s.requireAuth(s.handlePathdiagStart))
+	mux.HandleFunc("/api/diagnosis", s.requireReadAuth(s.handleDiagnosis))
+	mux.HandleFunc("/api/diagnosis/clear", s.requireAuth(s.handleDiagnosisClear))
 	mux.HandleFunc("/api/linktest", s.requireAuth(s.handleLinkTest))
 	mux.HandleFunc("/api/confhist", s.requireAuth(s.handleConfHistory))
 	mux.HandleFunc("/api/confhist/restore", s.requireAuth(s.handleConfRestore))

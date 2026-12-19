@@ -60,7 +60,7 @@ function fill(root, values, prefix = '') {
 /* The rail's one-line summaries and the version list were drawn with example
    values. They are rewritten from what the server reports, because a summary
    that is decoration is a summary that lies the first time something changes. */
-function summarise(root, { tg, ses, ab, upd, cert }) {
+function summarise(root, { tg, ses, ab, upd, cert, diag }) {
   /* Every line is written, always.
    *
    * This used to skip the write when it had nothing to say — `if (line && text)`
@@ -107,6 +107,11 @@ function summarise(root, { tg, ses, ab, upd, cert }) {
     if (gap < 2 * day) return 'yesterday ' + d.toTimeString().slice(0, 5);
     return `${Math.floor(gap / day)} days ago`;
   };
+  say('Diagnosis', diag
+    ? (diag.events.length
+      ? `${diag.events.length} finding${diag.events.length === 1 ? '' : 's'} · last ${when(diag.events[0].time)}`
+      : 'nothing recorded')
+    : '');
   say('Backup', ab ? (ab.last ? when(ab.last) : (ab.enabled ? 'weekly, none taken yet' : 'off')) : '');
   const tag = upd?.summary?.match(/v?[\d.]+/)?.[0];
   const u = say('Update', upd ? (upd.available && tag ? `${tag} available` : 'up to date') : '');
@@ -118,15 +123,94 @@ function summarise(root, { tg, ses, ab, upd, cert }) {
   }
 }
 
+/* The Diagnosis pane: the findings the server recorded, newest first, each
+   with the cause it could work out — or the plain statement that it could not
+   — and the facts it rests on. */
+function diagnosisPane(root, data) {
+  const list = root.querySelector('#diaglist');
+  if (!list) return;
+  const events = data?.events || null;
+  const at = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const TAG = { down: 'down', up: 'recovered', restart: 'restart', resend: 'resending', firewall: 'firewall', stopped: 'stopped' };
+  if (!events) {
+    list.innerHTML = '<div class="ev"><b>Could not be read</b><span>The findings did not load. Close this and open it again.</span></div>';
+  } else if (!events.length) {
+    list.innerHTML = '<div class="ev now"><b>Nothing recorded</b><span>No tunnel has gone down, restarted or been hit by a firewall change since this was switched on. '
+      + (data.firewall ? '' : 'The firewall could not be read here, so changes to it are not watched. ')
+      + 'Findings appear here as they happen.</span></div>';
+  } else {
+    list.innerHTML = events.map(e => `<div class="ev ${esc(e.severity || '')}">
+      <b>${esc(e.summary)}<span class="tag3">${esc(TAG[e.kind] || e.kind)}</span></b>
+      <span>${esc(at(e.time))}${e.tunnel ? ' · ' + esc(e.tunnel) : ''}</span>
+      ${e.reason ? `<span class="why">${esc(e.reason)}</span>` : ''}
+      ${(e.evidence || []).map(x => `<span class="evd">${esc(x)}</span>`).join('')}
+    </div>`).join('');
+  }
+  root._diag = data;
+  if (root.dataset.diagWired) return;
+  root.dataset.diagWired = '1';
+  const text = () => (root._diag?.events || []).map(e => [
+    `${new Date(e.time).toISOString()}  ${e.tunnel ? '[' + e.tunnel + '] ' : ''}${e.summary}`,
+    e.reason ? `    cause: ${e.reason}` : '',
+    ...(e.evidence || []).map(x => `    ${x}`),
+  ].filter(Boolean).join('\n')).join('\n\n');
+  root.querySelector('#diagcopy')?.addEventListener('click', ev => {
+    if (!root._diag?.events?.length) return;
+    copyText(text());
+    flashCopied(ev.currentTarget);
+  });
+  root.querySelector('#diagclear')?.addEventListener('click', async () => {
+    try { await api.diagnosisClear(); diagnosisPane(root, { events: [], firewall: root._diag?.firewall }); } catch (e) { oops(e); }
+  });
+}
+
+/* The Report pane: a text the operator reads, then copies or saves. Nothing is
+   sent from here. */
+function reportPane(root) {
+  const out = root.querySelector('#reptext');
+  const sw = root.querySelector('#repmask');
+  if (!out || !sw) return;
+  let text = '';
+  const load = async () => {
+    out.textContent = 'Reading…';
+    try {
+      text = (await api.report(sw.getAttribute('aria-checked') === 'true')).text;
+      out.textContent = text;
+    } catch (e) { text = ''; out.textContent = 'The report could not be built: ' + (e.message || e); }
+  };
+  sw.addEventListener('click', () => {
+    const on = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', String(on));
+    sw.classList.toggle('on', on);
+    load();
+  });
+  root.querySelector('#repcopy')?.addEventListener('click', ev => { if (text) { copyText(text); flashCopied(ev.currentTarget); } });
+  root.querySelector('#repsave')?.addEventListener('click', () => {
+    if (!text) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'backpack-report.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  root.querySelector('#repgh')?.addEventListener('click', () => open('https://github.com/AminMGMT/BackPack/issues', '_blank', 'noopener'));
+  /* Built when its section is first opened, not with the screen: it gathers
+     every tunnel, which is work nobody asked for yet. */
+  const rail = root.querySelector('.rail3 [data-k="report"]');
+  let built = false;
+  rail?.addEventListener('click', () => { if (!built) { built = true; load(); } });
+}
+
 export function settingsView(ctx) {
   openScreen('settings', {
     pick: '.dlg',
     bind: async (root, close) => {
       dialogSubtitle(root, store.get().stats,
         'changes apply as you make them');
-      const [tg, ch, ses, ab, upd, cert] = await Promise.allSettled([
+      const [tg, ch, ses, ab, upd, cert, dg] = await Promise.allSettled([
         api.telegram(), api.channel(), api.sessions(),
         api.autoBackup(), api.updateCheck(), api.panelCertRead(),
+        api.diagnosis(),
       ]);
       const val = r => (r.status === 'fulfilled' ? r.value : null);
       /* The faces of the switches and menus are set from these at the end of
@@ -158,8 +242,10 @@ export function settingsView(ctx) {
       if (tg.status === 'fulfilled') fill(root, tg.value);
       if (ch.status === 'fulfilled') fill(root, ch.value);
       summarise(root, {
-        tg: val(tg), ses: val(ses), ab: val(ab), upd: val(upd), cert: val(cert),
+        tg: val(tg), ses: val(ses), ab: val(ab), upd: val(upd), cert: val(cert), diag: val(dg),
       });
+      diagnosisPane(root, val(dg));
+      reportPane(root);
 
       /* ---- Two-factor sign-in ----
        *
