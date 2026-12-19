@@ -344,6 +344,11 @@ export const terminalURL = (cols, rows) =>
 /* ---- alerts -------------------------------------------------------------- */
 export const alerts = () => get('/api/alerts');
 
+/* The path analysis: measurements of the route to one far end. See
+   internal/pathdiag. */
+export const pathdiag = () => get('/api/pathdiag');
+export const pathdiagStart = (host, port) => post('/api/pathdiag/start', { host, port });
+
 /* What went wrong on this server, when, and why: see internal/diag. */
 export const diagnosis = (limit = 100) => get('/api/diagnosis?limit=' + encodeURIComponent(limit));
 export const diagnosisClear = () => post('/api/diagnosis/clear');

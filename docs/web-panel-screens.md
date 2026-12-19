@@ -97,6 +97,21 @@ widens the source ports to `10240 65535`; no tunnel restarts). Each asks first, 
 what it did. The buttons are disabled, with the reason, when the panel is not running as root
 or the host is not Linux. Admin only.
 
+### Path analysis — `#/analysis`
+
+The step beyond the Connection Test: why a route fails, not only whether it does.
+Pick the far end of one of the server's tunnels, or type an address and port, and
+the panel measures the way there from this server alone — an echo series (loss,
+round trip, jitter), fifteen TCP connections to the tunnel port with each outcome
+named (opened, refused, silent), a few other ports on the same address, the packet
+size the path carries (Linux), and whether this server's DNS agrees with a public
+resolver. The measurements are read together into findings (a blackholed address, a
+single silent port, refusals that look like injected resets, intermittent drops, a
+narrow path, rewritten DNS), each with what to do. Every verdict is worded as what the
+evidence resembles: a filter cannot be seen from outside, only its effects. The
+report can be copied as text, with the host part of every address hidden by
+default. One analysis runs at a time; admin only to start one.
+
 ### Connection test — `#/conntest`
 
 The Iran side of the menu's Connection Test. Public IPv4 and IPv6 addresses on
