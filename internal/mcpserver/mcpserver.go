@@ -92,11 +92,14 @@ func Serve(ctx context.Context, r io.Reader, w io.Writer, info Info, tools []Too
 			var p struct {
 				ProtocolVersion string `json:"protocolVersion"`
 			}
-			_ = json.Unmarshal(req.Params, &p)
 			ver := supported[0]
-			for _, s := range supported {
-				if s == p.ProtocolVersion {
-					ver = s
+			// A client that names no version, or one that cannot be read, is
+			// answered with the newest: the handshake does not fail for it.
+			if json.Unmarshal(req.Params, &p) == nil {
+				for _, s := range supported {
+					if s == p.ProtocolVersion {
+						ver = s
+					}
 				}
 			}
 			send(response{ID: req.ID, Result: map[string]any{
