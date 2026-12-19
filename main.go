@@ -76,6 +76,8 @@ func main() {
 	showVersion := flag.Bool("v", false, "print the version and exit")
 	restartAll := flag.Bool("restart-all", false, "restart every configured tunnel and exit (used by the auto-refresh job)")
 	tgReport := flag.Bool("telegram-report", false, "send a Telegram status report and exit (used by the scheduled job)")
+	mcpMode := flag.Bool("mcp", false, "answer an AI assistant over standard input and output (read-only tools; see the panel's Assistant page)")
+	mcpOpen := flag.Bool("mcp-unmasked", false, "with --mcp: do not hide tunnel names and the host part of addresses from the assistant")
 	webPanel := flag.Bool("webui", false, "run the web panel (used by the backpack-webui service)")
 	monitorMode := flag.Bool("monitor", false, "run the watchdog, Telegram bot and alerts (used by the backpack-monitor service)")
 	proxyMode := flag.Bool("proxy", false, "run the built-in SOCKS5/HTTP proxy (used by the backpack-proxy service)")
@@ -93,6 +95,14 @@ func main() {
 	case *tgReport:
 		if err := telegram.SendStatusNow(); err != nil {
 			logger.Errorf("telegram report failed: %v", err)
+			os.Exit(1)
+		}
+		return
+	case *mcpMode:
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := webui.ServeMCP(ctx, os.Stdin, os.Stdout, !*mcpOpen); err != nil {
+			fmt.Fprintln(os.Stderr, "backpack --mcp:", err)
 			os.Exit(1)
 		}
 		return

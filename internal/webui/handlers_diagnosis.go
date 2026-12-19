@@ -38,3 +38,17 @@ func (s *server) handleDiagnosisClear(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]any{"status": "ok"})
 }
+
+// handleAssistant describes what an AI assistant can be given: the tools
+// `backpack --mcp` offers, taken from the same list that serves them.
+func (s *server) handleAssistant(w http.ResponseWriter, r *http.Request) {
+	type tool struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+	}
+	var tools []tool
+	for _, t := range mcpTools(true) {
+		tools = append(tools, tool{t.Name, t.Description})
+	}
+	writeJSON(w, map[string]any{"tools": tools, "command": "backpack --mcp"})
+}

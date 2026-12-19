@@ -348,6 +348,9 @@ export const alerts = () => get('/api/alerts');
    internal/webui/report.go. Addresses and names are hidden unless asked. */
 export const report = (mask = true) => get('/api/report?mask=' + (mask ? '1' : '0'));
 
+/* What an AI assistant can be given through `backpack --mcp`. */
+export const assistant = () => get('/api/assistant');
+
 /* The path analysis: measurements of the route to one far end. See
    internal/pathdiag. */
 export const pathdiag = () => get('/api/pathdiag');
