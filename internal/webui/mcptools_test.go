@@ -6,6 +6,10 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/backpack/backpack/internal/assist"
+	"github.com/backpack/backpack/internal/mcpserver"
 )
 
 func mcpAsk(t *testing.T, mask bool, lines ...string) []map[string]any {
@@ -80,5 +84,52 @@ func TestAliasesResolveOnlyWhenMasked(t *testing.T) {
 	h, _ = TunnelInfo{Role: "client", IranIP: "5.6.7.8", Addr: "5.6.7.8:443"}.farEnd()
 	if h != "5.6.7.8" {
 		t.Errorf("far end of a kharej tunnel = %s", h)
+	}
+}
+
+func TestEveryToolCanBeAskedOfTheIranServerAndTheLinkIsReported(t *testing.T) {
+	hub, err := assist.Listen("127.0.0.1:0", "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hub.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go assist.ServeAgent(ctx, hub.Addr(), "k", "iran", RunTool)
+
+	tools := withPeer(mcpTools(true), hub, true)
+	byName := map[string]mcpserver.Tool{}
+	for _, tl := range tools {
+		byName[tl.Name] = tl
+	}
+	for _, n := range []string{"report", "diagnosis", "analyse_path", "logs"} {
+		tl, ok := byName[n]
+		if !ok || tl.Properties["server"] == nil {
+			t.Errorf("%s has no server argument", n)
+		}
+	}
+	link, ok := byName["iran_link"]
+	if !ok {
+		t.Fatal("no iran_link tool")
+	}
+	for i := 0; i < 300; i++ {
+		if _, up := hub.Connected(); up {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got, _ := link.Run(ctx, nil); !strings.HasPrefix(got, "connected") {
+		t.Fatalf("iran_link = %q", got)
+	}
+	here, err1 := byName["report"].Run(ctx, map[string]any{})
+	there, err2 := byName["report"].Run(ctx, map[string]any{"server": "iran"})
+	if err1 != nil || err2 != nil || here == "" || there == "" {
+		t.Fatalf("report here=%v there=%v", err1, err2)
+	}
+	if _, err := RunTool(ctx, "nope", nil, true); err == nil {
+		t.Error("an unknown tool ran")
+	}
+	if _, err := byName["logs"].Run(ctx, map[string]any{"server": "iran", "tunnel": "ghost"}); err == nil || !strings.Contains(err.Error(), "no tunnel") {
+		t.Errorf("an error on the Iran side should come back as one: %v", err)
 	}
 }

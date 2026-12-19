@@ -143,6 +143,7 @@ func Run() {
 		{"telegram showcase", telegram.RunShowcase},
 		{"history sampler", tunhist.Run},
 		{"auto-backup", manage.RunAutoBackup},
+		{"assistant link", runAssistantLink},
 	}
 	for _, job := range jobs {
 		wg.Add(1)
