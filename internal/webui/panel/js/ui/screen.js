@@ -150,6 +150,9 @@ function wire(root, close) {
       const want = args[1] || args[0];
       sibs(b).forEach(x => x.classList.toggle('on', x === b));
       root.querySelectorAll('[data-tab]').forEach(p => { p.hidden = p.dataset.tab !== want; });
+      /* On a phone the row scrolls sideways; a tab picked while half off the
+         edge comes the whole way in, and shows the one after it. */
+      b.scrollIntoView?.({ block: 'nearest', inline: 'center' });
       return;
     }
 
