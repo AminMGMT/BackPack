@@ -337,10 +337,19 @@ jobs:
           (cd /tmp/prev && go build -o /tmp/backpack-prev .)
           echo "binary=/tmp/backpack-prev" >> "$GITHUB_OUTPUT"
 
+      # v2.0.0 by name, whatever the previous release is: the plain transports
+      # changed their wire after it, and an updated Iran server still has to
+      # serve a kharej nobody has updated since.
+      - name: Build v2.0.0
+        run: |
+          git worktree add --detach /tmp/v2 v2.0.0
+          (cd /tmp/v2 && go build -o /tmp/backpack-v2 .)
+
       - name: Old and new ends of one tunnel, both directions
         if: steps.prev.outputs.binary != ''
         env:
           BACKPACK_PREV_BINARY: ${{ steps.prev.outputs.binary }}
+          BACKPACK_V2_BINARY: /tmp/backpack-v2
         run: go test ./internal/e2e/ -run '^(TestThePreviousReleaseStillTalksToThisOne|TestAnUpdatedPairLeavesTheV2Engine|TestAnUpdatedIranServerRemembersAV2Kharej)$' -count=1 -v
 
   build:
