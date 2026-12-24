@@ -1187,6 +1187,11 @@ export function addView(ctx) {
               <div class="diagram"><span class="route"><span>Iran</span><i class="rt"></i><span>kharej</span></span></div></button>
           </div></div>`;
         side.append(kind);
+        /* The setup link is the other way in — its own heading says "Or" — so
+           it follows the choice. Above it, it came first, and its button sat
+           flush against the card underneath (issue #218). */
+        const link = side.querySelector('#linkGrp');
+        if (link) side.append(link);
         const swap = root.querySelector('.modeswap');
         const markKind = () => kind.querySelectorAll('[data-kind]').forEach(b =>
           b.classList.toggle('on', b.dataset.kind === (chosen.direction === 'direct' ? 'dir' : 'rev')));
