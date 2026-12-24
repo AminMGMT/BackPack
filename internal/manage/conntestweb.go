@@ -59,30 +59,33 @@ func ctSpeedTunnelLimit() time.Duration {
 // both directions at every connection count, then both once more in the
 // second pass.
 func ConnTestSpeedTime(tunnels int) time.Duration {
-	return time.Duration(tunnels) * (ctSpeedFirstPass() + ctSpeedSecondPass())
+	return time.Duration(tunnels)*ctSpeedFirstPass() +
+		time.Duration(min(tunnels, ctSpeedContenders))*ctSpeedSecondPass()
 }
 
 // ConnTestSpeedLeft estimates what is left of the speed phase from the rows'
 // phases, or 0 when it has not started.
 func ConnTestSpeedLeft(phases []string) time.Duration {
-	var left time.Duration
+	first, second := 0, 0
 	started := false
 	for _, p := range phases {
 		switch p {
 		case "speed-queued":
-			left += ctSpeedFirstPass() + ctSpeedSecondPass()
+			first, second = first+1, second+1
 		case "speed":
 			started = true
-			left += ctSpeedFirstPass() + ctSpeedSecondPass()
+			first, second = first+1, second+1
 		case ctPhaseAgain, ctPhaseSecond:
 			started = true
-			left += ctSpeedSecondPass()
+			second++
 		}
 	}
 	if !started {
 		return 0
 	}
-	return left
+	// Only the leaders are measured twice.
+	return time.Duration(first)*ctSpeedFirstPass() +
+		time.Duration(min(second, ctSpeedContenders))*ctSpeedSecondPass()
 }
 
 // ConnTestSpeedPhase is a phase in which a row is being measured, in either
