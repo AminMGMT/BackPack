@@ -111,6 +111,7 @@ func StartConnTestSuite(o ConnTestOptions, hosts []string) (*ConnTestSuite, stri
 	until := time.Now().Add(connTestJoinWait + time.Duration(len(hosts))*connTestRunLimit() + connTestSlack).Unix()
 	available := 0
 	o.ports = make(map[int]bool)
+	o.helperFailed = make(map[string]error)
 	for i, host := range hosts {
 		o.Host = host
 		test, _, err := StartConnTestIran(o)

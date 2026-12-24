@@ -27,6 +27,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -132,6 +133,13 @@ var (
 	// for the verdict before it stops on its own.
 	connTestSlack    = 5 * time.Minute
 	connTestStopWait = 8 * time.Second
+	// connTestSilentWait is how long the kharej goes on with no answer at all
+	// from the Iran side before it takes the test to be over. Long, because a
+	// path full of speed test loses questions; far short of the link's own
+	// deadline, which is well over an hour.
+	connTestSilentWait = 5 * time.Minute
+	// ctEchoTimeout is how long one echo may take to come back.
+	ctEchoTimeout = 4 * time.Second
 )
 
 // connTestBinary is the engine to run; a variable so a test can point it at a
@@ -467,15 +475,20 @@ type ConnTestIran struct {
 	pendMu  sync.Mutex
 	pending map[string][]pendingManaged
 	pendWhy map[string]string
+
+	// helperFailed is why a helper could not be installed here, by tool.
+	helperFailed map[string]error
 }
 
 // ConnTestOptions are what the Iran operator answers.
 type ConnTestOptions struct {
 	// A suite reserves ports across paths while child listeners are starting.
-	ports     map[int]bool
-	Context   context.Context // optional cancellation, including startup
-	Host      string          // this server's address, as the kharej dials it
-	SNIDomain string          // what the sni carrier announces
+	ports map[int]bool
+	// ... and shares what it learnt about installing helpers.
+	helperFailed map[string]error
+	Context      context.Context // optional cancellation, including startup
+	Host         string          // this server's address, as the kharej dials it
+	SNIDomain    string          // what the sni carrier announces
 	// VisionTarget is an explicit reachable TLS 1.3/H2 hostname:port used
 	// for the Vision cover handshake. Empty selects a verified endpoint automatically.
 	VisionTarget string
@@ -615,7 +628,10 @@ func StartConnTestIran(o ConnTestOptions) (*ConnTestIran, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	s := &ConnTestIran{dir: dir, root: os.Geteuid() == 0}
+	s := &ConnTestIran{dir: dir, root: os.Geteuid() == 0, helperFailed: o.helperFailed}
+	if s.helperFailed == nil {
+		s.helperFailed = map[string]error{}
+	}
 	if s.only, err = ctOnlySet(o.Only, o.Direct); err != nil {
 		os.RemoveAll(dir)
 		return nil, "", err
@@ -1054,7 +1070,17 @@ func (s *ConnTestIran) startManagedCase(c *connTestCase, used map[int]bool, o Co
 	if finish == nil {
 		return
 	}
-	binary, err := connTestHelperBinary(tool)
+	// Six transports run on xray. A server that cannot reach GitHub waited
+	// out the download once for each of them, minutes before the link showed.
+	binary, err := "", s.helperFailed[tool]
+	if err == nil {
+		if binary, err = connTestHelperBinary(tool); err != nil {
+			if s.helperFailed == nil {
+				s.helperFailed = map[string]error{}
+			}
+			s.helperFailed[tool] = err
+		}
+	}
 	if err != nil {
 		// An Iran server often cannot reach GitHub; the kharej can, and
 		// hands the pinned release over before the test starts.
@@ -1414,12 +1440,22 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 	// has it fresh, the last runs after minutes of load, when a provider's
 	// burst allowance or a shaper's patience may be spent. In reverse the
 	// last goes first, so no figure rests on its place in the queue.
-	if len(speeds) > 1 {
+	//
+	// Only the leaders are measured again. A second pass over twenty tunnels
+	// took as long as the first and could only reorder rows far from winning.
+	again := ctContenders(speeds)
+	for i := range s.cases {
+		if r := results[i]; r.Phase == ctPhaseAgain && !again[i] {
+			r.Phase = ""
+			reportRow(i, r)
+		}
+	}
+	if len(again) > 0 {
 		for i := len(s.cases) - 1; i >= 0; i-- {
-			first, ok := speeds[i]
-			if !ok {
+			if !again[i] {
 				continue
 			}
+			first := speeds[i]
 			c, r := s.cases[i], results[i]
 			if ctx.Err() != nil {
 				r.Phase = ""
@@ -1456,6 +1492,31 @@ const (
 	ctPhaseAgain  = "speed-again"
 	ctPhaseSecond = "speed-second"
 )
+
+// ctSpeedContenders is how many of the fastest rows are measured a second
+// time.
+const ctSpeedContenders = 5
+
+// ctContenders picks the rows the second pass measures: the fastest few, and
+// none when there is only one row, which has nothing to be compared with.
+func ctContenders(speeds map[int]ctSpeedResult) map[int]bool {
+	if len(speeds) < 2 {
+		return nil
+	}
+	rows := make([]int, 0, len(speeds))
+	for i := range speeds {
+		rows = append(rows, i)
+	}
+	sort.Slice(rows, func(a, b int) bool {
+		x, y := speeds[rows[a]].download, speeds[rows[b]].download
+		return x > y || x == y && rows[a] < rows[b]
+	})
+	out := map[int]bool{}
+	for _, i := range rows[:min(len(rows), ctSpeedContenders)] {
+		out[i] = true
+	}
+	return out
+}
 
 // ctPutSpeed writes a passed speed test into its row.
 func ctPutSpeed(r *ConnTestResult, speed ctSpeedResult) {
@@ -1717,15 +1778,24 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 	var rtt time.Duration
 	var firstLoss time.Duration
 	soakStart := time.Now()
-	for i := 0; i < plan.n && ctx.Err() == nil; i++ {
+	// Every row waits for the slowest one before the speed tests start, and an
+	// echo that never comes back costs ctEchoTimeout: sixty of them held the
+	// whole test for four minutes, three hundred gaming ones for twenty. So a
+	// tunnel gets the soak's own length again to wait on lost echoes, and then
+	// no more — it cannot pass by then.
+	var lost time.Duration
+	patience := time.Duration(plan.n) * plan.every
+	for i := 0; i < plan.n && lost < patience && ctx.Err() == nil; i++ {
 		ctSleep(ctx, time.Until(soakStart.Add(time.Duration(i)*plan.every)))
 		if ctx.Err() != nil {
 			break
 		}
 		r.Tried++
 		if conn == nil {
+			dialStart := time.Now()
 			cn, err := dial()
 			if err != nil {
+				lost += time.Since(dialStart)
 				if firstLoss == 0 {
 					firstLoss = time.Since(soakStart)
 				}
@@ -1742,6 +1812,7 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 		if err != nil {
 			conn.Close()
 			conn = nil
+			lost += time.Since(t0)
 			if firstLoss == 0 {
 				firstLoss = time.Since(soakStart)
 			}
@@ -1789,6 +1860,9 @@ func ctProbe(ctx context.Context, c *connTestCase, l3Echo int, report func(ConnT
 			r.Detail = fmt.Sprintf("first loss after %.0fs", firstLoss.Seconds())
 		}
 	}
+	if r.Tried < plan.n && ctx.Err() == nil {
+		r.Detail = strings.TrimPrefix(r.Detail+fmt.Sprintf("; given up after %d of %d echoes", r.Tried, plan.n), "; ")
+	}
 	if c.gaming {
 		q := ctQuality(r, c.rtts)
 		r.JitterMs, r.WorstMs = int(q.Jitter.Milliseconds()), int(q.Max.Milliseconds())
@@ -1828,7 +1902,7 @@ func connectWaitFor(c *connTestCase) time.Duration {
 func ctEcho(c net.Conn, udp bool) error {
 	msg := make([]byte, 512)
 	_, _ = rand.Read(msg)
-	_ = c.SetDeadline(time.Now().Add(4 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(ctEchoTimeout))
 	defer c.SetDeadline(time.Time{})
 	if n, err := c.Write(msg); err != nil {
 		return err
@@ -2429,20 +2503,21 @@ func ctAskContext(ctx context.Context, host string, port int, line string) (stri
 		stopClose := context.AfterFunc(ctx, func() { conn.Close() })
 		_, err = conn.Write([]byte(line + "\n"))
 		if err == nil {
-			buf := make([]byte, 8192)
-			var n int
+			// The rows of a whole test run past 8 KB once their details are
+			// long; cut there, the verdict arrived damaged.
+			var reply []byte
 			if network == "udp" {
+				buf := make([]byte, 64<<10)
+				var n int
 				n, err = conn.Read(buf)
+				reply = buf[:n]
 			} else {
-				n, err = io.ReadFull(conn, buf)
-				if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) {
-					err = nil
-				}
+				reply, err = io.ReadAll(io.LimitReader(conn, 1<<20))
 			}
-			if err == nil && n > 0 {
+			if err == nil && len(reply) > 0 {
 				stopClose()
 				conn.Close()
-				return strings.TrimSpace(string(buf[:n])), nil
+				return strings.TrimSpace(string(reply)), nil
 			}
 		}
 		stopClose()
@@ -2656,8 +2731,14 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 	}
 
 	// Checking in: every few seconds until the Iran side hears it.
+	heard := time.Now()
 	for {
 		reply, err := ctAskContext(ctx, link.Host, link.Coord, "hello "+link.Tok)
+		if err == nil {
+			heard = time.Now()
+		} else if time.Since(heard) > connTestSilentWait {
+			return nil, ConnTestBest{}, ctCoordinatorFailure(link.Host, link.Coord)
+		}
 		if err == nil && reply == "stopped" {
 			return nil, ConnTestBest{}, errConnTestStopped
 		}
@@ -2680,9 +2761,10 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 		ctKharejSpoof(ctx, link, root)
 	}
 	go ctKharejPMTU(ctx, link)
-	fmt.Fprintln(out, "The Iran server has started the test: five minutes of stability, then download/upload for each healthy tunnel, 4 up to 64 connections (about 25–60 seconds each).")
+	fmt.Fprintln(out, fmt.Sprintf("The Iran server has started the test: a minute of stability checks, then download/upload for each healthy tunnel, 4 up to 64 connections (about 25–60 seconds each), and the %d fastest once more.", ctSpeedContenders))
 
 	// The verdict, and the rows as they fill until it comes.
+	heard = time.Now()
 	for {
 		ctSleep(ctx, 2*time.Second)
 		// Checked here, not only after the last reply: an Iran server that
@@ -2698,6 +2780,11 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 			}
 		}
 		reply, err := ctAskContext(ctx, link.Host, link.Coord, "result "+link.Tok)
+		if err == nil {
+			heard = time.Now()
+		} else if time.Since(heard) > connTestSilentWait {
+			return nil, ConnTestBest{}, fmt.Errorf("the Iran server has not answered for %s: the test there was stopped, or the path to it was cut", connTestSilentWait)
+		}
 		if err == nil && reply == "stopped" {
 			return nil, ConnTestBest{}, errConnTestStopped
 		}
