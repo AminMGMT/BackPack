@@ -45,12 +45,17 @@ func TestAnUpdatedPairLeavesTheV2Engine(t *testing.T) {
 	}
 }
 
+// v2BinaryEnv points at a build of v2.0.0 itself. Not the previous release:
+// that stops being v2.0.0 the moment anything later is tagged, and a later
+// kharej speaks the plain wire, so the server rightly remembers nothing.
+const v2BinaryEnv = "BACKPACK_V2_BINARY"
+
 // An updated Iran server with a v2.0.0 kharej serves it, and remembers that it
 // did, so a restart does not try the plain engine first.
 func TestAnUpdatedIranServerRemembersAV2Kharej(t *testing.T) {
-	prev := os.Getenv(prevBinaryEnv)
-	if prev == "" {
-		t.Skipf("set %s to a build of v2.0.0 to run this", prevBinaryEnv)
+	v2 := os.Getenv(v2BinaryEnv)
+	if v2 == "" {
+		t.Skipf("set %s to a build of v2.0.0 to run this", v2BinaryEnv)
 	}
 	bin := currentBinary(t)
 	for _, transport := range plainTransports {
@@ -58,7 +63,7 @@ func TestAnUpdatedIranServerRemembersAV2Kharej(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
 			pin := filepath.Join(dir, ".srv.compat")
-			entry := startCompatPair(t, dir, bin, prev, transport)
+			entry := startCompatPair(t, dir, bin, v2, transport)
 			if err := awaitEcho(entry, 30*time.Second); err != nil {
 				t.Fatalf("an updated Iran server never carried a v2.0.0 kharej's traffic: %v", err)
 			}
