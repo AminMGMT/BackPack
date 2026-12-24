@@ -143,9 +143,12 @@
 @container pg (max-width:700px){ .panel .grid3{grid-template-columns:1fr} }
 @container pg (max-width:520px){
   .panel .sech2{flex-wrap:wrap}
-  .panel .sech2 .sp{display:none}
+  /* The spacer becomes the line break between the title and its buttons; with
+     nothing after it there is no second line to make. */
+  .panel .sech2 .sp{flex:0 0 100%;height:0;margin-top:-6px}
+  .panel .sech2 .sp:last-child{display:none}
   .panel .sech2 h2{flex:1}
-  .panel .sech2 .sb{flex:1;text-align:center}
+  .panel .sech2 .sb{flex:1 1 auto;text-align:center;white-space:nowrap}
 }
 /* the card is already fluid; only its action row needs help when very narrow */
 @container pg (max-width:360px){ .panel .c7 .foot .upt{display:none} }

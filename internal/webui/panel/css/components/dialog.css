@@ -118,6 +118,12 @@ body.modal #grid{transform:scale(.988)}
 
 .dlg .df{border-top:1px solid var(--ln);padding:14px 18px;display:flex;align-items:center;gap:10px}
 .dlg .df .note{flex:1;font-size:11px;color:var(--dim);line-height:1.45}
+/* A phone: a footer's sentence beside two buttons was left a few words wide.
+   It takes its own line and the buttons sit under it. */
+@media (max-width:600px){
+  .dlg .df{flex-wrap:wrap;justify-content:flex-end}
+  .dlg .df .note:not(:empty),.dlg .df .hint:not(:empty){flex:1 0 100%}
+}
 .dlg .bt{font:inherit;font-size:12.5px;font-weight:600;padding:10px 17px;border-radius:11px;cursor:pointer;
   background:transparent;border:1px solid var(--ln2);color:var(--tx);transition:background .22s ease,transform .12s ease-out}
 .dlg .bt:hover{background:var(--sunk)} .dlg .bt:active{transform:scale(.97)}

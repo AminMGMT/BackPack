@@ -9,6 +9,8 @@ Not a release yet: the version and date are set when it is tagged.
 ### Fixed
 
 - **Add a tunnel: the setup-link block comes after the Reverse or Direct choice.** It stood above the "Iran — this server" card with its button flush against it (issue #218); it now follows the choice, under its own "Or from a setup link" heading.
+- **The panel on a phone.** Ping all, Restart all and Add tunnel sit under the title on one line instead of each breaking in two; a dialog footer's sentence takes its own line instead of being squeezed beside the buttons; History's two uptime figures no longer both read "uptime · …"; the Assistant's address fields use the full width.
+- **Undo a change showed a made-up throughput sketch and "5 changes kept".** Both were left over from the screen's preview and are gone; Path analysis no longer shows an empty badge before it has run.
 
 ## v2.1.0 — 2026-12-19
 

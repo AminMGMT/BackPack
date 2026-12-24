@@ -205,5 +205,6 @@ body[data-t="light"]{--field:#ffffff}
 /* A phone: the three uptime figures keep their labels on one line. */
 @media (max-width:560px){
   .dlg .st7{padding:10px;min-width:0}
-  .dlg .st7 .k7{white-space:nowrap;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis}
+  .dlg .st7{padding:10px 8px}
+  .dlg .st7 .k7{white-space:nowrap;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
 }

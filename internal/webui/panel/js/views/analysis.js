@@ -43,7 +43,7 @@ export function analysisView(ctx) {
   const view = $('#view');
   const list = targets();
   view.innerHTML = `<div class="tl-page pa">
-    <div class="sech2 tl-head"><h2>Path analysis</h2><span class="cnt" id="paState">—</span><span class="sp"></span></div>
+    <div class="sech2 tl-head"><h2>Path analysis</h2><span class="cnt" id="paState" hidden></span><span class="sp"></span></div>
     <p class="tl-sub">Why a route fails, not only whether it does: this measures the way from this server to one far end and says what kind of interference the measurements look like. It is read from outside, so every verdict is what the evidence resembles, not a certainty.</p>
     <section class="tl-card pa-form">
       ${list.length ? `<label>Far end of a tunnel<select id="paPick">${list.map((t, i) =>
@@ -63,7 +63,8 @@ export function analysisView(ctx) {
   pick?.addEventListener('change', () => { custom.hidden = pick.value !== '-1'; });
 
   const draw = v => {
-    stateEl.textContent = v.phase === 'running' ? 'running' : v.phase === 'done' ? 'done' : '—';
+    stateEl.textContent = v.phase === 'running' ? 'running' : v.phase === 'done' ? 'done' : '';
+    stateEl.hidden = !stateEl.textContent;
     stateEl.className = 'cnt' + (v.phase === 'running' ? ' live' : v.phase === 'done' ? ' ok' : '');
     runBtn.disabled = v.phase === 'running';
     if (v.phase === 'running') {
