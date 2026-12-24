@@ -2761,7 +2761,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 		ctKharejSpoof(ctx, link, root)
 	}
 	go ctKharejPMTU(ctx, link)
-	fmt.Fprintln(out, fmt.Sprintf("The Iran server has started the test: a minute of stability checks, then download/upload for each healthy tunnel, 4 up to 64 connections (about 25–60 seconds each), and the %d fastest once more.", ctSpeedContenders))
+	fmt.Fprintf(out, "The Iran server has started the test: a minute of stability checks, then download/upload for each healthy tunnel, 4 up to 64 connections (about 25–60 seconds each), and the %d fastest once more.\n", ctSpeedContenders)
 
 	// The verdict, and the rows as they fill until it comes.
 	heard = time.Now()
