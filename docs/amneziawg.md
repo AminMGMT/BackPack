@@ -1,7 +1,7 @@
 # Experimental AmneziaWG
 
 `backpack awg` is an opt-in **independent point-to-point L3 engine**, pinned to
-[amneziawg-go v3.1.20260828](https://github.com/amnezia-vpn/amneziawg-go/tree/v3.1.20260828).
+[amneziawg-go v3.1.20261221](https://github.com/amnezia-vpn/amneziawg-go/tree/v3.1.20261221).
 It carries IP using AmneziaWG's own authenticated protocol, rather than wrapping
 the existing GRE/Noise tunnel in another encrypted tunnel. No helper download,
 kernel module or `awg-quick` installation is needed.

@@ -29,6 +29,10 @@ Not a release yet: the version and date are set when it is tagged.
 - **The panel on a phone.** Ping all, Restart all and Add tunnel sit under the title on one line instead of each breaking in two; a dialog footer's sentence takes its own line instead of being squeezed beside the buttons; History's two uptime figures no longer both read "uptime · …"; the Assistant's address fields use the full width; a tab picked in Edit while half off the edge scrolls fully into view.
 - **Undo a change showed a made-up throughput sketch and "5 changes kept".** Both were left over from the screen's preview and are gone; Path analysis no longer shows an empty badge before it has run.
 
+### Changed
+
+- **AmneziaWG engine v3.1.20261221** (from v3.1.20260828), and `golang.org/x/crypto` 0.62.0. The engine fixes a few races in its own handshake and padding settings and refuses a junk minimum above the maximum, which Backpack already refused.
+
 ## v2.1.0 — 2026-12-19
 
 ### Changed

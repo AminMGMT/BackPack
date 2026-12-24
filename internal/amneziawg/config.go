@@ -22,7 +22,7 @@ import (
 	"strings"
 )
 
-const Version = "v3.1.20260828"
+const Version = "v3.1.20261221"
 
 type Obfuscation = config.AWGObfuscation
 
