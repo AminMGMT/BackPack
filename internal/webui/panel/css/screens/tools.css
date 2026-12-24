@@ -604,3 +604,4 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .mg-ins .ins-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .panel .mg-ins .ins-pre{margin:12px 0 8px;max-height:260px;overflow:auto;font-size:10.5px;line-height:1.55;white-space:pre-wrap;color:var(--mu)}
 .panel .mg-ins .ins-mask{display:flex;gap:7px;align-items:center;font-size:11.5px;color:var(--dim);margin-bottom:10px}
+@media (max-width:560px){ .panel .as-fields label{flex:1 1 100%} }
