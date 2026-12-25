@@ -419,7 +419,7 @@ svg.x{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke
   background:var(--sunk);border:1px solid var(--ln);color:var(--mu);transition:color .25s ease,background .25s ease,transform .35s var(--spring)}
 .dlg.add .rp2 .rp-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .dlg.add .rp2.on .rp-ic{color:var(--bg);background:var(--tx);border-color:var(--tx);transform:scale(1.06) rotate(-4deg)}
-body[data-accent]:not([data-accent="signal"]) .dlg.add .rp2.on .rp-ic{background:var(--ac);border-color:var(--ac);color:var(--ac-on)}
+body[data-t][data-accent] .dlg.add .rp2.on .rp-ic{background:var(--ac);border-color:var(--ac);color:var(--ac-on)}
 .dlg.add .rp2 .rp-tx{display:flex;flex-direction:column;gap:4px;flex:1}
 .dlg.add .rp2 .rp-tx b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14.5px;font-weight:500;letter-spacing:0}
 .dlg.add .rp2 .rp-tx b em{font-style:normal;font-size:12px;font-weight:500;letter-spacing:0;
@@ -430,7 +430,7 @@ body[data-accent]:not([data-accent="signal"]) .dlg.add .rp2.on .rp-ic{background
 .dlg.add .rp2 .rp-load i{width:16px;height:4px;border-radius:2px;background:var(--ln)}
 .dlg.add .rp2 .rp-load i.on{background:var(--mu)}
 .dlg.add .rp2.on .rp-load i.on{background:var(--tx)}
-body[data-accent]:not([data-accent="signal"]) .dlg.add .rp2.on .rp-load i.on{background:var(--ac)}
+body[data-t][data-accent] .dlg.add .rp2.on .rp-load i.on{background:var(--ac)}
 .dlg.add .rp2 .rp-load::after{content:"load";font-size:12px;font-weight:500;letter-spacing:0;
   color:var(--faint);margin-left:4px;line-height:1}
 @media (max-width:640px){

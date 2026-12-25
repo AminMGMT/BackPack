@@ -25,6 +25,13 @@ body[data-season="mehregan"][data-t="light"]{--ac:#a8610c;--ac-on:#ffffff}
 body[data-season="programmer"][data-t="dark"]{--ac:#39d353;--ac-on:#04180a;--bg:#090d0a;--s1:#0f150f;--s2:#131b14;--s3:#1b261d;--field:#060906}
 body[data-season="programmer"][data-t="light"]{--ac:#1a7f37;--ac-on:#ffffff}
 
+/* a colour picked from the season's own dots (season.js), and the dots it
+   replaces: the ordinary pick waits for the season to end */
+body[data-season][data-t="dark"][data-shade]{--ac:var(--shade-d);--ac-on:#0b0b0d}
+body[data-season][data-t="light"][data-shade]{--ac:var(--shade-l);--ac-on:#ffffff}
+body[data-season] #ap-accent [data-a]{display:none}
+body[data-season] .HH .pal2 .sw0{background:var(--ac)}
+
 /* above the page, under the dialogs and toasts, and never in the way of a click */
 .sn-sky{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none}
 .sn-top{position:fixed;left:0;right:0;top:0;height:0;z-index:69;pointer-events:none}

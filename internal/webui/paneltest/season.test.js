@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seasonOn, tahvil, greeting } from '../panel/js/lib/season.js';
-import { DRESS } from '../panel/js/ui/season-art.js';
+import { DRESS, SHADES } from '../panel/js/ui/season-art.js';
 
 /* Noon, so no time zone moves the day. */
 const on = (y, m, d) => seasonOn(new Date(y, m - 1, d, 12))?.id ?? null;
@@ -43,5 +43,15 @@ test('every season can be drawn and greeted', () => {
     const drawn = [d.top?.(), d.mark, d.chip?.(season, new Date()), d.final?.(season, new Date())].join('');
     assert.doesNotMatch(drawn, /undefined|NaN/, id);
     assert.ok(greeting(season), id);
+  }
+});
+
+/* A season without its colours would leave Appearance with no dots at all. */
+test('every season has its own four colours', () => {
+  assert.deepEqual(Object.keys(SHADES).sort(), Object.keys(DRESS).sort());
+  for (const [id, [own, ...others]] of Object.entries(SHADES)) {
+    assert.equal(own.length, 2, id);
+    assert.equal(others.length, 3, id);
+    for (const s of others) assert.match(`${s[1]} ${s[2]}`, /^#[0-9a-f]{6} #[0-9a-f]{6}$/, `${id} ${s[0]}`);
   }
 });

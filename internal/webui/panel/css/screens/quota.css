@@ -45,7 +45,7 @@
 .dlg.quota .qt-presets button:hover,.dlg.quota .qt-add button:hover{border-color:var(--ln2);color:var(--tx)}
 .dlg.quota .qt-presets button:active,.dlg.quota .qt-add button:active{transform:scale(.97)}
 .dlg.quota .qt-presets button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
-body[data-accent]:not([data-accent="signal"]) .dlg.quota .qt-presets button.on{background:var(--ac);color:var(--ac-on);border-color:transparent}
+body[data-t][data-accent] .dlg.quota .qt-presets button.on{background:var(--ac);color:var(--ac-on);border-color:transparent}
 .dlg.quota .qt-presets button small{display:block;font-size:9.5px;font-weight:500;opacity:.7;margin-top:1px}
 .dlg.quota .qt-custom{display:flex;gap:8px;align-items:stretch}
 .dlg.quota .qt-custom input{flex:1;min-width:0;font:inherit;font-size:15px;font-weight:500;color:var(--tx);background:var(--field);
