@@ -1,6 +1,6 @@
 /* Settings: panel access, security, the bot, and the release channel.
  *
- * CLI: 5 Web Panel, 7 Telegram Bot, 8 Update → Release channel.
+ * CLI: 5 Web Panel, 6 Telegram Bot, 8 Update → Release channel.
  */
 
 import { $$, el, esc, dialogSubtitle, copyText, flashCopied } from '../lib/dom.js';

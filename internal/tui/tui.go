@@ -219,6 +219,9 @@ func Confirm(label string, def bool) bool {
 type Option struct {
 	Title string
 	Desc  string
+	// Group, when set, is the heading the entry is listed under. The entries
+	// of one group stand next to each other.
+	Group string
 }
 
 // ChooseOpt presents a numbered list of options with gray descriptions and
@@ -232,15 +235,26 @@ func ChooseOpt(title string, opts []Option) int {
 }
 
 func renderOptions(title string, opts []Option) {
-	Colorize(Red, title, true)
-	fmt.Println()
+	// A screen that has already printed its own heading passes none.
+	if title != "" {
+		Colorize(Red, title, true)
+		fmt.Println()
+	}
 	width := 0
 	for _, o := range opts {
 		if len(o.Title) > width {
 			width = len(o.Title)
 		}
 	}
+	group := ""
 	for i, o := range opts {
+		if o.Group != group {
+			group = o.Group
+			if i > 0 {
+				fmt.Println()
+			}
+			GroupHeading(group)
+		}
 		num := fmt.Sprintf("%s%2d)%s", Red, i+1, Reset)
 		if o.Desc == "" {
 			fmt.Printf("  %s %s%s%s\n", num, Bold+White, o.Title, Reset)
@@ -250,6 +264,13 @@ func renderOptions(title string, opts []Option) {
 			num, Bold+White, width, o.Title, Reset, Gray, o.Desc, Reset)
 	}
 	fmt.Println()
+}
+
+// GroupHeading prints the line a group of menu entries stands under.
+func GroupHeading(s string) {
+	if s != "" {
+		fmt.Printf("  %s%s%s\n", Gray, s, Reset)
+	}
 }
 
 // readChoice reads a 1..n selection (0 = back → -1).

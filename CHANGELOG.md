@@ -60,6 +60,14 @@ Not a release yet: the version and date are set when it is tagged.
   not run — with maximum and average speed for each tunnel.
 
 - **AmneziaWG engine v3.1.20261221** (from v3.1.20260828), and `golang.org/x/crypto` 0.62.0. The engine fixes a few races in its own handshake and padding settings and refuses a junk minimum above the maximum, which Backpack already refused.
+- **The CLI menu is grouped.** The main menu stands under *Tunnels*, *Control*
+  and *This Server*, and so do Manage, Web Panel and a tunnel's Edit screen under
+  headings of their own. **Some numbers moved:** Connection Test is 4 (was 0),
+  Telegram Bot 6, Optimize 7, Backup & Restore 9, Uninstall 10, and `0` leaves
+  the menu as it goes back everywhere else. Setup Iran (1), Setup Kharej (2),
+  Manage (3), Web Panel (5) and Update (8) are where they were. The Telegram
+  screen stays open after an action, and screens no longer print their heading
+  twice.
 
 ## v2.1.0 — 2026-12-19
 

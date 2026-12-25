@@ -14,19 +14,34 @@ long form. For *how to set a tunnel up*, use the
 
 ## Main menu
 
+The entries stand under three headings, and `0` leaves, as it goes back on every
+other screen.
+
+**Tunnels**
+
 | # | Option | What it does |
 |---|--------|--------------|
-| 0 | **Connection Test** | Runs every reverse transport and direct carrier between this server and another for real — started on the Iran server, joined on the kharej with the link it prints — and shows which ones carry traffic steadily, which drop, and which never come up, with round trip and speed. Nothing is installed; the test tunnels are gone when it ends. |
 | 1 | **Setup Iran** | Create the **Iran-side** tunnel that exposes ports. Asks the direction first — reverse or direct. |
 | 2 | **Setup Kharej** | Create the **kharej-side** tunnel that holds the real service. Asks the direction first. |
-| 3 | **Manage** | Everything about existing tunnels, plus the diagnostics. [↓](#3-manage) |
-| 4 | **Backup & Restore** | The whole configuration as one `.tar.gz`. [↓](#4-backup--restore) |
-| 5 | **Web Panel** | The monitoring dashboard — port, login, certificate. [↓](#5-web-panel) |
-| 6 | **Optimize** | Two entries. **Apply Network Optimizations** applies system-wide kernel/network tuning: BBR + fq, socket-buffer ceilings, file-descriptor limits; answer yes and it prints each change. **High-Concurrency Profile** turns on or off the opt-in profile that widens the source ports to `10240 65535` for a server carrying very many connections (every tunnel port stays reserved, no tunnel restarts) — the menu's side of `backpack tune high-concurrency` and `backpack tune restore`, and of the panel's *Server tuning* card. A reboot is recommended for the file-limit changes. It also keeps the kernel's own ephemeral port range (`32768 60999`) rather than widening it, and reserves the ports your tunnels listen on — see [what it does to ports](#optimize-and-your-service-ports) |
-| 7 | **Telegram Bot** | Reports, alerts and control from Iran. [↓](#7-telegram-bot) |
-| 8 | **Update** | Verified update with automatic rollback. [↓](#8-update) |
-| 9 | **Uninstall** | Removes everything Backpack installed. |
-| 10 | **Exit** | |
+| 3 | **Manage** | Everything about existing tunnels, plus the diagnostics. [↓](#3--manage) |
+| 4 | **Connection Test** | Runs every reverse transport and direct carrier between this server and another for real — started on the Iran server, joined on the kharej with the link it prints — and shows which ones carry traffic steadily, which drop, and which never come up, with round trip and speed. Nothing is installed; the test tunnels are gone when it ends. |
+
+**Control**
+
+| # | Option | What it does |
+|---|--------|--------------|
+| 5 | **Web Panel** | The monitoring dashboard — port, login, certificate. [↓](#5--web-panel) |
+| 6 | **Telegram Bot** | Reports, alerts and control from Iran. [↓](#6--telegram-bot) |
+
+**This Server**
+
+| # | Option | What it does |
+|---|--------|--------------|
+| 7 | **Optimize** | Two entries. **Apply Network Optimizations** applies system-wide kernel/network tuning: BBR + fq, socket-buffer ceilings, file-descriptor limits; answer yes and it prints each change. **High-Concurrency Profile** turns on or off the opt-in profile that widens the source ports to `10240 65535` for a server carrying very many connections (every tunnel port stays reserved, no tunnel restarts) — the menu's side of `backpack tune high-concurrency` and `backpack tune restore`, and of the panel's *Server tuning* card. A reboot is recommended for the file-limit changes. It also keeps the kernel's own ephemeral port range (`32768 60999`) rather than widening it, and reserves the ports your tunnels listen on — see [what it does to ports](#optimize-and-your-service-ports) |
+| 8 | **Update** | Verified update with automatic rollback. [↓](#8--update) |
+| 9 | **Backup & Restore** | The whole configuration as one `.tar.gz`. [↓](#9--backup--restore) |
+| 10 | **Uninstall** | Removes everything Backpack installed. |
+| 0 | **Exit** | |
 
 Connection Test includes **Native**, **XHTTP** and **Vision**.
 
@@ -255,18 +270,36 @@ Side?** — **Setup Link** (paste the line; only the name is asked) or
 
 ## 3 — Manage
 
+**Tunnels**
+
 | Option | What it does |
 |---|---|
 | **Manage Tunnels** | Per-tunnel actions. [↓](#manage--manage-tunnels) |
+| **Set Up From A Link** | Paste the other server’s setup link and this end is built from it. |
+| **Restart All** | Restarts every tunnel at once and reports how many failed. |
+| **Auto Refresh** | Restart every tunnel every N hours. `0` disables it. |
+
+**Watch**
+
+| Option | What it does |
+|---|---|
 | **Status** | A live table of every tunnel: role, transport, state, uptime, traffic. |
+| **Tunnel Metrics** | Traffic and connections per transport and, on KCP, retransmits, loss and packets repaired by FEC. Totals survive restarts. [More](tunnel-metrics.md) |
 | **Health Check** | Tests the server, the panel and every tunnel, and prints a **fix** under each problem it finds. Start here when something is wrong. [More](health-check.md) |
-| **Link Test** | Measures the real route (latency, jitter, loss) and recommends a transport with matching timers. On a lossy link it names the exact FEC ratio and offers to apply it. [More](choosing-a-transport.md) |
 | **Ping All** | Latency and loss to the far end of every tunnel at once, one line a tunnel (a client measures the server it dials, a server the peer connected to; tunnels sharing a server are measured once). The panel's *Ping all* and the Telegram bot's *Ping all* show the same list. |
 | **Exit Health** | Scores and ranks every server address of a tunnel by `rtt + 2·jitter + 20·loss%`, and offers to pin the healthiest as the primary. The manual companion to health failover. |
+
+**Test**
+
+| Option | What it does |
+|---|---|
+| **Link Test** | Measures the real route (latency, jitter, loss) and recommends a transport with matching timers. On a lossy link it names the exact FEC ratio and offers to apply it. [More](choosing-a-transport.md) |
 | **IP Spoofing Tester** | Two-node test that finds which forged source IPs actually cross the path. [More](ip-spoofing.md#the-ip-spoofing-tester) |
-| **Tunnel Metrics** | Traffic and connections per transport and, on KCP, retransmits, loss and packets repaired by FEC. Totals survive restarts. [More](tunnel-metrics.md) |
-| **Restart ALL** | Restarts every tunnel at once and reports how many failed. |
-| **Auto Refresh** | Restart every tunnel every N hours. `0` disables it. |
+
+**Tools**
+
+| Option | What it does |
+|---|---|
 | **Built-in Proxy** | Makes this node its own SOCKS5/HTTP backend, so nothing separate has to be installed behind the tunnel. [↓](#manage--built-in-proxy) |
 | **File Locations** | Where every config, service, log and backup lives. [More](server-layout.md) |
 
@@ -286,35 +319,78 @@ Pick a tunnel, then:
 The screen opens with a summary of the tunnel's current settings, then offers
 only the entries that apply to its role and transport.
 
-**On a server (Iran) tunnel:**
+The entries stand under the same headings for every transport and on both sides.
+
+#### On a server (Iran) tunnel
+
+**Connection**
 
 | Entry | What it does |
 |---|---|
-| **Change tunnel port** | The control port clients dial. Checked against what is already bound *on that protocol*. **Change the client to match**, or it cannot reconnect. |
-| **Change forwarded ports** | Enter the **full new list**, not an addition. |
-| **Change transport** | Switches the carrier, keeping name, token and ports. **Switch the other side too.** A TLS transport generates a self-signed certificate automatically if needed. |
-| **Change performance preset** | Rewrites **every** tuning value — buffers, pool size, mux windows, and on KCP the ARQ and FEC settings. Use the same preset on both ends. |
-| **Real client IP** | PROXY protocol v2. **The service must be set to accept it first** or every connection breaks. [More](real-client-ip.md) |
+| **Tunnel Port** | The control port clients dial. Checked against what is already bound *on that protocol*. **Change the client to match**, or it cannot reconnect. |
+| **Transport** | Switches the carrier, keeping name, token and ports. **Switch the other side too.** A TLS transport generates a self-signed certificate automatically if needed. |
+| **Iran Address** / **Kharej Address** | What the setup link carries: the address the kharej dials, and the kharej’s own. |
+| **Fallback Transports** | Tried in turn when the chosen transport is blocked. [More](transport-fallback.md) |
+
+**Ports**
+
+| Entry | What it does |
+|---|---|
+| **Forwarded Ports** | Enter the **full new list**, not an addition. |
+| **Forwarded Ports Carry** | Carry UDP on the exposed ports too. Off by default. [More](forwarded-udp.md) |
+| **Real Client IP** | PROXY protocol v2. **The service must be set to accept it first** or every connection breaks. [More](real-client-ip.md) |
+
+**Security**
+
+| Entry | What it does |
+|---|---|
+| **Encryption** | Encrypts what the transport carries. **Both ends must match.** [More](encryption.md) |
+| **Strict Peer Authentication** | Refuse a peer that does not prove itself, so the token never crosses the wire. |
+| **Certificate** | wss/wssmux only. Switch between self-signed and Let's Encrypt. [More](../tutorial/websocket-tls.md) |
+
+**Performance**
+
+| Entry | What it does |
+|---|---|
+| **Preset** | Rewrites **every** tuning value — buffers, pool size, mux windows, and on KCP the ARQ and FEC settings. Use the same preset on both ends. |
+| **Speed** | Stripe spreads each connection over several sockets. **Both ends must match.** [More](speed.md) |
 | **Limits** | Max simultaneous connections and Mbit/s for this tunnel as a whole; `0` = unlimited. Warns below 10 connections — one browser opens more. [More](limits.md) |
-| **Forward UDP** | Carry UDP on the exposed ports too. Off by default. [More](forwarded-udp.md) |
-| **TCP MSS clamp** | Non-datagram transports only. Leave at 0 unless Health Check reports a smaller path MTU — it prints the number. **Same value on both ends.** [More](mss-clamp.md) |
-| **TCP packet flags** | the reverse `pck` transport only. What this end's flag field says; each end decides its own, so they need not match. [More](tcp-pck.md) |
+| **TCP MSS Clamp** | Non-datagram transports only. Leave at 0 unless Health Check reports a smaller path MTU — it prints the number. **Same value on both ends.** [More](mss-clamp.md) |
+| **TCP Flags** | the reverse `pck` transport only. What this end's flag field says; each end decides its own, so they need not match. [More](tcp-pck.md) |
+
+**History**
+
+| Entry | What it does |
+|---|---|
+| **Undo A Change** | Restore an earlier configuration. |
+
+#### On a direct tunnel
+
+Its own screen, without the headings.
+
+| Entry | What it does |
+|---|---|
 | **Preset** / **Fine-Tune** (a direct PCK tunnel) | direct `pck` only, in place of MTU, MSS clamp and the interface: the preset resets sessions, mode and windows; Fine-Tune sets them one by one and the cipher. A PCK tunnel is not edited into another carrier, or another into PCK. [More](direct-pck.md) |
 | **IP Spoofing** | `spoof` only. The forged source, the profile, and everything else. [More](ip-spoofing.md) |
 | **Show GRE Key** / **Kharej Address** / **Iran Address** | direct `gre` / `ip6gre` only, in place of the token and the carrier: the key both ends share, and the other server's address — an address of the other family moves the tunnel between `gre` and `ip6gre`, and the other end must follow. A GRE tunnel is not edited into another carrier, or another into GRE; set the new one up and delete the old |
-| **Certificate** | wss/wssmux only. Switch between self-signed and Let's Encrypt. [More](../tutorial/websocket-tls.md) |
 
-**On a client (kharej) tunnel:**
+#### On a client (kharej) tunnel
+
+The same headings, with what this side decides:
 
 | Entry | What it does |
 |---|---|
-| **Change server tunnel port** | Must match the server side. |
-| **Change server address** | The Iran IP or domain. |
-| **Change transport** | As above — switch both ends. |
-| **Backup server addresses** | The full new list; empty clears them. The client walks the list until one answers. [More](failover-load-balancing.md) |
-| **Change performance preset** | As above. |
-| **Load balancing** | Off: backups are spares, used one at a time. On: connections are spread over all of them at once. **Every address must reach the same server.** |
-| **TCP MSS clamp**, **TCP packet flags**, **IP Spoofing** | As on the server, where the transport applies. |
+| **Tunnel Port** | Must match the server side. |
+| **Iran Address** | The Iran IP or domain. |
+| **Transport** | Switches the carrier, keeping name, token and ports. **Switch the other side too.** A TLS transport generates a self-signed certificate automatically if needed. |
+| **Fallback Transports** | As on the server. |
+| **Backup Addresses** | The full new list; empty clears them. The client walks the list until one answers. [More](failover-load-balancing.md) |
+| **Load Balancing** | Off: backups are spares, used one at a time. On: connections are spread over all of them at once. **Every address must reach the same server.** |
+| **This Server’s Address** / **Interface** | Which address and network device it leaves by, when it has several. |
+| **Encryption**, **Strict Peer Authentication** | As on the server. |
+| **Preset** | Rewrites **every** tuning value — buffers, pool size, mux windows, and on KCP the ARQ and FEC settings. Use the same preset on both ends. |
+| **Speed**, **TCP MSS Clamp**, **TCP Flags** | As on the server, where the transport applies. |
+| **Undo A Change** | Restore an earlier configuration. |
 
 Every edit is written and applied in one go, and **reverted automatically if the
 tunnel does not come back up**.
@@ -339,21 +415,6 @@ behind the kharej is a common reason to run it.
 
 ---
 
-## 4 — Backup & Restore
-
-A backup bundles **every tunnel, the web-panel password, Telegram settings, TLS
-certificates and the auto-refresh schedule** into one portable `.tar.gz` under
-`/root/BackPack/backups`.
-
-| Option | Notes |
-|---|---|
-| **Create a backup file** | Choose the directory; the file is timestamped. **Keep it private — it contains tokens and the panel password.** |
-| **Restore from a backup file** | Pick one from the folder or enter a path. **Overwrites** existing tunnels and settings, after a confirm. The panel is restarted so a restored password takes effect. |
-
-[More](backup-restore.md)
-
----
-
 ## 5 — Web Panel
 
 The web dashboard, recommended on the **Iran** server; it also adds and edits
@@ -362,30 +423,32 @@ the URL, the login code and the state.
 
 | Option | Notes |
 |---|---|
-| **Change panel port** | default 7777 |
-| **Regenerate login code** | a new random 8-digit code |
-| **Set a custom password** | replaces the login code with your own |
-| **Certificate** | serve the panel over HTTPS |
-| **Restart panel** | also starts it when stopped |
-| **Stop panel** | disables the web UI. Monitoring, alerts and the watchdog keep running — they live in a separate service |
+| **New Login Code** | Sign In — a new random 8-digit code |
+| **Custom Password** | Sign In — replaces the login code with your own |
+| **Two-Factor Sign-In** | Sign In — a code from an authenticator app as well as the password |
+| **Panel Port** | Address — default 7777 |
+| **Panel Path** | Address — the secret part of the URL |
+| **Certificate** | Address — serve the panel over HTTPS |
+| **Restart Panel** | Service — also starts it when stopped |
+| **Stop Panel** | Service — disables the web UI. Monitoring, alerts and the watchdog keep running — they live in a separate service |
 
 [More](web-panel.md)
 
 ---
 
-## 7 — Telegram Bot
+## 6 — Telegram Bot
 
 The header shows the report interval, relay status, alert summary and admin
 count.
 
 | Option | Notes |
 |---|---|
-| **Configure / Update bot** | token, admin id, and how the bot reaches Telegram (automatic through a tunnel peer, always a named tunnel, or direct) |
+| **Configure Bot** | token, admin id, and how the bot reaches Telegram (automatic through a tunnel peer, always a named tunnel, or direct) |
 | **Alerts** | warn when CPU, memory or disk crosses a threshold, a tunnel goes down or comes back, or a new release appears — each with a recovery message. [More](alerts.md) |
 | **Admins** | who else may use the bot, and who may only look |
-| **Diagnose relay** | names the exact hop that is broken when messages do not arrive |
-| **Send a test report now** | verifies the whole chain |
-| **Disable reports** | stops the scheduled reports |
+| **Diagnose Relay** | names the exact hop that is broken when messages do not arrive |
+| **Send Test Report** | verifies the whole chain |
+| **Disable Reports** | stops the scheduled reports |
 
 [More](telegram-bot.md)
 
@@ -395,11 +458,30 @@ count.
 
 | Option | Notes |
 |---|---|
-| **Check for updates** | Downloads the release, **verifies it against the published SHA-256**, installs it, and rolls back automatically if a tunnel does not come back up. Anything that cannot be verified is refused rather than installed |
-| **Restore points** | Go back to a previous version |
-| **Release channel** | stable only, or also test pre-releases |
+| **Check For Updates** | Downloads the release, **verifies it against the published SHA-256**, installs it, and rolls back automatically if a tunnel does not come back up. Anything that cannot be verified is refused rather than installed |
+| **Install From A File** | For a server that cannot reach the release host: put the archive (and its `SHA256SUMS`) where the screen says, and it is installed the same way. |
+| **Restore Points** | Go back to a previous version |
+| **Release Channel** | stable only, or also test pre-releases |
 
 [More](updates.md)
+
+---
+
+## 9 — Backup & Restore
+
+A backup bundles **every tunnel, the web-panel password, Telegram settings, TLS
+certificates and the auto-refresh schedule** into one portable `.tar.gz` under
+`/root/BackPack/backups`.
+
+| Option | Notes |
+|---|---|
+| **Create Backup** | Choose the directory; the file is timestamped. **Keep it private — it contains tokens and the panel password.** |
+| **Restore Backup** | Pick one from the folder or enter a path. **Overwrites** existing tunnels and settings, after a confirm. The panel is restarted so a restored password takes effect. |
+| **Off-Site Copy** | Sends a copy of each automatic backup to another machine. |
+| **Test A Restore** | Opens a backup and checks it without changing anything. |
+| **Show Fleet Key** / **Restore Fleet Key** | Only when managed servers have stored passwords: the key that unlocks them on another machine. |
+
+[More](backup-restore.md)
 
 ---
 
@@ -432,7 +514,7 @@ silently overwrite your answers.
 
 > **Forward UDP** used to be asked here. It is now asked in the main server flow,
 > right after the exposed ports — and changed afterwards from
-> **Edit → Forward UDP**.
+> **Edit → Forwarded Ports Carry**.
 
 ### Client only
 
