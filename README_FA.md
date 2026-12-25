@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-<p align="center"><img src="img/cover.png" alt="Backpack" width="100%"></p>
+<p align="center"><img src="img/image.png" alt="BackPack" width="100%"></p>
 
 # بک‌پک 🎒
 
