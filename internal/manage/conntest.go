@@ -27,7 +27,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -1403,13 +1402,7 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 	wg.Wait()
 	// Stability probes finish before any bandwidth test starts. Heavy traffic
 	// must not change another tunnel's loss/RTT or share its speed measurement.
-	speeds := map[int]ctSpeedResult{}
-	queued := 0
-	for _, r := range results {
-		if r.Phase == "speed-queued" {
-			queued++
-		}
-	}
+	// Each healthy tunnel is then measured once.
 	for i, c := range s.cases {
 		r := results[i]
 		if r.Phase != "speed-queued" {
@@ -1427,46 +1420,9 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 		if err != nil {
 			r.Status, r.Detail = ctUnstable, "carried every echo, but the speed test did not finish ("+ctShortErr(err)+")"
 		} else {
-			speeds[i] = speed
 			ctPutSpeed(&r, speed)
-			if queued > 1 {
-				r.Phase = ctPhaseAgain
-			}
 		}
 		reportRow(i, r)
-	}
-	// A second pass in the opposite order, each tunnel keeping its better
-	// figures. One pass does not give every tunnel the same path: the first
-	// has it fresh, the last runs after minutes of load, when a provider's
-	// burst allowance or a shaper's patience may be spent. In reverse the
-	// last goes first, so no figure rests on its place in the queue.
-	//
-	// Only the leaders are measured again. A second pass over twenty tunnels
-	// took as long as the first and could only reorder rows far from winning.
-	again := ctContenders(speeds)
-	for i := range s.cases {
-		if r := results[i]; r.Phase == ctPhaseAgain && !again[i] {
-			r.Phase = ""
-			reportRow(i, r)
-		}
-	}
-	if len(again) > 0 {
-		for i := len(s.cases) - 1; i >= 0; i-- {
-			if !again[i] {
-				continue
-			}
-			first := speeds[i]
-			c, r := s.cases[i], results[i]
-			if ctx.Err() != nil {
-				r.Phase = ""
-				reportRow(i, r)
-				continue
-			}
-			r.Phase, r.Detail = ctPhaseSecond, "second pass, in reverse order"
-			reportRow(i, r)
-			ctPutSpeed(&r, ctSpeedAgain(ctx, func() (net.Conn, error) { return ctDial(ctx, c, s.link.L3) }, first))
-			reportRow(i, r)
-		}
 	}
 
 	// The kharej's path-MTU measurement, which it has usually sent long before.
@@ -1484,38 +1440,6 @@ func (s *ConnTestIran) Run(ctx context.Context, progress func(int, ConnTestResul
 	}
 	s.coord.publish(results, s.best)
 	return results
-}
-
-// A row's phases in the second speed pass: measured once and waiting for it,
-// with the first pass's figures already in it, then being measured again.
-const (
-	ctPhaseAgain  = "speed-again"
-	ctPhaseSecond = "speed-second"
-)
-
-// ctSpeedContenders is how many of the fastest rows are measured a second
-// time.
-const ctSpeedContenders = 5
-
-// ctContenders picks the rows the second pass measures: the fastest few, and
-// none when there is only one row, which has nothing to be compared with.
-func ctContenders(speeds map[int]ctSpeedResult) map[int]bool {
-	if len(speeds) < 2 {
-		return nil
-	}
-	rows := make([]int, 0, len(speeds))
-	for i := range speeds {
-		rows = append(rows, i)
-	}
-	sort.Slice(rows, func(a, b int) bool {
-		x, y := speeds[rows[a]].download, speeds[rows[b]].download
-		return x > y || x == y && rows[a] < rows[b]
-	})
-	out := map[int]bool{}
-	for _, i := range rows[:min(len(rows), ctSpeedContenders)] {
-		out[i] = true
-	}
-	return out
 }
 
 // ctPutSpeed writes a passed speed test into its row.
@@ -2761,7 +2685,7 @@ func runConnTestKharejLink(ctx context.Context, link ConnTestLink, out io.Writer
 		ctKharejSpoof(ctx, link, root)
 	}
 	go ctKharejPMTU(ctx, link)
-	fmt.Fprintf(out, "The Iran server has started the test: a minute of stability checks, then download/upload for each healthy tunnel, 4 up to 64 connections (about 25–60 seconds each), and the %d fastest once more.\n", ctSpeedContenders)
+	fmt.Fprintln(out, "The Iran server has started the test: a minute of stability checks, then one speed test for each healthy tunnel (about 25–60 seconds each).")
 
 	// The verdict, and the rows as they fill until it comes.
 	heard = time.Now()

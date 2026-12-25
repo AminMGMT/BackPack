@@ -13,14 +13,16 @@ import (
 
 // The Connection Test's table, drawn while the test runs.
 //
-// Each tunnel is one row, and a row changes as its echoes come back: STATUS
-// reads TESTING, ECHOES counts the echoes sent so far, and the bar fills with
-// them — progress = sent / total, from the test itself, not an animation. Only
-// rows that changed are rewritten, in place, so the screen does not flicker
-// with seventeen tunnels reporting at once. When the test ends the table is
-// set out once more as the verdict: the rows grouped OK, UNSTABLE, DOWN, each
-// bar filled by the echoes that came back, and under it the tunnels that
-// carried everything, with their round trip and speed.
+// Each tunnel is one row, and a row changes as its echoes come back: STATUS is
+// a bar filled by the echoes sent so far — progress from the test itself, not
+// an animation — then the speed test, then the verdict with the most the
+// tunnel carried each way. Only lines that changed are rewritten, in place, so
+// the screen does not flicker with seventeen tunnels reporting at once, and the
+// region is kept inside the terminal: a line that has scrolled off, or one that
+// wrapped, cannot be rewritten where it was.
+//
+// When the test ends the table is set out once more as the verdict: the rows
+// grouped STEADY, UNSTABLE, DOWN and NOT RUN, the steady ones fastest first.
 
 // ctBarSegments is how many segments a bar has.
 const ctBarSegments = 8
@@ -79,97 +81,297 @@ func ctEmoji(status string) string {
 	}
 }
 
-// Every emoji here takes two columns; the rest of the RESULT column is spaces.
-const ctRowFormat = "%s       %-9s %-16s %-11s %-8s %s"
+// ctRowName is a row's tunnel as the tables print it: "Reverse TCP MUX".
+func ctRowName(r ConnTestResult) string {
+	return ctKind(r.Kind) + " " + ctNameOf(r.Kind, r.Transport)
+}
 
-var ctHeader = fmt.Sprintf("%-8s %-9s %-16s %-11s %-8s %s", "RESULT", "KIND", "NAME", "STATUS", "ECHOES", "TESTING")
+// ctRTT is a row's round trip, or a dash where there is none to show: the
+// spoofing probes carry no reply.
+func ctRTT(r ConnTestResult) string {
+	switch {
+	case r.Kind == "spoof":
+		return "—"
+	case r.RTTms > 0:
+		return fmt.Sprintf("%dms", r.RTTms)
+	case r.OK > 0:
+		return "<1ms"
+	}
+	return "—"
+}
 
-// ctRow is one tunnel's line. While it runs, ECHOES and the bar are the echoes
-// sent; once it has a verdict, the echoes that came back.
-func ctRow(r ConnTestResult) string {
-	total := r.Total
+// ctRate is a speed in Mb/s, or a dash where none was measured.
+func ctRate(mbps float64) string {
+	if mbps <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%.1f", mbps)
+}
+
+// ctMaxRates is the most a tunnel carried each way. A sustained figure above
+// the best second (an older Iran server sends no peak) is the maximum then.
+func ctMaxRates(r ConnTestResult) (down, up float64) {
+	return max(r.PeakMbps, r.Mbps), max(r.UploadPeakMbps, r.UploadMbps)
+}
+
+// ctEchoCount is the echoes of a row out of all it is sent: those sent so far
+// while it is being checked, those that came back after.
+func ctEchoCount(r ConnTestResult) (done, total int) {
+	total = r.Total
 	if total <= 0 {
 		total = connTestSoak
 	}
-	done := r.OK
 	if r.Status == ctTesting {
-		done = r.Tried
+		return r.Tried, total
 	}
-	return fmt.Sprintf(ctRowFormat, ctEmoji(r.Status), ctKind(r.Kind), ctNameOf(r.Kind, r.Transport),
-		ctStatusLabel(r), fmt.Sprintf("%d/%d", done, total), ctBar(float64(done)/float64(total)))
+	return r.OK, total
 }
 
-func ctStatusLabel(r ConnTestResult) string {
-	if ConnTestSpeedPhase(r.Phase) {
-		return "SPEED"
+// The live table: mark, tunnel, round trip, echoes, status, and the last two
+// columns — maximum speeds, or jitter and loss in gaming mode. Every emoji here
+// takes two columns.
+const ctLiveFormat = "%s %-24s %6s %7s  %-13s %7s %7s"
+
+func ctLiveHeader(gaming bool) string {
+	a, b := "MAX ↓", "MAX ↑"
+	if gaming {
+		a, b = "JITTER", "LOSS"
 	}
-	if r.Phase == "speed-queued" {
+	return fmt.Sprintf(ctLiveFormat, "  ", "TRANSPORT", "PING", "ECHOES", "STATUS", a, b)
+}
+
+// ctLiveStatus is the bar while a row's echoes are going, and a word after.
+func ctLiveStatus(r ConnTestResult) string {
+	switch {
+	case r.Phase == "speed":
+		return "SPEED TEST"
+	case r.Phase == "speed-queued":
 		return "QUEUED"
+	case r.Status == ctTesting:
+		done, total := ctEchoCount(r)
+		return ctBar(float64(done) / float64(total))
 	}
 	return strings.ToUpper(r.Status)
 }
 
-func ctRule() string { return strings.Repeat("─", 60) }
+// ctRow is one tunnel's line in the live table.
+func ctRow(r ConnTestResult) string {
+	if r.Status == ctSkipped {
+		return strings.TrimRight(fmt.Sprintf(ctLiveFormat, ctEmoji(r.Status), ctRowName(r), "", "", "SKIPPED", "", ""), " ")
+	}
+	done, total := ctEchoCount(r)
+	rtt, a, b := "", "", ""
+	if r.RTTms > 0 {
+		rtt = ctRTT(r)
+	}
+	switch {
+	case r.Gaming && r.Status != ctTesting && r.OK > 0:
+		a, b = fmt.Sprintf("±%dms", r.JitterMs), fmt.Sprintf("%.1f%%", r.LossPct)
+	case !r.Gaming && r.Mbps > 0:
+		down, up := ctMaxRates(r)
+		a, b = ctRate(down), ctRate(up)
+	}
+	return strings.TrimRight(fmt.Sprintf(ctLiveFormat, ctEmoji(r.Status), ctRowName(r), rtt,
+		fmt.Sprintf("%d/%d", done, total), ctLiveStatus(r), a, b), " ")
+}
 
-// ConnTestTable is the verdict as text: the grouped table and the tunnels
-// that carried everything.
+// ctProgress is the line over the live table: which part of the test is
+// running, and for how long it has been.
+func ctProgress(rows []ConnTestResult, elapsed time.Duration) string {
+	checking, total, queued, running := 0, 0, 0, ""
+	for _, r := range rows {
+		if r.Status == ctSkipped {
+			continue
+		}
+		total++
+		switch {
+		case r.Phase == "speed":
+			running = ctRowName(r)
+		case r.Phase == "speed-queued":
+			queued++
+		case r.Status == ctTesting:
+			checking++
+		}
+	}
+	s := "Finishing…"
+	switch {
+	case checking > 0:
+		s = fmt.Sprintf("Checking stability · %d of %d done", total-checking, total)
+	case running != "":
+		s = fmt.Sprintf("Speed test · %s · %d waiting", running, queued)
+	case queued > 0:
+		s = fmt.Sprintf("Speed test · %d waiting", queued)
+	}
+	if elapsed > 0 {
+		s += fmt.Sprintf(" · %d:%02d", int(elapsed.Minutes()), int(elapsed.Seconds())%60)
+	}
+	return s
+}
+
+// ctFit keeps the live rows inside room lines. What is left out is what there
+// is least to watch in, and it is counted on the last line. The rows kept stay
+// in their own order.
+func ctFit(rows []ConnTestResult, room int) (shown []ConnTestResult, more string) {
+	if len(rows) <= room {
+		return rows, ""
+	}
+	keep := max(room-1, 1)
+	labels := []string{"in speed test", "checking", "done", "queued", "unstable", "down", "skipped"}
+	rank := func(r ConnTestResult) int {
+		switch {
+		case r.Phase == "speed":
+			return 0
+		case r.Phase == "speed-queued":
+			return 3
+		}
+		switch r.Status {
+		case ctTesting:
+			return 1
+		case ctOK:
+			return 2
+		case ctDown:
+			return 5
+		case ctSkipped:
+			return 6
+		}
+		return 4
+	}
+	order := make([]int, len(rows))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(a, b int) bool { return rank(rows[order[a]]) < rank(rows[order[b]]) })
+	kept := append([]int(nil), order[:keep]...)
+	sort.Ints(kept)
+	for _, i := range kept {
+		shown = append(shown, rows[i])
+	}
+	left := make([]int, len(labels))
+	for _, i := range order[keep:] {
+		left[rank(rows[i])]++
+	}
+	var parts []string
+	for i, n := range left {
+		if n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", n, labels[i]))
+		}
+	}
+	return shown, fmt.Sprintf("   + %d more: %s", len(rows)-keep, strings.Join(parts, ", "))
+}
+
+// ctClipColumns cuts a line to fit a terminal width columns wide.
+func ctClipColumns(s string, width int) string {
+	if width <= 0 {
+		return s
+	}
+	used := 0
+	for i, r := range s {
+		n := 1
+		switch r {
+		case '🟢', '🟡', '🔴', '⚪':
+			n = 2
+		}
+		if used+n > width-1 {
+			return s[:i]
+		}
+		used += n
+	}
+	return s
+}
+
+func ctRule() string { return strings.Repeat("─", 76) }
+
+// The verdict's columns: mark, tunnel, round trip, echoes, then maximum and
+// average speed each way.
+const (
+	ctVerdictFormat = "%s %-24s %6s %7s %8s %7s %8s %7s"
+	ctGamingFormat  = "%s %-24s %6s %7s %8s %7s %7s"
+)
+
+// ConnTestTable is the verdict as text.
 func ConnTestTable(results []ConnTestResult) string {
 	var b strings.Builder
-	b.WriteString(ctHeader + "\n")
-	for _, group := range ctGroups(results) {
-		b.WriteString("\n")
-		for _, r := range group {
-			b.WriteString(ctRow(r) + "\n")
+	gaming := false
+	count := map[string]int{}
+	for _, r := range results {
+		gaming = gaming || r.Gaming
+		switch r.Status {
+		case ctOK, ctDown, ctSkipped:
+			count[r.Status]++
+		default:
+			count[ctUnstable]++
 		}
 	}
-	b.WriteString("\n" + ctRule() + "\n\nWorks Steadily:\n\n")
-	steady := 0
-	for _, group := range ctGroups(results) {
-		for _, r := range group {
-			if r.Status != ctOK {
-				continue
-			}
-			steady++
-			rtt, speed := "-", "-"
-			// The spoofing probes carry no reply, so they have no round trip.
-			if r.RTTms > 0 {
-				rtt = fmt.Sprintf("%dms", r.RTTms)
-			} else if r.OK > 0 && r.Kind != "spoof" {
-				rtt = "<1ms"
-			}
-			if r.Gaming {
-				// No speed test ran. What a game feels instead: the swing
-				// around the average, the worst echo, and what was lost.
-				speed = fmt.Sprintf("±%dms jitter · worst %dms · %.1f%% lost", r.JitterMs, r.WorstMs, r.LossPct)
-			}
-			// The most it carried leads; the sustained rate follows.
-			if r.Mbps > 0 {
-				speed = fmt.Sprintf("%.1f Mbps", r.Mbps)
-				if r.UploadMbps > 0 {
-					speed = fmt.Sprintf("↓ %.1f / ↑ %.1f Mbps", r.Mbps, r.UploadMbps)
-				}
-				if r.PeakMbps > 0 {
-					speed = fmt.Sprintf("max ↓ %.1f / ↑ %.1f Mbps · avg ↓ %.1f / ↑ %.1f",
-						max(r.PeakMbps, r.Mbps), max(r.UploadPeakMbps, r.UploadMbps), r.Mbps, r.UploadMbps)
-				}
-			}
-			fmt.Fprintf(&b, "%s %-26s %-7s %s\n", ctEmoji(ctOK), ctKind(r.Kind)+" "+ctNameOf(r.Kind, r.Transport), rtt, speed)
+	parts := []string{fmt.Sprintf("%d steady", count[ctOK])}
+	for _, s := range [][2]string{{ctUnstable, "unstable"}, {ctDown, "down"}, {ctSkipped, "not run"}} {
+		if n := count[s[0]]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", n, s[1]))
 		}
 	}
-	if steady == 0 {
-		b.WriteString("Nothing carried traffic steadily between these two servers. See the\n" +
+	b.WriteString(strings.Join(parts, " · ") + "\n\n")
+
+	line := func(format string, cells ...any) {
+		b.WriteString(strings.TrimRight(fmt.Sprintf(format, cells...), " ") + "\n")
+	}
+	steadyTitle := "STEADY — fastest first, by average speed"
+	if gaming {
+		steadyTitle = "STEADY — lowest latency first"
+		line(ctGamingFormat, "  ", "TRANSPORT", "PING", "ECHOES", "JITTER", "WORST", "LOSS")
+	} else {
+		line("%-42s %16s %16s", "", "MAX (Mbps)", "AVERAGE (Mbps)")
+		line(ctVerdictFormat, "  ", "TRANSPORT", "PING", "ECHOES", "DOWN", "UP", "DOWN", "UP")
+	}
+	heading, unmeasured := "", false
+	for _, group := range ctGroups(results) {
+		title := "UNSTABLE"
+		switch group[0].Status {
+		case ctOK:
+			title = steadyTitle
+		case ctDown:
+			title = "DOWN"
+		case ctSkipped:
+			title = "NOT RUN"
+		}
+		if title != heading {
+			heading = title
+			b.WriteString("\n" + title + "\n")
+		}
+		for _, r := range group {
+			done, total := ctEchoCount(r)
+			echoes := fmt.Sprintf("%d/%d", done, total)
+			switch {
+			case r.Status == ctSkipped:
+				line("%s %s", ctEmoji(r.Status), ctRowName(r))
+			case gaming && r.OK > 0:
+				line(ctGamingFormat, ctEmoji(r.Status), ctRowName(r), ctRTT(r), echoes,
+					fmt.Sprintf("±%dms", r.JitterMs), fmt.Sprintf("%dms", r.WorstMs), fmt.Sprintf("%.1f%%", r.LossPct))
+			case !gaming && r.Status == ctOK:
+				down, up := ctMaxRates(r)
+				unmeasured = unmeasured || r.Mbps <= 0
+				line(ctVerdictFormat, ctEmoji(r.Status), ctRowName(r), ctRTT(r), echoes,
+					ctRate(down), ctRate(up), ctRate(r.Mbps), ctRate(r.UploadMbps))
+			default:
+				line("%s %-24s %6s %7s", ctEmoji(r.Status), ctRowName(r), ctRTT(r), echoes)
+			}
+		}
+	}
+	if count[ctOK] == 0 {
+		b.WriteString("\nNothing carried traffic steadily between these two servers. See the\n" +
 			"statuses and notes for setup errors, interruption or path failures.\n")
+	}
+	if unmeasured {
+		b.WriteString("\n— : no speed figure; UDP tunnels and spoofing checks are not speed tested.\n")
 	}
 	// Why, where the table alone cannot say: a spoofing check that failed, and
 	// anything that was not run.
 	var notes []string
 	for _, r := range results {
 		if r.Detail != "" && r.Status != ctOK {
-			notes = append(notes, fmt.Sprintf("%s %s %s: %s", ctEmoji(r.Status), ctKind(r.Kind), ctNameOf(r.Kind, r.Transport), r.Detail))
+			notes = append(notes, fmt.Sprintf("%s %s: %s", ctEmoji(r.Status), ctRowName(r), r.Detail))
 		}
 	}
 	if len(notes) > 0 {
-		b.WriteString("\nNotes:\n\n" + strings.Join(notes, "\n") + "\n")
+		b.WriteString("\nNOTES\n" + strings.Join(notes, "\n") + "\n")
 	}
 	ctHTTPSNotes(&b, results)
 	return b.String()
@@ -235,6 +437,9 @@ type ctBoard struct {
 	title string
 	tty   bool
 
+	// started is when the board went up, for the clock over the table.
+	started time.Time
+
 	mu    sync.Mutex
 	rows  []ConnTestResult
 	shown []string // what each line of the drawn region reads now
@@ -246,7 +451,7 @@ type ctBoard struct {
 // rows in place a few times a second; anywhere else it prints only the
 // verdict.
 func newCTBoard(out io.Writer, title string) *ctBoard {
-	b := &ctBoard{out: out, title: title, tty: ctIsTerminal(out),
+	b := &ctBoard{out: out, title: title, tty: ctIsTerminal(out), started: time.Now(),
 		stop: make(chan struct{}), done: make(chan struct{})}
 	go b.loop()
 	return b
@@ -284,23 +489,44 @@ func (b *ctBoard) loop() {
 	}
 }
 
-// lines is the live region: title, rule, header, one line per tunnel, rule.
-func (b *ctBoard) lines() []string {
+// lines is the live region: title, rule, progress, header, one line per
+// tunnel, rule. In a terminal height lines tall it is kept one short of that,
+// for the cursor under it, and each line one column short of width.
+func (b *ctBoard) lines(width, height int) []string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if len(b.rows) == 0 {
 		return nil
 	}
-	out := []string{"CONNECTION TEST — " + b.title, ctRule(), "", ctHeader, ""}
+	var elapsed time.Duration
+	gaming := false
+	if !b.started.IsZero() {
+		elapsed = time.Since(b.started)
+	}
 	for _, r := range b.rows {
+		gaming = gaming || r.Gaming
+	}
+	out := []string{"CONNECTION TEST — " + b.title, ctRule(), ctProgress(b.rows, elapsed), "", ctLiveHeader(gaming)}
+	rows, more := b.rows, ""
+	if height > 0 {
+		rows, more = ctFit(b.rows, max(height-len(out)-2, 2))
+	}
+	for _, r := range rows {
 		out = append(out, ctRow(r))
 	}
-	return append(out, "", ctRule())
+	if more != "" {
+		out = append(out, more)
+	}
+	out = append(out, ctRule())
+	for i := range out {
+		out[i] = ctClipColumns(out[i], width)
+	}
+	return out
 }
 
 // draw rewrites the lines that changed since the last draw, and nothing else.
 func (b *ctBoard) draw() {
-	lines := b.lines()
+	lines := b.lines(ctTermSize(b.out))
 	if len(lines) == 0 {
 		return
 	}

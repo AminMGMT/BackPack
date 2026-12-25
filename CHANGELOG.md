@@ -13,10 +13,6 @@ Not a release yet: the version and date are set when it is tagged.
   four seconds each: four minutes, or twenty in gaming mode, before any speed
   test started. It is now given up on once it has cost as long again as the
   whole check.
-- **Connection Test: the second speed pass measures the five fastest tunnels**,
-  not every healthy one, which shortens a long test by several minutes. A test
-  with a single passing speed run also no longer ends with that row shown as
-  waiting for its second pass.
 - **Connection Test: an Iran server without the helpers and without GitHub**
   tried the same download once for each HTTPS transport before showing the
   link. It now tries each helper once.
@@ -30,6 +26,15 @@ Not a release yet: the version and date are set when it is tagged.
 - **Undo a change showed a made-up throughput sketch and "5 changes kept".** Both were left over from the screen's preview and are gone; Path analysis no longer shows an empty badge before it has run.
 
 ### Changed
+
+- **Connection Test: each tunnel is speed tested once.** The second pass, which
+  measured tunnels again in reverse order, is gone; the test is shorter for it.
+- **Connection Test: tidier screens in the menu, with every tunnel's maximum.**
+  While it runs, one line says which part of the test is going and each row
+  shows its echoes, its state and, once measured, the most it carried each way.
+  The table stays inside the terminal, where a long one used to be redrawn over
+  itself. The verdict is one table — steady (fastest first), unstable, down and
+  not run — with maximum and average speed for each tunnel.
 
 - **AmneziaWG engine v3.1.20261221** (from v3.1.20260828), and `golang.org/x/crypto` 0.62.0. The engine fixes a few races in its own handshake and padding settings and refuses a junk minimum above the maximum, which Backpack already refused.
 
