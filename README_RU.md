@@ -27,6 +27,12 @@
 </p>
 
 <p align="center">
+  <a href="https://www.star-history.com/aminmgmt/backpack">
+    <img src="https://api.star-history.com/badge?repo=AminMGMT/BackPack&type=trending&theme=dark" alt="GitHub Trending Repository of the Day">
+  </a>
+</p>
+
+<p align="center">
   <a href="tutorial/README.md">Руководства</a> ·
   <a href="docs/README.md">Документация</a> ·
   <a href="README.md">English</a> ·
