@@ -45,7 +45,7 @@ The [TCP walkthrough](tcp.md), with **`UDP` → `UDP + QUIC`** on both ends.
 3. Compare against KCP on the same route: **Manage → Link Test** on the kharej
    server gives you a measured recommendation rather than a guess.
 
-If QUIC does not connect, switch with **Manage → Edit → Change transport** on
+If QUIC does not connect, switch with **Manage → Edit → Transport** on
 both ends — the token, ports and name are kept.
 
 ---

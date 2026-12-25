@@ -3,9 +3,11 @@ package menu
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -155,20 +157,39 @@ func TestABadChoiceIsRefusedAndTheScreenStays(t *testing.T) {
 }
 
 // The main menu is the first thing anybody sees, so the list it draws is worth
-// pinning: every entry numbered, in order, with nothing missing in the middle.
+// pinning: the entries numbered 1 to 10 in order under their headings, and 0
+// leaving, as it goes back on every other screen.
 func TestTheMainMenuNumbersEveryEntry(t *testing.T) {
 	out := plain(drive(t, "", printMenu))
-	if i0, i1 := strings.Index(out, " 0) Connection Test"), strings.Index(out, " 1) Setup Iran"); i0 < 0 || i1 < 0 || i0 > i1 {
-		t.Errorf("Connection Test is not entry 0, above Setup Iran; the menu drew:\n%s", out)
-	}
-	for i := 1; i <= 8; i++ {
-		if !strings.Contains(out, itoa(i)+")") {
-			t.Errorf("the main menu has no entry %d; it drew:\n%s", i, out)
+	last := -1
+	for _, want := range []string{
+		"Tunnels", "1) Setup Iran", "2) Setup Kharej", "3) Manage", "4) Connection Test",
+		"Control", "5) Web Panel", "6) Telegram Bot",
+		"This Server", "7) Optimize", "8) Update", "9) Backup & Restore", "10) Uninstall",
+		"0) Exit",
+	} {
+		i := strings.Index(out, want)
+		if i <= last {
+			t.Errorf("%q is missing or out of order; the menu drew:\n%s", want, out)
+			continue
 		}
+		last = i
 	}
 }
 
-func itoa(n int) string { return string(rune('0' + n)) }
+// The numbers are drawn in one place and answered in another, held together by
+// nothing but counting.
+func TestTheMainMenuAnswersEveryNumberItDraws(t *testing.T) {
+	src, err := os.ReadFile("menu.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for n := 0; n <= 10; n++ {
+		if !strings.Contains(string(src), fmt.Sprintf("case %q:", strconv.Itoa(n))) {
+			t.Errorf("the main menu draws %d and does nothing with it", n)
+		}
+	}
+}
 
 // The two panel sub-screens take the configuration rather than reading it, so
 // they can be drawn against a known one — which is the only way to assert that

@@ -32,7 +32,7 @@ TCP-based transport instead.
 - **WebSocket** — looks like web traffic. `WSS` / `WSS Mux` add TLS with a
   browser fingerprint and bind the credential to the TLS session.
 
-Change a tunnel's transport any time from **Edit → Change transport**.
+Change a tunnel's transport any time from **Edit → Transport**.
 
 ---
 
@@ -54,7 +54,7 @@ Change a tunnel's transport any time from **Edit → Change transport**.
 
 **KCP روی UDP اجرا می‌شود** — اگر سرویس‌دهنده‌ات UDP را فیلتر کند فایده ندارد و
 باید سراغ ترنسپورت‌های TCP بروی. ترنسپورت هر تونل را هر وقت خواستی از
-`Edit → Change transport` عوض کن (روی هر دو طرف).
+`Edit → Transport` عوض کن (روی هر دو طرف).
 
 </div>
 

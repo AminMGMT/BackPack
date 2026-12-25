@@ -8,7 +8,7 @@
  *   right  the transports, waiting until the kharej joins, filling as each is
  *          tried, and at the end only the ones worth building on
  *
- * CLI: main menu → 0 Connection Test → Iran.
+ * CLI: main menu → 4 Connection Test → Iran.
  */
 
 import { $, esc, copyText, flashCopied } from '../lib/dom.js';

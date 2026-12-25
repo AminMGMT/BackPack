@@ -153,8 +153,7 @@ check on the kharej machine with `ss -tlnp | grep 2096`.
 | Lossy route, gaming, ping spikes | [UDP + KCP + FEC](udp-kcp-fec.md) |
 | Only HTTP/HTTPS gets out | [WS](websocket.md) / [WSS](websocket-tls.md) |
 
-Switching later keeps the token, ports and name: **Manage → Edit → Change
-transport**, on both ends.
+Switching later keeps the token, ports and name: **Manage → Edit → Transport**, on both ends.
 
 ---
 

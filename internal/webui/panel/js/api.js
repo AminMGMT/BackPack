@@ -193,7 +193,7 @@ export const confHistory = name =>
   get('/api/confhist?name=' + encodeURIComponent(name));
 export const confRestore = (name, at) => post('/api/confhist/restore', { name, at });
 
-/* ---- CLI: 4 Backup & Restore --------------------------------------------- */
+/* ---- CLI: 9 Backup & Restore --------------------------------------------- */
 /* A download is a navigation rather than a fetch, so it does not go through
    get/post — which is exactly how it came to be the one address in this file
    written without at(). Both Download buttons pointed at /api/backup/export on
@@ -247,7 +247,7 @@ export const panelCertRead = () => get('/api/panelcert');
 export const panelCert   = ({ mode, domain = '', email = '', certFile = '', keyFile = '' }) =>
   post('/api/panelcert', new URLSearchParams({ mode, domain, email, certFile, keyFile }));
 
-/* ---- CLI: 7 Telegram Bot ------------------------------------------------- */
+/* ---- CLI: 6 Telegram Bot ------------------------------------------------- */
 export const telegram     = () => get('/api/telegram');
 /* Form-encoded, because the handler reads r.FormValue. It was posting JSON, so
    every key arrived empty and applyTelegramForm kept the values it already had
@@ -272,7 +272,7 @@ export const channel      = () => get('/api/channel');
 export const setChannel   = beta =>
   post('/api/channel', new URLSearchParams({ channel: beta ? 'beta' : 'stable' }));
 
-/* ---- CLI: 0 Connection Test --------------------------------------------- */
+/* ---- CLI: 4 Connection Test --------------------------------------------- */
 /* The Iran side of a test: start it, read how it is going, stop it. The kharej
    side is the one line the state carries in `command`. */
 export const connTest = () => get('/api/conntest');
@@ -306,7 +306,7 @@ export const setTunnelQuota = (name, limit) =>
 /* Sets what the tunnel has used back to zero (#106). It restarts the tunnel. */
 export const resetTunnelUsage = name => post('/api/tunnel/quota', new URLSearchParams({ name, reset: '1' }));
 
-/* ---- CLI: 4 Backup & Restore — the archives kept on this server ---------- */
+/* ---- CLI: 9 Backup & Restore — the archives kept on this server ---------- */
 export const backups = () => get('/api/backups');
 const backupPost = form => post('/api/backups', new URLSearchParams(form));
 export const backupCreate = () => backupPost({ action: 'create' });

@@ -33,7 +33,7 @@ Then, on the **Iran** server, map the exposed port to it:
 A panel bound to a public IP instead of `127.0.0.1` will refuse the tunnel's
 connection — that is the "tunnel is up, port refuses" case.
 
-Change it later with **Manage → Edit → Change forwarded ports** (enter the full
+Change it later with **Manage → Edit → Forwarded Ports** (enter the full
 new list).
 
 ### Several inbounds, one tunnel
@@ -57,7 +57,7 @@ Both are health-checked continuously and traffic is balanced over the live ones.
 VLESS/VMess with a UDP outbound, XUDP, a Shadowsocks UDP relay, or a QUIC-based
 inbound all need it, and it is **off by default**:
 
-**Manage → Edit → Forward UDP**, then `ufw allow 443/udp` as well as
+**Manage → Edit → Forwarded Ports Carry**, then `ufw allow 443/udp` as well as
 `ufw allow 443/tcp`. Full page: [Adding UDP to a tunnel](udp-forwarding.md).
 
 If your inbound is plain VLESS+TCP or VMess+WS, leave it off.
@@ -124,7 +124,7 @@ touch the kharej address.
 شود.
 
 **۲. UDP.** اگر inbound تو UDP لازم دارد (خروجی UDP، XUDP، رلهٔ UDP شدوساکس،
-inbound مبتنی بر QUIC) از `Manage → Edit → Forward UDP` روشنش کن و `ufw allow
+inbound مبتنی بر QUIC) از `Manage → Edit → Forwarded Ports Carry` روشنش کن و `ufw allow
 443/udp` را هم بزن. پیش‌فرض خاموش است.
 
 **۳. آی‌پی واقعی کاربر.** بدون آن پنل همهٔ کاربران را یک دستگاه می‌بیند و

@@ -45,7 +45,7 @@ Carry UDP as well as TCP on the exposed ports [y/N]
 
 ```
 sudo backpack  →  3. Manage  →  Manage Tunnels  →  <tunnel>  →  Edit
-                →  Forward UDP
+                →  Forwarded Ports Carry
 ```
 
 It shows the current state, explains the cost, and restarts the tunnel on
@@ -135,7 +135,7 @@ TCP گرسنه می‌مانند — همان حالتی که سایت نصفه 
 درستش می‌کند.
 
 **روشن کردنش:** سر نصب، سؤال «Carry UDP as well as TCP…» را `y` بزن. روی تونل
-موجود: `Manage → Manage Tunnels → <تونل> → Edit → Forward UDP`. یا دستی در
+موجود: `Manage → Manage Tunnels → <تونل> → Edit → Forwarded Ports Carry`. یا دستی در
 `/etc/backpack/<name>.toml` زیر `[server]` بنویس `accept_udp = true` و ری‌استارت
 کن. **فقط سمت سرور (ایران) این تنظیم را دارد.**
 

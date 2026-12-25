@@ -52,7 +52,7 @@ func backupMenu() {
 			actions = append(actions, showFleetKey, restoreFleetKey)
 		}
 
-		idx := tui.ChooseOpt("Backup & Restore", opts)
+		idx := tui.ChooseOpt("", opts)
 		if idx < 0 || idx >= len(actions) {
 			return
 		}

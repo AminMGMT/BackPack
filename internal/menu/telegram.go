@@ -12,54 +12,58 @@ import (
 	"github.com/backpack/backpack/internal/tui"
 )
 
-// telegramMenu is main-menu item 7.
+// telegramMenu is main-menu item 6.
 func telegramMenu() {
-	tui.Clear()
-	tui.Title("Telegram Bot")
-	fmt.Println()
+	for {
+		tui.Clear()
+		tui.Title("Telegram Bot")
+		fmt.Println()
 
-	cfg := telegram.Load()
-	if cfg.Token != "" {
-		tui.Info(fmt.Sprintf("Configured — Reports Every %d Hour(s).", telegram.IntervalHours()))
-		tui.Info("Relay  : " + telegram.RelayStatus())
-		tui.Info("Alerts : " + alertSummaryLine(cfg.Alerts))
-		tui.Info(fmt.Sprintf("Admins : %d", telegram.AdminCount(cfg)))
-	} else {
-		tui.Info("Not Configured.")
-	}
-	fmt.Println()
+		cfg := telegram.Load()
+		if cfg.Token != "" {
+			tui.Info(fmt.Sprintf("Configured — Reports Every %d Hour(s).", telegram.IntervalHours()))
+			tui.Info("Relay  : " + telegram.RelayStatus())
+			tui.Info("Alerts : " + alertSummaryLine(cfg.Alerts))
+			tui.Info(fmt.Sprintf("Admins : %d", telegram.AdminCount(cfg)))
+		} else {
+			tui.Info("Not Configured.")
+		}
+		fmt.Println()
 
-	idx := tui.ChooseOpt("Telegram Bot", []tui.Option{
-		{Title: "Configure Bot", Desc: "token, admin id, relay"},
-		{Title: "Alerts", Desc: "CPU, memory, disk, tunnels"},
-		{Title: "Admins", Desc: "who may use the bot"},
-		{Title: "Diagnose Relay", Desc: "find the broken hop"},
-		{Title: "Send Test Report", Desc: ""},
-		{Title: "Disable Reports", Desc: ""},
-	})
-	switch idx {
-	case 0:
-		configureTelegram(cfg)
-	case 1:
-		configureAlerts(cfg)
-	case 2:
-		configureAdmins(cfg)
-	case 3:
-		diagnoseRelay()
-	case 4:
-		if err := telegram.SendStatusNow(); err != nil {
-			tui.Error("Failed: " + err.Error())
-		} else {
-			tui.Success("Report Sent.")
+		idx := tui.ChooseOpt("", []tui.Option{
+			{Title: "Configure Bot", Desc: "token, admin id, relay"},
+			{Title: "Alerts", Desc: "CPU, memory, disk, tunnels"},
+			{Title: "Admins", Desc: "who may use the bot"},
+			{Title: "Diagnose Relay", Desc: "find the broken hop"},
+			{Title: "Send Test Report", Desc: ""},
+			{Title: "Disable Reports", Desc: ""},
+		})
+		switch idx {
+		case -1:
+			return
+		case 0:
+			configureTelegram(cfg)
+		case 1:
+			configureAlerts(cfg)
+		case 2:
+			configureAdmins(cfg)
+		case 3:
+			diagnoseRelay()
+		case 4:
+			if err := telegram.SendStatusNow(); err != nil {
+				tui.Error("Failed: " + err.Error())
+			} else {
+				tui.Success("Report Sent.")
+			}
+			tui.PressEnter()
+		case 5:
+			if err := telegram.Disable(); err != nil {
+				tui.Error("Failed: " + err.Error())
+			} else {
+				tui.Success("Reports Disabled.")
+			}
+			tui.PressEnter()
 		}
-		tui.PressEnter()
-	case 5:
-		if err := telegram.Disable(); err != nil {
-			tui.Error("Failed: " + err.Error())
-		} else {
-			tui.Success("Reports Disabled.")
-		}
-		tui.PressEnter()
 	}
 }
 

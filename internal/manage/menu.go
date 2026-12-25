@@ -92,7 +92,7 @@ func manageOne(t Tunnel) {
 			tui.Warn(t.Unrunnable + ".\n")
 		}
 
-		idx := tui.ChooseOpt("Action", []tui.Option{
+		idx := tui.ChooseOpt("", []tui.Option{
 			{Title: "Edit", Desc: "ports, transport, settings"},
 			{Title: "Start", Desc: ""},
 			{Title: "Stop", Desc: ""},
@@ -187,29 +187,34 @@ func editPortsMenu(name string) {
 				shown = net.JoinHostPort(h, shown)
 			}
 			tui.Info("Tunnel Port     : " + shown)
-			tui.Info("Forwarded Ports : " + strings.Join(VisiblePorts(spec.Ports, spec.Token), ", "))
+			tui.Info("Transport       : " + transportLabel(selectedTransport(spec)))
+			tui.Info("Fallbacks       : " + chainSummary(spec.Transport, spec.FallbackTransports))
 			tui.Info("Iran Address    : " + orDefault(LinkDial(name), "this server's public address"))
 			tui.Info("Kharej Address  : " + orDefault(LinkPeer(name), "not recorded"))
-			tui.Info("Transport       : " + transportLabel(selectedTransport(spec)))
-			tui.Info("Preset          : " + presetLabel(spec.Preset))
+			tui.Info("Forwarded Ports : " + strings.Join(VisiblePorts(spec.Ports, spec.Token), ", "))
+			tui.Info("Ports Carry     : " + portProtocolLabel(spec.PortProtocol()))
 			if supportsProxyProtocol(spec.Transport) {
 				tui.Info("Real Client IP  : " + onOff(spec.ProxyProtocol))
 			}
-			tui.Info("Limits          : " + limitsSummary(spec))
 			if encryptionEditable(spec) {
 				tui.Info("Encryption      : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 			}
+			if SupportsPeerAuth(spec.Transport) {
+				tui.Info("Peer Auth       : " + onOff(peerAuthOn(spec)))
+			}
+			if needsTLS(spec.Transport) {
+				tui.Info("Certificate     : " + certSummary(spec))
+			}
+			tui.Info("Preset          : " + presetLabel(spec.Preset))
 			if speedEditable(spec) {
 				tui.Info("Speed           : " + speedLabel(spec.Speed))
 			}
+			tui.Info("Limits          : " + limitsSummary(spec))
 			if !isDatagram(spec.Transport) {
 				tui.Info("TCP MSS Clamp   : " + mssLabel(spec.MSS))
 			}
 			if spec.Transport == "pck" {
 				tui.Info("TCP Flags       : " + pckFlagSummary(spec.PckFlags))
-			}
-			if needsTLS(spec.Transport) {
-				tui.Info("Certificate     : " + certSummary(spec))
 			}
 			fmt.Println()
 			// Options and handlers are built side by side rather than dispatched
@@ -239,20 +244,20 @@ func editPortsMenu(name string) {
 				func() { changeLinkAddress(name, false) },
 			}
 			opts = append(opts, tui.Option{
-				Title: "Forwarded Ports Carry: " + portProtocolLabel(spec.PortProtocol()),
+				Title: "Forwarded Ports Carry",
 				Desc:  "TCP, UDP or both",
 			})
 			actions = append(actions, func() { changePortProtocol(name, spec) })
 			if encryptionEditable(spec) {
 				opts = append(opts, tui.Option{
-					Title: "Encryption: " + encryptionLabel(spec.Encryption.EncryptionMode()),
+					Title: "Encryption",
 					Desc:  "the other side must match",
 				})
 				actions = append(actions, func() { changeEncryption(name, spec) })
 			}
 			if speedEditable(spec) {
 				opts = append(opts, tui.Option{
-					Title: "Speed: " + speedLabel(spec.Speed),
+					Title: "Speed",
 					Desc:  "the other side must match",
 				})
 				actions = append(actions, func() { changeSpeed(name, spec) })
@@ -285,7 +290,7 @@ func editPortsMenu(name string) {
 			}
 			if SupportsPeerAuth(spec.Transport) {
 				opts = append(opts, tui.Option{
-					Title: "Strict Peer Authentication: " + onOff(peerAuthOn(spec)),
+					Title: "Strict Peer Authentication",
 					Desc:  "refuse a peer that does not prove itself",
 				})
 				actions = append(actions, func() { togglePeerAuth(name, spec) })
@@ -297,23 +302,27 @@ func editPortsMenu(name string) {
 				})
 				actions = append(actions, func() { editConfigHistory(name) })
 			}
-			idx := tui.ChooseOpt("Edit", opts)
+			opts, actions = groupEdits(opts, actions)
+			idx := tui.ChooseOpt("", opts)
 			if idx < 0 || idx >= len(actions) {
 				return
 			}
 			actions[idx]()
 		} else {
 			tui.Info("Iran Address   : " + spec.RemoteAddr)
+			tui.Info("Transport      : " + transportLabel(selectedTransport(spec)))
+			tui.Info("Fallbacks      : " + chainSummary(spec.Transport, spec.FallbackTransports))
+			tui.Info("Backups        : " + fallbackSummary(spec.FallbackAddrs))
+			tui.Info("Load Balancing : " + onOff(spec.LoadBalance))
 			tui.Info("This Server    : " + orDefault(spec.LocalAddr, "automatic (the route's)"))
 			tui.Info("Interface      : " + orDefault(spec.Interface, "automatic"))
-			tui.Info("Transport      : " + transportLabel(selectedTransport(spec)))
-			tui.Info("Backups        : " + fallbackSummary(spec.FallbackAddrs))
-			tui.Info("Fallbacks      : " + chainSummary(spec.Transport, spec.FallbackTransports))
-			tui.Info("Preset         : " + presetLabel(spec.Preset))
-			tui.Info("Load Balancing : " + onOff(spec.LoadBalance))
 			if encryptionEditable(spec) {
 				tui.Info("Encryption     : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 			}
+			if SupportsPeerAuth(spec.Transport) {
+				tui.Info("Peer Auth      : " + onOff(peerAuthOn(spec)))
+			}
+			tui.Info("Preset         : " + presetLabel(spec.Preset))
 			if speedEditable(spec) {
 				tui.Info("Speed          : " + speedLabel(spec.Speed))
 			}
@@ -333,7 +342,7 @@ func editPortsMenu(name string) {
 				{Title: "Preset", Desc: "Balance, Turbo or Aggressive"},
 				{Title: "Load Balancing", Desc: "use all addresses at once"},
 				{Title: "This Server's Address", Desc: "the IP it leaves by, when it has several"},
-				{Title: "Interface: " + orDefault(spec.Interface, "automatic"), Desc: "the network device it leaves by"},
+				{Title: "Interface", Desc: "the network device it leaves by"},
 			}
 			actions := []func(){
 				func() { changeTunnelPort(name, spec) },
@@ -348,14 +357,14 @@ func editPortsMenu(name string) {
 			}
 			if encryptionEditable(spec) {
 				opts = append(opts, tui.Option{
-					Title: "Encryption: " + encryptionLabel(spec.Encryption.EncryptionMode()),
+					Title: "Encryption",
 					Desc:  "must match the Iran side",
 				})
 				actions = append(actions, func() { changeEncryption(name, spec) })
 			}
 			if speedEditable(spec) {
 				opts = append(opts, tui.Option{
-					Title: "Speed: " + speedLabel(spec.Speed),
+					Title: "Speed",
 					Desc:  "must match the Iran side",
 				})
 				actions = append(actions, func() { changeSpeed(name, spec) })
@@ -376,7 +385,7 @@ func editPortsMenu(name string) {
 			}
 			if SupportsPeerAuth(spec.Transport) {
 				opts = append(opts, tui.Option{
-					Title: "Strict Peer Authentication: " + onOff(peerAuthOn(spec)),
+					Title: "Strict Peer Authentication",
 					Desc:  "refuse a peer that does not prove itself",
 				})
 				actions = append(actions, func() { togglePeerAuth(name, spec) })
@@ -388,7 +397,8 @@ func editPortsMenu(name string) {
 				})
 				actions = append(actions, func() { editConfigHistory(name) })
 			}
-			idx := tui.ChooseOpt("Edit", opts)
+			opts, actions = groupEdits(opts, actions)
+			idx := tui.ChooseOpt("", opts)
 			if idx < 0 || idx >= len(actions) {
 				return
 			}
@@ -607,7 +617,7 @@ func editManagedTunnelMenu(name string, spec TunnelSpec) bool {
 	if encryptionEditable(spec) {
 		tui.Info("Encryption      : " + encryptionLabel(spec.Encryption.EncryptionMode()))
 		opts = append(opts, tui.Option{
-			Title: "Encryption: " + encryptionLabel(spec.Encryption.EncryptionMode()),
+			Title: "Encryption",
 			Desc:  "the other side must match",
 		})
 		actions = append(actions, func() { changeEncryption(name, spec) })
@@ -621,7 +631,8 @@ func editManagedTunnelMenu(name string, spec TunnelSpec) bool {
 		opts = append(opts, tui.Option{Title: "Undo A Change", Desc: "restore an earlier config"})
 		actions = append(actions, func() { editConfigHistory(name) })
 	}
-	idx := tui.ChooseOpt("Edit HTTPS Tunnel", opts)
+	opts, actions = groupEdits(opts, actions)
+	idx := tui.ChooseOpt("", opts)
 	if idx < 0 || idx >= len(actions) {
 		return false
 	}

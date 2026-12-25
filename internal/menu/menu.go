@@ -65,8 +65,6 @@ func Run() {
 			return
 		}
 		switch choice {
-		case "0":
-			manage.ConnectionTest()
 		// Both entries ask which direction the tunnel should be built in, and
 		// a reverse one is then built by exactly the code that has always
 		// built it. See manage.SetupIran.
@@ -77,18 +75,20 @@ func Run() {
 		case "3":
 			manageMenu()
 		case "4":
-			backupMenu()
+			manage.ConnectionTest()
 		case "5":
 			webPanelMenu()
 		case "6":
-			optimizeMenu()
-		case "7":
 			telegramMenu()
+		case "7":
+			optimizeMenu()
 		case "8":
 			updateMenu()
 		case "9":
-			uninstallMenu()
+			backupMenu()
 		case "10":
+			uninstallMenu()
+		case "0":
 			tui.Info("Goodbye!")
 			return
 		default:
@@ -110,26 +110,31 @@ func printUpdateBanner() {
 		tui.Bold+tui.Red, tag, tui.Reset, tui.Gray, tui.Reset)
 }
 
-// printMenu renders the main menu: red numbers, white titles, gray descriptions.
+// printMenu renders the main menu: red numbers, white titles, gray
+// descriptions, under three headings. 0 leaves, as it goes back everywhere else.
 func printMenu() {
 	fmt.Println()
-	// First, because it is the question to answer before building anything:
-	// which transports survive the path between these two servers.
-	menuItem(0, "Connection Test", "which transports work between two servers")
+	tui.GroupHeading("Tunnels")
 	menuItem(1, "Setup Iran", "the server users connect to")
 	menuItem(2, "Setup Kharej", "the server abroad, with the service")
-	menuItem(3, "Manage", "tunnels, status, health, tests")
-	menuItem(4, "Backup & Restore", "all settings in one file")
+	menuItem(3, "Manage", "edit, status, health, tests")
+	menuItem(4, "Connection Test", "which transports work between two servers")
+	fmt.Println()
+	tui.GroupHeading("Control")
 	menuItem(5, "Web Panel", "link, login code, port")
-	menuItem(6, "Optimize", "BBR, buffers, limits")
-	menuItem(7, "Telegram Bot", "reports and alerts")
+	menuItem(6, "Telegram Bot", "reports and alerts")
+	fmt.Println()
+	tui.GroupHeading("This Server")
+	menuItem(7, "Optimize", "BBR, buffers, limits")
 	updateDesc := "with automatic rollback"
 	if tag, ok := manage.UpdateAvailable(); ok {
 		updateDesc = tag + " is out"
 	}
 	menuItem(8, "Update", updateDesc)
-	menuItem(9, "Uninstall", "remove everything")
-	menuItem(10, "Exit", "")
+	menuItem(9, "Backup & Restore", "all settings in one file")
+	menuItem(10, "Uninstall", "remove everything")
+	fmt.Println()
+	menuItem(0, "Exit", "")
 	fmt.Println()
 }
 
@@ -150,7 +155,7 @@ func cachedServerIP() string {
 	if v, _ := ipStore.Load().(string); v != "" {
 		return v
 	}
-	return "detecting…"
+	return "<server-ip>"
 }
 
 // resolveServerIP fetches and caches the public IPv4 (blocking). Used where an

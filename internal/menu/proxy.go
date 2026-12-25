@@ -37,10 +37,9 @@ func builtinProxyMenu() {
 	}
 	fmt.Println()
 
-	idx := tui.ChooseOpt("Built-in Proxy", []tui.Option{
+	idx := tui.ChooseOpt("", []tui.Option{
 		{Title: "Enable / Change", Desc: "SOCKS5 or HTTP, port, auth"},
 		{Title: "Disable", Desc: ""},
-		{Title: "Back", Desc: ""},
 	})
 	switch idx {
 	case 0:

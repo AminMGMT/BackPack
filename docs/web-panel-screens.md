@@ -168,7 +168,7 @@ shows one tick box per transport (served by the panel, so a transport added to
 the test appears in it), and only the ticked ones are tested. Nothing ticked
 tests them all.
 
-*CLI: 0 Connection Test → Iran.*
+*CLI: 4 Connection Test → Iran.*
 
 ### Terminal — `#/terminal`
 
