@@ -11,6 +11,14 @@ Not a release yet: the version and date are set when it is tagged.
 - **The panel's Manage page could sit on "Reading this server…" for half a
   minute**, and Settings with it, on a server behind NAT that cannot reach the
   address lookup services. Neither waits for that lookup any more.
+- **Panel dialogs could show made-up data as if it were this server's.**
+  Settings, Maintenance, the live log, history, undo and metrics were drawn with
+  example content and only replaced it when their reads succeeded. While GitHub
+  was slow, Maintenance offered to install a version that does not exist and
+  listed restore points that were never taken. They now show only what was read,
+  and say when something could not be. The release check no longer holds up the
+  rest of Settings and Maintenance, and the add-tunnel form starts with an empty
+  name, port list and token.
 - **Forwarded UDP on tcp, tcpmux, ws, wss, wsmux and wssmux used far too much
   memory.** Every UDP flow reserved 2.3 MB the moment its first packet arrived;
   a few hundred users meant most of a gigabyte. It is now about 24 KB.

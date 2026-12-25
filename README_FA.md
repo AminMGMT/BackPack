@@ -12,6 +12,12 @@
   <a href="https://github.com/AminMGMT/BackPack/releases"><img alt="Total downloads across all releases" src="https://img.shields.io/github/downloads/AminMGMT/BackPack/total?logo=github&label=total%20downloads&color=orange"></a>
 </p>
 
+<p align="center">
+  <a href="https://www.star-history.com/aminmgmt/backpack">
+    <img src="https://api.star-history.com/badge?repo=AminMGMT/BackPack&type=trending&theme=dark" alt="GitHub Trending Repository of the Day">
+  </a>
+</p>
+
 **بک‌پک** یک هستهٔ تونل با کارایی بالاست که کاملاً با **Go** نوشته شده و برای
 ست‌آپ سرور ایران ⇄ خارج طراحی شده. یک باینری واحد است با یک منوی تعاملی CLI
 **و** یک پنل وب امن — یعنی همه‌چیز را با ترمینال یا بدون ترمینال می‌توانی

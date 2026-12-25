@@ -29,7 +29,11 @@ export function alertsView(ctx) {
     pick: '.dlg.al2',
     bind: async (root, close) => {
       let data;
-      try { data = await api.alerts(); } catch (e) { return oops(e); }
+      try { data = await api.alerts(); } catch (e) {
+        const feed = root.querySelector('.evs');
+        if (feed) feed.innerHTML = '<div class="ev2 none"><span class="ms">The alerts could not be read.</span></div>';
+        return oops(e);
+      }
 
       /* The template's own shapes — .ah2/.ai2 for what is firing, .daysep/.ev2
          for the feed — because they carry the insets the dialog was designed
@@ -90,7 +94,10 @@ export function healthView(ctx) {
         body.innerHTML = `<div class="hcrun">Running the checks…</div>`;
 
         let checks;
-        try { checks = await api.health(); } catch (e) { return oops(e); }
+        try { checks = await api.health(); } catch (e) {
+          body.innerHTML = '<div class="hcrun">The checks could not be run.</div>';
+          return oops(e);
+        }
 
         const groups = new Map();
         for (const c of checks) {

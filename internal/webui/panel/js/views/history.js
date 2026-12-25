@@ -134,7 +134,11 @@ export async function historyView(ctx) {
       if (sub && t) sub.textContent = kindLabel(t) + ' · sampled every five minutes';
 
       let data;
-      try { data = await api.history(name); } catch (e) { return oops(e); }
+      try { data = await api.history(name); } catch (e) {
+        const panes = root.querySelector('.panes');
+        if (panes) panes.textContent = 'The history of this tunnel could not be read.';
+        return oops(e);
+      }
 
       /* Fewer than two samples and there is no rate to draw at all. */
       if (data.collecting) {
