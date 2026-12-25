@@ -47,8 +47,8 @@ func backupMenu() {
 		// servers has no sealed password and nothing to keep.
 		if node.HasSealedPasswords() {
 			opts = append(opts,
-				tui.Option{Title: "Show Fleet Key", Desc: "to restore managed servers elsewhere"},
-				tui.Option{Title: "Restore Fleet Key", Desc: "from another machine"})
+				tui.Option{Title: "Show Fleet Key", Desc: "to restore managed servers elsewhere", Group: "Fleet Key"},
+				tui.Option{Title: "Restore Fleet Key", Desc: "from another machine", Group: "Fleet Key"})
 			actions = append(actions, showFleetKey, restoreFleetKey)
 		}
 

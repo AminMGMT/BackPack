@@ -186,7 +186,11 @@ func editL3Ports(t Tunnel, cfg config.Config) bool {
 			Desc: "now " + carrierLabel(orDefault(l.Carrier, "udp")) + " — set the other server the same"})
 	}
 
-	chosen := tui.ChooseOpt("Edit", options)
+	shown, at := groupEditOptions(options)
+	chosen := tui.ChooseOpt("Edit", shown)
+	if chosen >= 0 {
+		chosen = at[chosen]
+	}
 	if chosen >= 0 && chosen == carrierAt {
 		if spec, ok := askNewL3Carrier(t, l); ok {
 			applyEdit(t, spec.Render())
