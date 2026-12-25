@@ -144,8 +144,6 @@
   .panel .sech2 h2{flex:1}
   .panel .sech2 .sb{flex:1 1 auto;text-align:center;white-space:nowrap}
 }
-/* the card is already fluid; only its action row needs help when very narrow */
-@container pg (max-width:360px){ .panel .c7 .foot .upt{display:none} }
 
 /* warning */
 .panel .warnbar{margin-top:12px}

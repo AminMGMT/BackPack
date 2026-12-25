@@ -34,22 +34,12 @@ function canChangeIran(t) {
   return t.role === 'client' && t.direction !== 'direct' && !!t.addr;
 }
 
-/* ---- the rate chart behind a card ---------------------------------------- */
-/* The preview drew a fixed path; this is the same shape from real samples. */
-/* The metric field behind a card.
+/* ---- the tunnel card ------------------------------------------------------
  *
- * The shape is the progress-metric-card design: a chart region taking the right
- * of the card, behind the content, with a dotted ground fading in from the left
- * and a wash of the accent colour behind the line. The content sits over it and
- * does not take pointer events, so the card reads as one surface rather than a
- * panel with a picture stuck to it.
- *
- * The accent is not decoration — it is the reading. It is the tunnel's state:
- * green while it is connected, red while it is offline, and plain white while
- * it is stopped or still trying, so the card says how it is before any number
- * is read.
+ * One tunnel to a row, three columns: which tunnel it is, how it is doing now,
+ * and how the last day went. Where the page is too narrow for three, the same
+ * three stack, with nothing left out.
  */
-const REGION_W = 62;      // % of the card the chart region takes
 
 /* Which view each card is in. Kept out here because a card is rebuilt whenever
    its data changes, and a toggle that reset itself every few seconds would be
@@ -90,6 +80,8 @@ const periodOf = name =>
 const HIST_TTL = 5 * 60 * 1000;
 const histCache = new Map(); // `${name}|${key}` -> { at, points }
 
+const point = (t, i, o) => ({ t, in: i || 0, out: o || 0, v: (i || 0) + (o || 0) });
+
 async function loadPeriod(name, key) {
   const p = PERIODS.find(x => x.key === key);
   if (!p || p.unit === undefined || key === 'live') return;
@@ -103,14 +95,14 @@ async function loadPeriod(name, key) {
      asking, and the card falls back to the live window. */
   const points = data.collecting ? []
     : p.unit === 'rate'
-      ? (data.series || []).map(s => ({ t: s.t, v: (s.in || 0) + (s.out || 0) }))
-      : (data.days || []).map((d, i) => ({ t: i, v: (d.in || 0) + (d.out || 0) }));
+      ? (data.series || []).map(s => point(s.t, s.in, s.out))
+      : (data.days || []).map((d, i) => point(i, d.in, d.out));
   histCache.set(ck, { at: Date.now(), points });
 }
 
 /* Rates are quoted in bits the way a link is sold; totals are bytes the way a
-   quota is. The window decides which, so the footer figures and the chart can
-   never disagree about what they are counting. */
+   quota is. The window decides which, so the figures over the chart and the
+   chart can never disagree about what they are counting. */
 const fmtOf = name => (periodOf(name).unit === 'total' ? bytes : speed);
 
 /* The series a card draws: what the tunnel was carrying across the chosen
@@ -123,10 +115,10 @@ function seriesOf(t) {
     const got = histCache.get(t.name + '|' + p.key);
     if (got && got.points.length >= 2) return got.points;
   }
-  return (t.rates || []).slice(-24).map(r => ({ t: r.t, v: (r.in || 0) + (r.out || 0) }));
+  return (t.rates || []).slice(-24).map(r => point(r.t, r.in, r.out));
 }
 
-/* Whether what is on screen is the window that was asked for. The footer says
+/* Whether what is on screen is the window that was asked for. The control says
    so when it is not, so a card showing twelve minutes under a heading that
    says thirty days is never left to be read as thirty days. */
 function periodReady(t) {
@@ -136,47 +128,42 @@ function periodReady(t) {
   return !!(got && got.points.length >= 2);
 }
 
-/* curve: an area under a line. bars: one column per sample.
-   Both are drawn to the same box so switching does not move anything. */
+/* Download in the tunnel's state colour, upload in the text colour over it.
+   The colour is the state and nothing else: green connected, red offline,
+   plain while stopped or still trying. */
+const CHART_W = 340, CHART_H = 100;
 function chartSVG(series, view, id) {
-  const w = 340, h = 150, pad = 10;
   if (series.length < 2) return '';
-  const max = Math.max(...series.map(p => p.v), 1);
-  const y = v => h - pad - (v / max) * (h - pad * 2);
+  const max = Math.max(...series.map(p => Math.max(p.in, p.out)), 1);
+  const y = v => CHART_H - 2 - (v / max) * (CHART_H - 8);
 
   if (view === 'bars') {
-    /* Solid, and nothing behind them. The area gradient belongs to the line —
-       left under the bars it read as a shadow the columns were casting. */
-    const slot = w / series.length;
-    const bw = Math.max(2, slot * 0.62);
-    return series.map((p, i) => {
-      const top = y(p.v), x = slot * i + (slot - bw) / 2;
-      return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" ` +
-             `height="${Math.max(1, h - pad - top).toFixed(1)}" rx="2" fill="var(--mc)" opacity=".8"/>`;
-    }).join('');
+    const slot = CHART_W / series.length;
+    const bw = Math.max(2, slot * 0.64);
+    const bar = (i, v, cls, fill) => {
+      const top = y(v);
+      return `<rect class="${cls}" x="${(slot * i + (slot - bw) / 2).toFixed(1)}" y="${top.toFixed(1)}" ` +
+             `width="${bw.toFixed(1)}" height="${(CHART_H - top).toFixed(1)}" rx="2" fill="${fill}"/>`;
+    };
+    return series.map((p, i) => bar(i, p.in, 'dn', 'var(--mc)') + bar(i, p.out, 'up', 'var(--tx)')).join('');
   }
-  const step = w / (series.length - 1);
-  const line = series.map((p, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
-  return `<path d="${line} L${w} ${h} L0 ${h} Z" fill="url(#${id})"/>` +
-         `<path d="${line}" fill="none" stroke="var(--mc)" stroke-width="2" ` +
-         `stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const step = CHART_W / (series.length - 1);
+  const at = (p, i, v) => `${(i * step).toFixed(1)} ${y(v).toFixed(1)}`;
+  const line = series.map((p, i) => `${i ? 'L' : 'M'}${at(p, i, p.in)}`).join(' ');
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--mc)" stop-opacity=".24"/>
+      <stop offset="100%" stop-color="var(--mc)" stop-opacity="0"/></linearGradient></defs>` +
+    `<path d="${line} L${CHART_W} ${CHART_H} L0 ${CHART_H} Z" fill="url(#${id})"/>` +
+    `<path d="${line}" fill="none" stroke="var(--mc)" stroke-width="2" ` +
+    `stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` +
+    `<polyline class="upline" points="${series.map((p, i) => at(p, i, p.out)).join(' ')}" vector-effect="non-scaling-stroke"/>`;
 }
 
-function field(t, idx) {
+function chartHTML(t, idx) {
   const series = seriesOf(t);
-  if (series.length < 2) return '';
-  const id = 'L' + idx;
-  const view = cardView.get(t.name) || 'curve';
-  return `<div class="mfield" style="width:${REGION_W}%">
-    <div class="mgrid"></div>
-    <div class="mwash"></div>
-    <svg class="mchart" viewBox="0 0 340 150" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--mc)" stop-opacity=".22"/>
-        <stop offset="100%" stop-color="var(--mc)" stop-opacity="0"/></linearGradient></defs>
-      ${chartSVG(series, view, id)}
-    </svg>
-  </div>`;
+  if (series.length < 2) return '<span class="wait">Collecting the first readings…</span>';
+  return `<svg class="mchart" viewBox="0 0 ${CHART_W} ${CHART_H}" preserveAspectRatio="none" aria-hidden="true">${
+    chartSVG(series, cardView.get(t.name) || 'bars', 'L' + idx)}</svg>`;
 }
 
 const RELAY_SVG = `<svg class="x" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/>
@@ -196,8 +183,21 @@ function trendHTML(st, unit) {
   if (!st) return '';
   const flat = Math.abs(st.pct) < NEUTRAL_PCT;
   const icon = flat ? TREND.flat : st.net >= 0 ? TREND.up : TREND.down;
-  return `<span class="trend" title="Change across the window drawn">` +
-         `${icon}${trendText(st, unit)}</span>`;
+  return `${icon}${trendText(st, unit)}`;
+}
+
+/* What the window reached and what it averaged; the lowest is in the title. */
+function peakHTML(t) {
+  const st = statsOf(seriesOf(t).map(p => p.v));
+  if (!st) return '';
+  const fmt = fmtOf(t.name);
+  return `<span title="Lowest ${esc(fmt(st.low))}">peak <b>${esc(fmt(st.peak))}</b> · avg <b>${esc(fmt(st.avg))}</b></span>`;
+}
+
+/* The last reading of each direction, whatever window the chart covers. */
+function nowHTML(t) {
+  const r = (t.rates || [])[(t.rates || []).length - 1] || {};
+  return `<span class="d"><i></i>↓ <b>${esc(speed(r.in || 0))}</b></span><span class="u"><i></i>↑ <b>${esc(speed(r.out || 0))}</b></span>`;
 }
 
 const VIEW = {
@@ -212,64 +212,162 @@ const BTN = {
   more:  `<svg class="iA" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>`,
 };
 
-function card(t, idx) {
-  const up = isUp(t);
-  const off = !up;
-  const tone = stateTone(t);
-  const dotCls = tone === 'off' ? 'dot off'
-               : (tone === 'warn' || t.kcpLossPercent > 2 ? 'dot wr' : 'dot');
-  const label = stateLabel(t);
-  const hasPing = t.ping !== undefined && t.ping >= 0;
+/* The chips: what the tunnel is, then what is switched on for it. */
+function certChip(t) {
+  if (t.certType === 'letsencrypt') return `<span class="s" title="${esc(t.certDomain || '')}">Let's Encrypt</span>`;
+  if (t.certType !== 'self-signed') return '';
+  if (!t.certExpiry) return '<span class="s">TLS self-signed</span>';
+  const days = Math.floor((Date.parse(t.certExpiry) - Date.now()) / 86400000);
+  return `<span class="s${days < 14 ? ' bad' : ''}" title="Self-signed certificate, until ${esc(t.certExpiry)}">` +
+         `${days < 0 ? 'TLS expired' : `TLS ${days}d`}</span>`;
+}
+
+function chipsHTML(t) {
   const dir = t.direction === 'direct' ? 'Direct' : 'Reverse';
   // naive is shown by its name in the menus, Native.
   const carrier = ({ naive: 'native' }[t.carrier] || t.carrier || t.transport || '').toUpperCase();
-  // ports arrives as one ", "-joined string, not a list — an empty one is
-  // falsy and so used to fall through to a harmless [], which is why only a
-  // tunnel that actually forwards a port ever hit this.
-  //
-  // Just the numbers. "port :8080" said the word and the colon and then the
-  // thing, and with three of them it said the colon three times.
+  // ports arrives as one ", "-joined string. Just the numbers: "port :8080"
+  // said the word, the colon and then the thing.
   const ports = String(t.ports || '').split(',')
     .map(p => p.trim()).filter(Boolean)
     .map(p => p.split('=')[0]).join(', ');
-  const [ip, port] = splitAddr(t.addr);
+  const backups = (t.fallbackAddrs || []).length;
+  return `<span>${dir}</span><span>${esc(carrier)}</span>` +
+    (t.preset ? `<span class="pr" title="Performance preset">${esc(t.preset)}</span>` : '') +
+    (ports ? `<span class="q" title="Forwarded ports">${esc(ports)}</span>` : '') +
+    certChip(t) +
+    (t.peerAuth ? '<span class="s" title="Strict peer authentication">Peer auth</span>' : '') +
+    (t.proxyProtocol ? '<span class="s" title="PROXY protocol">PROXY</span>' : '') +
+    (t.loadBalance ? '<span class="s">Load balance</span>' : '') +
+    (backups ? `<span class="s" title="${esc(t.fallbackAddrs.join(', '))}">+${backups} backup</span>` : '') +
+    (t.botRelay ? `<span class="s relay" title="Bot Relay">${RELAY_SVG}</span>` : '') +
+    (t.node ? `<span class="s" title="The other end is on this server">⇄ ${esc(t.node)}</span>` : '');
+}
 
+/* host and port of "1.2.3.4:443" or "[2a01::1]:443" — split at the last colon,
+   since an IPv6 address is full of them. */
+function splitAddr(addr) {
+  const a = String(addr || '');
+  const i = a.lastIndexOf(':');
+  if (i < 0 || (a.includes(']') && a.lastIndexOf(']') > i)) return [a.replace(/[[\]]/g, ''), ''];
+  return [a.slice(0, i).replace(/[[\]]/g, ''), a.slice(i + 1)];
+}
+
+/* Both ends, each under its own name, the tunnel's port on the one that
+   listens: Iran on a reverse tunnel, kharej on a direct one. */
+function endsHTML(t) {
+  const [fallbackIP, port] = splitAddr(t.addr);
+  const pt = /^(ip6)?gre$/i.test(t.carrier || '') ? 'GRE'
+    : (port || t.tunnelPort) ? ':' + (port || t.tunnelPort) : '';
+  const box = (name, ip, extra) =>
+    `<div><small>${name}</small><b title="${esc(ip || '')}">${esc(ip || '—')}${extra ? `<em>${esc(extra)}</em>` : ''}</b></div>`;
+  if (!t.iranIP && !t.kharejIP) return box('Address', fallbackIP, pt);
+  const listens = t.direction === 'direct' ? 'Kharej' : 'Iran';
+  return box('Iran', t.iranIP, listens === 'Iran' ? pt : '') +
+    '<span class="wire"></span>' +
+    box('Kharej', t.kharejIP, listens === 'Kharej' ? pt : '');
+}
+
+const whereHTML = t => {
+  /* The address is the fallback, not a dash. A location comes from a lookup
+     that can fail, and the one thing this card can always say about the far
+     end is where it is. */
+  const where = [t.peerLocation, t.peerISP].filter(Boolean).join(' · ') || splitAddr(t.addr)[0] || '—';
+  return esc(where) + (t.uptime && isUp(t) ? ` · up ${esc(t.uptime)}` : '');
+};
+
+/* The four readings of the path. A dash is "not measured", never a zero. */
+function tilesHTML(t) {
+  const num = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+  const tile = (name, value, unit, bad, title) =>
+    `<div class="tile${bad ? ' bad' : ''}${value === null ? ' none' : ''}" title="${esc(title)}">` +
+    `<small>${name}</small><b>${value === null ? '—' : value}<em>${unit}</em></b></div>`;
+  const hasPing = t.ping !== undefined && t.ping >= 0;
+  const jit = typeof t.jitterMs === 'number' ? t.jitterMs : null;
+  const loss = typeof t.lossPct === 'number' ? t.lossPct : null;
+  const r = t.resent && typeof t.resent.percent === 'number' ? t.resent : null;
+  return tile('Ping', hasPing ? t.ping : null, 'ms', hasPing && t.ping > 250, hasPing ? 'Round trip to the far end' : 'No ping') +
+    tile('Jitter', jit === null ? null : num(jit), 'ms', jit > 30, 'How much the round trip moves') +
+    tile('Loss', loss === null ? null : num(loss), '%', loss > 2, 'Probes of the far end that got no answer') +
+    tile('Resent', r ? (r.percent < 10 ? r.percent.toFixed(2) : r.percent.toFixed(1)) : null, '%', r && r.percent > 2,
+      !r ? 'Not enough sent to say' : (r.source === 'kcp' ? 'KCP resends and losses' : 'Resent segments since first watched') +
+        (r.bytes ? ` · ${bytes(r.bytes)}` : ''));
+}
+
+/* Availability, rounded down: 99.96 must not read as a clean 100. */
+const share = v => (v >= 100 ? '100' : (Math.floor(v * 10) / 10).toFixed(1));
+const MARKS = { u: 'ok', p: 'wr', d: 'er', '-': '' };
+
+function availHTML(t) {
+  const d = t.day;
+  const marks = d ? d.marks : '-'.repeat(48);
+  const bits = [];
+  if (d && typeof d.up24 === 'number') bits.push(`<span class="${d.up24 < 99 ? 'bad' : ''}">24h <b>${share(d.up24)}%</b></span>`);
+  if (d && typeof d.up7 === 'number') bits.push(`<span class="${d.up7 < 99 ? 'bad' : ''}">7d <b>${share(d.up7)}%</b></span>`);
+  if (d) bits.push(`<span><b>${d.drops}</b> drop${d.drops === 1 ? '' : 's'}</span>`);
+  return `<div class="lbl"><span>Availability</span><span class="r">${bits.join(' · ') || 'first reading within 5 minutes'}</span></div>` +
+    `<div class="strip" title="The last 24 hours, a mark for each half hour">${
+      [...marks].map(m => `<i class="${MARKS[m] || ''}"></i>`).join('')}</div>`;
+}
+
+function ago(seconds) {
+  const s = Math.max(0, Date.now() / 1000 - seconds);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+
+/* The newest thing the diagnosis recorded about this tunnel. */
+function eventHTML(t) {
+  const e = t.last;
+  if (!e) return '<div class="ev quiet"><i></i><span>Nothing recorded this week.</span></div>';
+  const text = e.summary + (e.reason ? ` — ${e.reason}` : '');
+  return `<div class="ev ${esc(e.severity)}" title="${esc(text)}"><i></i><span><b>${ago(e.t)}</b> · ${esc(text)}</span></div>`;
+}
+
+/* The figures that are only there when the tunnel has them. */
+function factsHTML(t) {
+  const rows = [];
+  const add = (k, v, title) => rows.push(`<span${title ? ` title="${esc(title)}"` : ''}><em>${k}</em><b>${esc(v)}</b></span>`);
+  if (t.day) add('Today', bytes(t.day.today), 'Carried since midnight, server time');
+  if (!t.quotaSettable) add('Total', bytes(t.totalBytes || 0));
+  if (t.pool) add('Pool', `${t.pool.live} / ${t.pool.target}`, 'Connections held open, of the number wanted');
+  if (t.role === 'server' || t.maxConnections || t.bandwidthMbps) {
+    add('Max conn', t.maxConnections || '∞');
+    add('Speed limit', t.bandwidthMbps ? `${t.bandwidthMbps} Mb/s` : '∞');
+  }
+  if (t.heapBytes) add('Memory', bytes(t.heapBytes), 'Held by the tunnel process');
+  if (t.openFiles) add('Open files', t.openFiles, 'Sockets and files the tunnel process has open');
+  if (t.kcp) {
+    add('FEC fixed', t.kcp.fec_recovered, 'Packets rebuilt from parity instead of waited for');
+    add('Lost', t.kcp.lost, 'Segments KCP concluded never arrived');
+    add('Duplicate', t.kcp.duplicated, 'Segments that arrived more than once');
+  }
+  return rows.join('');
+}
+
+const totHTML = t => `<i>↓</i>${esc(bytes(t.inBytes || 0))}<i>↑</i>${esc(bytes(t.outBytes || 0))}`;
+
+const toneDot = t => {
+  const tone = stateTone(t);
+  return tone === 'off' ? 'dot off' : (tone === 'warn' || t.kcpLossPercent > 2 ? 'dot wr' : 'dot');
+};
+
+function card(t, idx) {
   const series = seriesOf(t);
   const st = statsOf(series.map(p => p.v));
-  const view = cardView.get(t.name) || 'curve';
+  const view = cardView.get(t.name) || 'bars';
   const per = periodOf(t.name);
-  const fmt = fmtOf(t.name);
 
-  return `<div class="c7 ${off ? 'off' : ''} st-${esc(t.state || 'unknown')}" data-name="${esc(t.name)}">
-<div class="inner">
-${field(t, idx)}
+  return `<div class="c7 ${isUp(t) ? '' : 'off'} st-${esc(t.state || 'unknown')}" data-name="${esc(t.name)}">
+<div class="col who">
   <div class="hd">
     <div class="fl">${flagMark(t)}</div>
-    <div class="id">
-      <b>${esc(t.name)}</b>
-      <!-- The address is the fallback, not a dash. A location comes from a
-           lookup that can fail — and when it does, the one thing this card can
-           always say about the far end is where it is, which is more use than
-           a line saying nothing. -->
-      <small>${esc([t.peerLocation, t.peerISP].filter(Boolean).join(' · ')
-                || (t.addr || '').split(':')[0] || '—')}</small>
-    </div>
-    ${st ? `<div class="vw" role="group" aria-label="Chart shape">
-      <button data-view="curve" class="${view === 'curve' ? 'on' : ''}" title="Line">${VIEW.curve}</button>
-      <button data-view="bars"  class="${view === 'bars'  ? 'on' : ''}" title="Bars">${VIEW.bars}</button>
-    </div>` : ''}
-    <span class="sp2"></span>
-    ${trendHTML(st, per.unit)}
-    <span class="stt"><span class="${dotCls}"></span>${label}</span>
+    <div class="id"><b>${esc(t.name)}</b><small>${whereHTML(t)}</small></div>
+    <span class="stt"><span class="${toneDot(t)}"></span>${stateLabel(t)}</span>
   </div>
-
-  <div class="kind">
-    <span>${dir}</span><span>${esc(carrier)}</span>
-    ${t.preset ? `<span class="pr" title="Performance preset">${esc(t.preset)}</span>` : ''}
-    ${ports ? `<span class="q">${esc(ports)}</span>` : ''}
-    ${st ? `<button type="button" class="per" data-per-open aria-haspopup="true"
-      title="What the chart covers">${esc(per.label)}${CHEV}</button>` : ''}
-  </div>
+  <div class="kind">${chipsHTML(t)}</div>
 
   <!-- Said in full, on the card, because it is the one failure where every
        other reading on this card is green and correct. -->
@@ -279,45 +377,46 @@ ${field(t, idx)}
        read as something Start will fix. -->
   ${t.unrunnable ? `<div class="nosvc">${esc(t.unrunnable)}</div>` : ''}
 
-  <!-- The headline is the ping: the one figure that says how this tunnel is
-       behaving right now. What it has carried is a total, and a total is a
-       fact about the past — it goes under, at the size of one. -->
-  <div class="headline${hasPing ? '' : ' none'}">${headlineHTML(t)}</div>
-  <div class="hcap">${hcapHTML(t)}</div>
+  <div class="ends">${endsHTML(t)}</div>
+</div>
 
-  <div class="qual">${qualHTML(t)}</div>
-
-  <div class="lines">${endsHTML(t, ip)}<span class="sep"></span>
-    <span class="pt">${/^(ip6)?gre$/i.test(t.carrier || '') ? 'GRE' : `port ${esc(port || t.tunnelPort || '—')}`}</span>
+<div class="col live">
+  <div class="tiles">${tilesHTML(t)}</div>
+  <div class="rate">
+    <span class="now">${nowHTML(t)}</span>
+    ${st ? `<div class="vw" role="group" aria-label="Chart shape">
+      <button data-view="curve" class="${view === 'curve' ? 'on' : ''}" title="Line">${VIEW.curve}</button>
+      <button data-view="bars"  class="${view === 'bars'  ? 'on' : ''}" title="Bars">${VIEW.bars}</button>
+    </div>
+    <button type="button" class="per" data-per-open aria-haspopup="true"
+      title="What the chart covers">${esc(per.label)}${CHEV}</button>
+    <div class="permenu">
+      <i>Chart window</i>
+      ${PERIODS.map(o => `<button data-per="${o.key}" class="${o.key === per.key ? 'on' : ''}"
+        title="${esc(o.note)}">${esc(o.label)}</button>`).join('')}
+    </div>` : ''}
+  </div>
+  <div class="chart">${chartHTML(t, idx)}</div>
+  <div class="under">
+    <span class="peaks">${peakHTML(t)}</span>
+    <span class="trend" title="Change across the window drawn">${trendHTML(st, per.unit)}</span>
   </div>
 </div>
 
-<!-- The bottom band: flush with the card's edge, opaque, and the chart above
-     stops where it starts. -->
-<div class="mfoot">
-  <span class="relaymark">${t.botRelay ? `<span class="relay" title="Bot Relay">${RELAY_SVG}</span>` : ''}</span>
-  ${t.quotaSettable ? quotaMeter(t) : `<span class="sp2"></span>
-  ${st ? `<span class="mstats">
-      <span><b>${esc(fmt(st.peak))}</b> peak</span><i>·</i>
-      <span><b>${esc(fmt(st.low))}</b> low</span><i>·</i>
-      <span><b>${esc(fmt(st.avg))}</b> avg</span>
-    </span>` : ''}`}
+<div class="col day">
+  <div class="avail">${availHTML(t)}</div>
+  <div class="evbox">${eventHTML(t)}</div>
+  <div class="kv">${factsHTML(t)}</div>
+  <div class="mfoot">${t.quotaSettable ? quotaMeter(t) : ''}</div>
+  <div class="foot">
+    <span class="tot">${totHTML(t)}</span>
+    <span class="sp2"></span>
+    <button class="btn" data-act="edit"   title="Edit">${BTN.edit}</button>
+    <button class="btn" data-act="logs"   title="Logs">${BTN.logs}</button>
+    <button class="btn" data-act="detail" title="Metrics">${BTN.chart}</button>
+    <button class="btn" data-act="more"   title="Start, stop, restart, delete">${BTN.more}</button>
+  </div>
 </div>
-
-<div class="foot">
-  <span class="tot">${totHTML(t)}</span>
-  <span class="sp2"></span>
-  <button class="btn" data-act="edit"   title="Edit">${BTN.edit}</button>
-  <button class="btn" data-act="logs"   title="Logs">${BTN.logs}</button>
-  <button class="btn" data-act="detail" title="Metrics">${BTN.chart}</button>
-  <button class="btn" data-act="more"   title="Start, stop, restart, delete">${BTN.more}</button>
-</div>
-
-${st ? `<div class="permenu">
-  <i>Chart window</i>
-  ${PERIODS.map(o => `<button data-per="${o.key}" class="${o.key === per.key ? 'on' : ''}"
-    title="${esc(o.note)}">${esc(o.label)}</button>`).join('')}
-</div>` : ''}
 
 <div class="card-more">
   <button data-do="start"><span>${svg('play')}</span>Start</button>
@@ -342,52 +441,37 @@ ${st ? `<div class="permenu">
 </div>`;
 }
 
-/* New points into the line that is already there, rather than a new line.
- *
- * Setting d on an existing path moves it; replacing the path element restarts
- * the draw animation attached to it. Only one of those is what a fresh reading
- * means. */
 /* The chart moves on every poll and the rest of the card does not, so it is
-   redrawn into the element that is already there. Rebuilding the card for it
-   would restart the entrance animation four times a minute — the fault the
-   signature exists to avoid. */
+   redrawn into the box that is already there. Rebuilding the card for it would
+   restart the entrance animation four times a minute — the fault the signature
+   exists to avoid. */
 function updateSpark(el, t, idx) {
-  const series = seriesOf(t);
-  const svg = el.querySelector('.mfield .mchart');
-  if (series.length < 2) { el.querySelector('.mfield')?.remove(); return; }
-  if (!svg) return;
-  const id = svg.querySelector('linearGradient')?.id || ('L' + idx);
-  const defs = svg.querySelector('defs');
-  setHTML(svg, (defs ? defs.outerHTML : '') +
-    chartSVG(series, cardView.get(t.name) || 'curve', id));
+  const box = el.querySelector('.chart');
+  if (!box) return;
+  const old = box.querySelector('linearGradient')?.id;
+  setHTML(box, chartHTML(t, old ? old.slice(1) : idx));
   paintTrend(el, t);
 }
 
-/* The footer figures come from the same window as the chart, so they are
-   written whenever it is.
+/* The figures over the chart come from the same window as the chart, so they
+ * are written whenever it is.
  *
- * The card's colour is its state and nothing else — green connected, red
- * offline, plain white stopped or still trying. It used to be the direction of
- * the traffic, which meant the same green stood for "up" on a tunnel that was
- * down; one colour has to mean one thing. */
+ * The card's colour is its state and nothing else. It used to be the direction
+ * of the traffic, which meant the same green stood for "up" on a tunnel that
+ * was down; one colour has to mean one thing. */
 function paintTrend(el, t) {
   el.classList.remove('st-online', 'st-offline', 'st-stopped', 'st-unknown');
   el.classList.add('st-' + (serviceDown(t) ? 'offline' : (t.state || 'unknown')));
+  setHTML(el.querySelector('.peaks'), peakHTML(t));
   const st = statsOf(seriesOf(t).map(p => p.v));
   if (!st) return;
-  const fmt = fmtOf(t.name);
-  const cells = el.querySelectorAll('.mstats b');
-  [st.peak, st.low, st.avg].forEach((v, i) => { if (cells[i]) cells[i].textContent = fmt(v); });
 
   /* The trend moves with the chart, so it is written here rather than left to
      the next rebuild — a percentage describing a window the card has already
      stopped drawing is worse than none. */
-  const tr = el.querySelector('.trend');
-  if (tr) {
-    const flat = Math.abs(st.pct) < NEUTRAL_PCT;
-    setHTML(tr, (flat ? TREND.flat : st.net >= 0 ? TREND.up : TREND.down) +
-                trendText(st, periodOf(t.name).unit));
-  }
+  const flat = Math.abs(st.pct) < NEUTRAL_PCT;
+  setHTML(el.querySelector('.trend'), (flat ? TREND.flat : st.net >= 0 ? TREND.up : TREND.down) +
+    trendText(st, periodOf(t.name).unit));
   const lbl = el.querySelector('[data-per-open]');
   if (lbl) {
     const p = periodOf(t.name);
@@ -434,10 +518,11 @@ function quotaMeter(t) {
 function cardSig(t) {
   return JSON.stringify([
     t.state, t.serviceDown, t.unrunnable, t.role, t.direction, t.transport, t.carrier, t.addr, t.ports,
-    t.ping !== undefined && t.ping >= 0, t.kcpLossPercent > 2, seriesOf(t).length >= 2,
-    t.country, t.peerCountry, t.peerLocation, t.peerISP, t.botRelay, t.botRelayPort, t.tunnelPort,
-    t.preset, t.certType, t.certDomain, t.certExpiry,
-    t.maxConnections, t.bandwidthMbps, t.quotaLimit, t.quotaHit, t.quotaSettable,
+    t.kcpLossPercent > 2, seriesOf(t).length >= 2,
+    t.country, t.peerCountry, t.botRelay, t.botRelayPort, t.tunnelPort, t.node,
+    t.preset, t.certType, t.certDomain, t.certExpiry, t.peerAuth, t.peerAuthable,
+    t.proxyProtocol, t.loadBalance, t.fallbackAddrs,
+    t.quotaLimit, t.quotaHit, t.quotaSettable,
   ]);
 }
 
@@ -449,54 +534,14 @@ function setHTML(el, html) {
   el.innerHTML = html;
 }
 
-function headlineHTML(t) {
-  const hasPing = t.ping !== undefined && t.ping >= 0;
-  return `${hasPing ? t.ping : '—'}<em>${hasPing ? 'ms' : 'No ping'}</em>`;
-}
-/* How steady the path is, from the recent probes of the far end: absent until
-   there are enough answers, never a zero standing in for "not measured". */
-/* host and port of "1.2.3.4:443" or "[2a01::1]:443" — split at the last colon,
-   since an IPv6 address is full of them. */
-function splitAddr(addr) {
-  const a = String(addr || '');
-  const i = a.lastIndexOf(':');
-  if (i < 0 || (a.includes(']') && a.lastIndexOf(']') > i)) return [a.replace(/[[\]]/g, ''), ''];
-  return [a.slice(0, i).replace(/[[\]]/g, ''), a.slice(i + 1)];
-}
-
-function qualHTML(t) {
-  const bits = [];
-  if (typeof t.jitterMs === 'number') bits.push(`<span>Jitter <b>${t.jitterMs < 10 ? t.jitterMs.toFixed(1) : Math.round(t.jitterMs)}</b> ms</span>`);
-  if (typeof t.lossPct === 'number') bits.push(`<span class="${t.lossPct > 2 ? 'bad' : ''}">loss <b>${t.lossPct < 10 ? t.lossPct.toFixed(1) : Math.round(t.lossPct)}</b>%</span>`);
-  const r = t.resent;
-  if (r && typeof r.percent === 'number') {
-    const pct = r.percent < 10 ? r.percent.toFixed(2) : r.percent.toFixed(1);
-    const vol = r.bytes ? ` · ${esc(bytes(r.bytes))}` : '';
-    const why = r.source === 'kcp'
-      ? 'KCP resends and losses.'
-      : 'Resent segments since first watched.';
-    bits.push(`<span class="${r.percent > 2 ? 'bad' : ''}" title="${esc(why)}">resent <b>${pct}</b>%${vol}</span>`);
-  }
-  return bits.join('<i>·</i>');
-}
-
-/* Both ends, each under its own name. The older field is what is left when the
-   server could not tell either end. */
-function endsHTML(t, fallbackIP) {
-  const parts = [];
-  if (t.iranIP) parts.push(`<span class="ip"><em>Iran</em> ${esc(t.iranIP)}</span>`);
-  if (t.kharejIP) parts.push(`<span class="ip"><em>Kharej</em> ${esc(t.kharejIP)}</span>`);
-  if (!parts.length) parts.push(`<span class="ip">${esc(fallbackIP || '—')}</span>`);
-  return parts.join('<span class="wire"></span>');
-}
-const hcapHTML = t => `${esc(bytes(t.totalBytes || 0))}${t.uptime ? ` · up ${esc(t.uptime)}` : ''}`;
-const totHTML = t => `<i>↓</i>${esc(bytes(t.inBytes || 0))}<i>↑</i>${esc(bytes(t.outBytes || 0))}`;
-
 function updateFigures(el, t) {
-  setHTML(el.querySelector('.headline'), headlineHTML(t));
-  setHTML(el.querySelector('.hcap'), hcapHTML(t));
-  setHTML(el.querySelector('.qual'), qualHTML(t));
-  setHTML(el.querySelector('.lines'), `${endsHTML(t, splitAddr(t.addr)[0])}<span class="sep"></span>${el.querySelector('.lines .pt')?.outerHTML || ''}`);
+  setHTML(el.querySelector('.id small'), whereHTML(t));
+  setHTML(el.querySelector('.ends'), endsHTML(t));
+  setHTML(el.querySelector('.tiles'), tilesHTML(t));
+  setHTML(el.querySelector('.now'), nowHTML(t));
+  setHTML(el.querySelector('.avail'), availHTML(t));
+  setHTML(el.querySelector('.evbox'), eventHTML(t));
+  setHTML(el.querySelector('.kv'), factsHTML(t));
   setHTML(el.querySelector('.tot'), totHTML(t));
   if (!t.quotaSettable) return;
   const meter = el.querySelector('.mfoot .qm');
@@ -519,7 +564,7 @@ export function dashboard(ctx) {
       <button class="sb" data-act="restartall">Restart all</button>
       <button class="sb primary" data-act="add">Add tunnel</button>
     </div>
-    <div class="grid3" id="tGrid"></div>`;
+    <div class="tlist" id="tGrid"></div>`;
 
   const grid = $('#tGrid', view);
   const held = new Map();   // name -> { el, sig }

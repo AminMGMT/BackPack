@@ -1,42 +1,26 @@
-/* The tunnel card.
- * Ported verbatim from the approved preview — the design that was signed
- * off, not a re-drawing of it. Class names are kept so the markup matches.
- */
+/* The tunnel card: one tunnel to a row, three columns. */
 
-/* ===================== the card, final ===================== */
+.tlist{display:flex;flex-direction:column;gap:12px}
 /* Glass. See --glass in tokens.css for what the material is and why it is only
    a hint of one. The top edge is brighter than the rest: light catching the
    near face is what tells the eye this is a pane and not a painted rectangle. */
 .c7{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);
     backdrop-filter:var(--glass-blur);
     border:1px solid var(--ln);border-top-color:var(--glass-edge);
-    border-radius:var(--r-card);position:relative;overflow:hidden;
-    display:flex;flex-direction:column;min-height:344px;
-    box-shadow:var(--glass-lift);
-    transition:border-color .3s var(--spring),transform .12s ease-out}
+    border-radius:var(--r-card);position:relative;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.05fr);
+    gap:24px;padding:20px 24px 16px;box-shadow:var(--glass-lift);
+    transition:border-color .3s var(--spring)}
 .c7:hover{border-color:var(--ln2);}
-.c7.warn{border-color:color-mix(in srgb,var(--wr) 34%,transparent)}
-.c7.off{opacity:.78}
-body[data-t="light"] .c7.off{opacity:.92}   /* dimming white reads as a fault */
-.c7 .inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;
-  padding:20px 24px 16px;pointer-events:none;overflow:hidden}
-/* Only the controls take the pointer; the rest of the content lets the card
-   through, so it reads as one surface rather than a panel with a picture on it. */
-.c7 .inner button,.c7 .inner a{pointer-events:auto}
+.c7.off{opacity:.82}
+body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
+/* An open menu reaches past its card, so that card goes on top of the next. */
+.c7:has(.permenu.on),.c7:has(.card-more.on){z-index:8;opacity:1}
+.c7 .col{display:flex;flex-direction:column;min-width:0}
+/* One column: the same three, one under another, nothing left out. */
+@container pg (max-width:980px){ .c7{grid-template-columns:minmax(0,1fr);gap:14px} }
+@container pg (max-width:520px){ .c7{padding:16px 14px 12px} }
 
-/* ---- the metric field ---------------------------------------------------
- *
- * The chart takes the right of the card, behind everything: a dotted ground,
- * a wash of the accent colour fading in from the right, and the line over it.
- * --mc is the accent, and it is the reading rather than decoration — see
- * .tr-up / .tr-down / .tr-flat below.
- *
- * The dotted ground was taken out once for competing with the line, and it is
- * back under the condition that made it a problem: it is masked from the left,
- * so it exists under the chart and fades out before it reaches the text. It
- * still measures nothing — the dots are not spaced to any value — so it stays
- * faint enough to read as ground rather than as a scale.
- */
 /* One colour, one meaning: the tunnel's state.
  *
  * Connected is the ok colour, offline is the error one, and stopped — or still
@@ -45,24 +29,89 @@ body[data-t="light"] .c7.off{opacity:.92}   /* dimming white reads as a fault */
  * green stood for "carrying more" on a tunnel that was down. */
 .c7{--mc:var(--tx)}
 .c7.st-online{--mc:var(--ok)}
-.c7.st-offline{--mc:var(--er)}
+.c7.st-offline{--mc:var(--er);border-color:color-mix(in srgb,var(--er) 26%,var(--ln))}
 .c7.st-stopped,.c7.st-unknown{--mc:var(--tx)}
 
-/* The chart lives in the content region, so it ends exactly where the bottom
-   band begins rather than running behind it. */
-.c7 .mfield{position:absolute;inset:0 0 0 auto;z-index:0;pointer-events:none}
-.c7 .mwash{display:none}
-/* The dotted ground. Drawn as a background rather than an SVG pattern on
-   purpose: tokens.css sets svg{fill:none} for the icon set, and a CSS
-   declaration beats a presentation attribute, so a <rect fill="url(#pattern)">
-   here would be painted with no fill at all. */
-.c7 .mgrid{position:absolute;inset:0;color:var(--tx);opacity:.13;
-  background-image:radial-gradient(currentColor 1px,transparent 1px);
-  background-size:14px 14px;
-  -webkit-mask-image:linear-gradient(to right,transparent,#000 55%);
-  mask-image:linear-gradient(to right,transparent,#000 55%)}
-.c7 .mchart{position:absolute;inset:auto 0 0;width:100%;height:62%;display:block;overflow:visible}
+/* ---- which tunnel -------------------------------------------------------- */
+.c7 .hd{display:flex;align-items:center;gap:10px}
+.c7 .fl{width:32px;height:32px;border-radius:8px;background:var(--s3);border:1px solid var(--ln);
+        display:grid;place-items:center;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);flex:none}
+.c7 .id{flex:1;min-width:0}
+.c7 .id b{display:block;font-size:15px;font-weight:500;letter-spacing:0;overflow:hidden;
+          text-overflow:ellipsis;white-space:nowrap}
+.c7 .id small{display:block;font-size:11px;color:var(--dim);margin-top:1px;line-height:1.45;
+          overflow-wrap:anywhere}
+.c7 .stt{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--mu);flex:none}
+.c7 .dot{width:7px;height:7px;border-radius:50%;flex:none;display:block;background:var(--ok);}
+.c7 .dot.wr{background:var(--wr)}
+.c7 .dot.off{background:var(--faint)}
 
+.c7 .kind{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.c7 .kind span{display:inline-flex;align-items:center;font-size:11.5px;font-weight:500;
+  padding:3px 8px;border-radius:6px;background:var(--sunk);color:var(--mu)}
+/* The preset: the one chip that is a choice rather than a fact about the
+   wiring. */
+.c7 .kind span.pr{color:var(--tx2)}
+.c7 .kind span.q,.c7 .kind span.s{background:transparent;border:1px solid var(--ln);color:var(--dim)}
+.c7 .kind span.q{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c7 .kind span.s.bad{color:var(--wr);border-color:color-mix(in srgb,var(--wr) 40%,transparent)}
+.c7 .kind .relay svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* The tunnel is up and its far service is not there. Said in words on the card
+   because every other reading on it is green and correct — the shape of this
+   failure is that nothing else looks wrong. */
+.c7 .nosvc{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
+  background:color-mix(in srgb, var(--wr) 12%, transparent);
+  border:1px solid color-mix(in srgb, var(--wr) 34%, transparent);
+  color:var(--tx2)}
+
+/* The two ends and the link between them: whole and lit while the tunnel is
+   up, broken when it is not. They sit at the foot of the column. */
+.c7 .ends{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:12px}
+.c7 .ends div{min-width:0;background:var(--sunk);border-radius:10px;padding:6px 10px}
+.c7 .ends small{display:block;font-size:10.5px;color:var(--dim)}
+.c7 .ends b{display:block;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c7 .ends em{font-style:normal;color:var(--dim);font-weight:400}
+.c7 .ends .wire{display:none}
+/* Stacked, the two ends sit side by side with the link between them. */
+@container pg (max-width:980px){
+  .c7 .ends{flex-direction:row;align-items:center;gap:8px}
+  .c7 .ends div{flex:1 1 0}
+  .c7 .ends div:last-child:not(:first-child){text-align:right}
+  .c7 .ends .wire{display:block;flex:0 0 26px;height:1px;
+    background:repeating-linear-gradient(90deg,var(--faint) 0 3px,transparent 3px 6px)}
+  .c7.st-online .ends .wire{background:var(--ok)}
+}
+
+/* ---- how it is doing now ------------------------------------------------- */
+.c7 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.c7 .tile{background:var(--sunk);border-radius:10px;padding:8px 10px;min-width:0}
+.c7 .tile small{display:block;font-size:10.5px;color:var(--dim)}
+.c7 .tile b{display:block;font-size:22px;font-weight:500;line-height:1.2;white-space:nowrap;
+  font-variant-numeric:tabular-nums;color:var(--tx)}
+.c7 .tile em{font-style:normal;font-size:11px;font-weight:400;color:var(--dim);margin-left:2px}
+.c7 .tile.bad b{color:var(--wr)}
+/* No reading is an absence, not a figure. */
+.c7 .tile.none b{color:var(--faint)}
+@container pg (max-width:420px){ .c7 .tile{padding:7px 7px} .c7 .tile b{font-size:18px} }
+
+.c7 .rate{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;
+  margin-top:10px;font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+.c7 .rate b{font-weight:500;color:var(--tx)}
+.c7 .now{display:inline-flex;gap:10px;white-space:nowrap;margin-right:auto}
+.c7 .now i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;background:var(--mc)}
+.c7 .now .u i{background:var(--tx);opacity:.45}
+.c7 .under{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;
+  font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.c7 .under b{font-weight:500;color:var(--tx2)}
+
+/* The chart takes what height the column has left. It has its own box, so it
+   never runs under a word. */
+.c7 .chart{flex:1;min-height:76px;margin-top:8px;position:relative}
+.c7 .chart .wait{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;color:var(--faint);
+  border:1px dashed var(--ln);border-radius:10px}
+.c7 .mchart{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 /* Nothing in the chart is stroked on its own account.
  *
  * tokens.css sets svg{stroke:currentColor} for the icon set, and fill and
@@ -72,52 +121,44 @@ body[data-t="light"] .c7.off{opacity:.92}   /* dimming white reads as a fault */
  * bottom, back up the left. It looked like an axis and was a mistake. The bars
  * had the same outline for the same reason. */
 .c7 .mchart{stroke:none}
-/* The line and the columns are the metric, so they are the metric's colour.
-   This rule beats the presentation attribute, and the one above, for the two
-   elements that are meant to carry a stroke. */
+/* The line is the metric, so it is the metric's colour. */
 .c7 .mchart path[stroke]{stroke:var(--mc)}
+.c7 .mchart .dn{opacity:.75}
+.c7 .mchart .up{opacity:.34}
+.c7 .mchart .upline{fill:none;stroke:var(--tx);stroke-width:1.5;opacity:.4}
 
-/* ---- the headline -------------------------------------------------------
- * The figure is the reason to look at the card, so it is the size of one. */
-/* Every card puts the same thing in the same place, whatever it has to say:
-   a tunnel with no ports and no location must line up with one that has both,
-   or a grid of them reads as a pile. Hence the fixed heights. */
-.c7 .headline{height:52px;margin-top:12px;display:flex;align-items:baseline;gap:8px;
-  font-size:46px;font-weight:500;line-height:1;
-  font-variant-numeric:tabular-nums;color:var(--tx)}
-.c7 .headline em{font-style:normal;font-size:14px;font-weight:500;letter-spacing:0;
-  color:var(--mu)}
-/* Vibrancy: over a translucent surface, flat grey at normal weight goes soft.
-   A little more colour and a little more weight is what keeps it readable. */
-.c7 .hcap{height:17px;margin-top:6px;font-size:11.5px;color:var(--mu);font-weight:500;
+/* ---- how the last day went ----------------------------------------------- */
+.c7 .lbl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:11.5px;color:var(--dim)}
+.c7 .lbl .r{margin-left:auto;font-variant-numeric:tabular-nums}
+.c7 .lbl b{font-weight:500;color:var(--tx)}
+.c7 .lbl .bad b{color:var(--wr)}
+.c7 .strip{display:flex;gap:2px;height:18px;margin-top:6px}
+.c7 .strip i{flex:1;min-width:0;border-radius:2px;background:var(--sunk)}
+.c7 .strip i.ok{background:color-mix(in srgb,var(--ok) 62%,transparent)}
+.c7 .strip i.wr{background:var(--wr)}
+.c7 .strip i.er{background:var(--er)}
+@container pg (max-width:420px){ .c7 .strip{gap:1px} }
+
+.c7 .ev{display:flex;gap:8px;align-items:center;margin-top:8px;padding:7px 10px;border-radius:8px;
+  background:var(--sunk);font-size:11.5px;color:var(--mu)}
+.c7 .ev i{width:6px;height:6px;border-radius:50%;flex:none;background:var(--faint)}
+.c7 .ev.warn i{background:var(--wr)}
+.c7 .ev.good i{background:var(--ok)}
+.c7 .ev.bad{background:color-mix(in srgb,var(--er) 10%,transparent)}
+.c7 .ev.bad i{background:var(--er)}
+.c7 .ev span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.c7 .ev b{font-weight:500;color:var(--tx2)}
+
+.c7 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:10px}
+.c7 .kv:empty{display:none}
+.c7 .kv span{display:block;min-width:0}
+.c7 .kv em{display:block;font-style:normal;font-size:10.5px;color:var(--dim)}
+.c7 .kv b{display:block;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* The chart's shape, as a two-state control in the card's own idiom. */
-.c7 .vw{display:flex;gap:1px;background:var(--sunk);border-radius:8px;padding:2px;flex:none}
-.c7 .vw button{width:24px;height:20px;border:0;border-radius:8px;background:transparent;
-  color:var(--dim);cursor:pointer;display:grid;place-items:center;
-  transition:background .2s ease,color .2s ease}
-.c7 .vw button.on{background:var(--s1);color:var(--tx);box-shadow:none}
-.c7 .vw .iB{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;
-  stroke-linecap:round;stroke-linejoin:round}
-.c7 .vw button[data-view="bars"] .iB{fill:currentColor;stroke:none}
-
-/* ---- the footer band ----------------------------------------------------
- * Opaque, so the chart never runs under the text: what changed on the left,
- * the shape of the window on the right. */
-.c7 .mfoot{position:relative;z-index:1;display:flex;align-items:center;gap:10px;
-  min-height:38px;padding:8px 24px;background:var(--glass-solid);
-  border-top:1px solid color-mix(in srgb,var(--tx) 6%,transparent);
-  font-size:12px;color:var(--mu)}
-.c7 .mfoot .sp2{flex:1}
-/* Left of the band: the bot relay, when there is one, and nothing when there
-   is not. It used to carry the change since the last reading, which is a
-   number that moves every few seconds and told nobody anything. */
-.c7 .relaymark{display:flex;align-items:center;min-width:26px}
-.c7 .mstats{display:flex;align-items:center;gap:8px;font-size:11px;flex:none}
-.c7 .mstats b{color:var(--tx2);font-weight:500;font-variant-numeric:tabular-nums}
-.c7 .mstats i{font-style:normal;opacity:.4}
-@container pg (max-width:520px){ .c7 .mstats{display:none} }
+/* ---- the limit and the actions, at the foot of the last column ----------- */
+.c7 .mfoot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;font-size:12px;color:var(--mu)}
+.c7 .mfoot:empty{padding-top:0}
 
 /* The traffic limit in the band: used / limit, the line under it, and the
    pencil that changes it. The line is the tunnel's state colour until it is
@@ -150,28 +191,29 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
  * a card cannot be allowed to go green because traffic rose while it was down.
  * The arrow carries the direction; the colour stays out of it. */
 .c7 .trend{display:inline-flex;align-items:center;gap:4px;flex:none;
-  font-size:11px;font-weight:500;color:var(--mu);font-variant-numeric:tabular-nums}
+  font-size:11px;font-weight:500;color:var(--mu)}
+.c7 .trend:empty{display:none}
 .c7 .trend svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
-@container pg (max-width:430px){ .c7 .trend{display:none} }
 
-/* The window sits at the end of the kind row, which is the one line on the
-   card with space to spare. It was in the footer band first, and that was
-   wrong for a reason worth keeping written down: the band already held
-   peak/low/avg, and the extra control pushed all three off the card — the
-   page-level container query that would have hidden them measures the page,
-   not the card, so a wide window full of narrow cards never triggered it.
-   A <button> rather than a wrapped <span>, because .kind styles its spans as
-   chips and this is a control, not a label. The menu is a child of the card:
-   .inner clips, and a dropdown clipped by its own row is not a dropdown. */
-.c7 .per{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;
-  padding:4px 8px;border:0;border-radius:8px;background:transparent;font:inherit;
-  font-size:10.5px;font-weight:500;color:var(--dim);cursor:pointer;white-space:nowrap;
+/* The chart's shape, as a two-state control in the card's own idiom. */
+.c7 .vw{display:flex;gap:1px;background:var(--sunk);border-radius:8px;padding:2px;flex:none}
+.c7 .vw button{width:24px;height:20px;border:0;border-radius:8px;background:transparent;
+  color:var(--dim);cursor:pointer;display:grid;place-items:center;
+  transition:background .2s ease,color .2s ease}
+.c7 .vw button.on{background:var(--s1);color:var(--tx);box-shadow:none}
+.c7 .vw .iB{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+.c7 .vw button[data-view="bars"] .iB{fill:currentColor;stroke:none}
+
+.c7 .per{flex:none;display:inline-flex;align-items:center;gap:4px;
+  padding:4px 6px;border:0;border-radius:8px;background:transparent;font:inherit;
+  font-size:11px;font-weight:500;color:var(--mu);cursor:pointer;white-space:nowrap;
   transition:background .2s ease,color .2s ease}
 .c7 .per:hover{background:var(--sunk);color:var(--tx2)}
 .c7 .per svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
-.c7 .permenu{position:absolute;right:16px;top:92px;z-index:6;min-width:142px;padding:4px;
+.c7 .permenu{position:absolute;right:0;top:100%;z-index:6;min-width:142px;padding:4px;
   background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:var(--lift);
   transform-origin:top right;transform:scale(.94) translateY(-4px);opacity:0;pointer-events:none;
   transition:transform .3s var(--spring),opacity .18s ease}
@@ -187,62 +229,11 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
    daily totals is not mistaken for a per-second reading. */
 .c7 .permenu i{display:block;padding:8px 10px 4px;font-style:normal;font-size:12px;
   font-weight:500;letter-spacing:0;color:var(--faint)}
-.c7 .hd{display:flex;align-items:center;gap:10px}
-.c7 .fl{width:30px;height:30px;border-radius:8px;background:var(--s3);border:1px solid var(--ln);
-        display:grid;place-items:center;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);flex:none}
-.c7 .id{flex:1;min-width:0}
-.c7 .id b{display:block;font-size:14.5px;font-weight:500;letter-spacing:0;overflow:hidden;
-          text-overflow:ellipsis;white-space:nowrap}
-.c7 .id small{display:block;font-size:11px;color:var(--dim);margin-top:1px;overflow:hidden;
-          text-overflow:ellipsis;white-space:nowrap}
-.c7 .stt{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--mu);flex:none}
-.c7 .dot{width:7px;height:7px;border-radius:50%;flex:none;display:block;background:var(--ok);}
-.c7 .dot.wr{background:var(--wr);animation:none;box-shadow:none}
-.c7 .dot.off{background:var(--faint);animation:none}
-@keyframes bp{0%{box-shadow:none}
-  70%{box-shadow:none}100%{box-shadow:none}}
-.c7 .kind{display:flex;gap:6px;height:22px;margin-top:12px;overflow:hidden}
-.c7 .kind span{font-size:12px;font-weight:500;letter-spacing:0;
-  padding:4px 8px;border-radius:6px;background:var(--sunk);color:var(--mu)}
-/* min-width:0 so the ports chip can actually give way. A flex item will not
-   shrink below its content without it, so a tunnel forwarding several ports
-   would push the window control off the row instead of ellipsising itself. */
-/* The preset: the one chip that is a choice rather than a fact about the
-   wiring, so it carries the accent where the others are grey. */
-.c7 .kind span.pr{color:var(--tx2);flex:none}
-.c7 .kind span.q{background:transparent;border:1px solid var(--ln);color:var(--dim);text-transform:none;
-  letter-spacing:0;font-weight:500;min-width:0;max-width:100%;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
-/* The tunnel is up and its far service is not there. Said in words on the card
-   because every other reading on it is green and correct — the shape of this
-   failure is that nothing else looks wrong. */
-.c7 .nosvc{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
-  background:color-mix(in srgb, var(--wr) 12%, transparent);
-  border:1px solid color-mix(in srgb, var(--wr) 34%, transparent);
-  color:var(--tx2)}
-.c7 .relay{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:500;
-  padding:4px 8px 4px 8px;border-radius:8px;background:var(--sunk);border:1px solid var(--ln);color:var(--tx2)}
-.c7 .relay svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.c7 .qual{display:flex;gap:8px;min-height:16px;margin-top:6px;font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
-.c7 .qual b{font-weight:500;color:var(--tx2)}
-.c7 .qual .bad,.c7 .qual .bad b{color:var(--wr, #d98a00)}
-.c7 .qual i{font-style:normal;color:var(--faint)}
-.c7 .lines em{font-style:normal;color:var(--dim);margin-right:4px}
-.c7 .lines{flex-wrap:wrap;row-gap:2px;min-height:18px;display:flex;align-items:center;gap:8px;margin-top:10px;
-  font-size:11.5px;color:var(--dim)}
-.c7 .lines .ip,.c7 .lines .pt{font-variant-numeric:tabular-nums;color:var(--mu)}
-.c7 .lines .sep{width:3px;height:3px;border-radius:50%;background:var(--faint);flex:none}
-/* The link between the two ends: whole and lit while the tunnel is up, broken
-   when it is not. */
-.c7 .lines .wire{position:relative;flex:0 1 32px;min-width:16px;height:6px;
-  background:repeating-linear-gradient(90deg,var(--faint) 0 3px,transparent 3px 6px) center/100% 1px no-repeat}
-.c7.st-online .lines .wire{background:linear-gradient(var(--ok),var(--ok)) center/100% 1px no-repeat}
-.c7.st-online .lines .wire::after{content:'';position:absolute;left:50%;top:0;width:6px;height:6px;
-  margin-left:-3px;border-radius:50%;background:var(--ok)}
-/* The actions, flush with the bottom edge — the band is the end of the card,
-   not something sitting near it. */
-.c7 .foot{position:relative;z-index:1;display:flex;align-items:center;gap:8px;
-  min-height:52px;padding:0 16px 0 24px;background:var(--glass-solid);font-size:11.5px;color:var(--mu)}
+
+/* The actions, the last thing on the card. */
+.c7 .foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;
+  border-top:1px solid color-mix(in srgb,var(--tx) 7%,transparent);font-size:11.5px;color:var(--mu)}
+.c7 .mfoot:empty + .foot{margin-top:auto}
 .c7 .foot .tot{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;
   color:var(--tx2);font-weight:500}
 .c7 .foot .tot i{font-style:normal;color:var(--dim);font-weight:400}
@@ -256,7 +247,8 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
 .map{border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:var(--s1)}
 
 /* The four service actions, in a sheet off the card's "more" button. */
-.c7 .card-more{position:absolute;right:16px;bottom:56px;z-index:6;min-width:150px;padding:4px;
+.c7 .card-more{position:absolute;right:16px;bottom:58px;z-index:6;width:min(400px,calc(100% - 32px));padding:4px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:var(--lift);
   transform-origin:bottom right;transform:scale(.94) translateY(4px);opacity:0;pointer-events:none;
   transition:transform .3s var(--spring),opacity .18s ease}
@@ -268,11 +260,9 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
 .c7 .card-more button span{width:14px;text-align:center;color:var(--dim);font-size:10px}
 .c7 .card-more button span{display:grid;place-items:center}
 .c7 .card-more button span svg{width:16px;height:16px;stroke-width:1.5}
-.c7 .card-more .sep2{height:1px;background:var(--ln);margin:4px 0}
+.c7 .card-more .sep2{grid-column:1/-1;height:1px;background:var(--ln);margin:4px 0}
 .c7 .card-more button.danger{color:var(--er)}
 .c7 .card-more button.danger span{color:var(--er)}
-
-/* the columns the server tiles draw */
 
 .emptybox{grid-column:1/-1;border:1px dashed var(--ln2);border-radius:18px;background:var(--s1);
   padding:44px 24px;text-align:center}
@@ -280,8 +270,3 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
 .emptybox span{display:block;font-size:12.5px;color:var(--mu);margin-top:8px;line-height:1.6}
 .emptybox code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
   background:var(--sunk);border-radius:6px;padding:1px 6px}
-
-/* No ping is an absence, not a figure: the dash stays where the number goes,
-   in the muted role, so the card does not lead with a big bar of nothing. */
-.c7 .headline.none{color:var(--faint)}
-.c7 .headline.none em{color:var(--dim)}
