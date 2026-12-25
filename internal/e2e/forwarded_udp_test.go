@@ -345,8 +345,9 @@ func TestPortProtocolOnTheMuxAndWebsocketTransports(t *testing.T) {
 	for _, transport := range []string{"tcpmux", "ws", "wss", "wsmux", "wssmux"} {
 		t.Run(transport, func(t *testing.T) {
 			t.Parallel()
-			// One backend address answering TCP and UDP both.
-			tcpBackend := startEchoBackend(t)
+			// One backend address answering TCP and UDP both, on a port that
+			// is free for both: an ephemeral TCP port may be taken on UDP.
+			tcpBackend := startEchoBackendAt(t, fmt.Sprintf("127.0.0.1:%d", freePort(t)))
 			udpBackend, err := net.ListenPacket("udp", tcpBackend.addr)
 			if err != nil {
 				t.Fatalf("cannot open the UDP side of the backend: %v", err)

@@ -77,7 +77,14 @@ type echoBackend struct {
 
 func startEchoBackend(t *testing.T) *echoBackend {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	return startEchoBackendAt(t, "127.0.0.1:0")
+}
+
+// startEchoBackendAt is startEchoBackend on an address of the caller's choice,
+// for a test that needs the same port on UDP too.
+func startEchoBackendAt(t *testing.T, addr string) *echoBackend {
+	t.Helper()
+	l, err := net.Listen("tcp", addr)
 	if err != nil {
 		t.Fatalf("cannot start the echo backend: %v", err)
 	}
