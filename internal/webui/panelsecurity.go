@@ -138,6 +138,10 @@ func withPanelSecurity(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
+		// Nothing is kept unless its handler says otherwise: every opening of
+		// the panel asks for its pages and its figures again. The files they
+		// load name their own rule, and are checked with the server each time.
+		h.Set("Cache-Control", "no-store")
 		// The pages are self-contained: no CDN, no external fonts, no remote
 		// images. frame-ancestors is X-Frame-Options for browsers that have
 		// moved on from it.

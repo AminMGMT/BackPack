@@ -71,9 +71,17 @@ function dress() {
 
 export function startSeason() {
   dress();
-  /* A panel left open over midnight changes with the day. */
-  let day = new Date().getDate();
-  setInterval(() => { if (new Date().getDate() !== day) { day = new Date().getDate(); dress(); } }, 30000);
+  /* A panel left open over midnight changes with the day. A phone or a laptop
+     brings a sleeping page back before its timers have run, so coming back to
+     it is looked at too. */
+  let day = new Date().toDateString();
+  const turn = () => {
+    const now = new Date().toDateString();
+    if (now !== day) { day = now; dress(); }
+  };
+  setInterval(turn, 30000);
+  document.addEventListener('visibilitychange', turn);
+  window.addEventListener('pageshow', turn);
 }
 
 /* The sign-in page has no main.js to call in: it is dressed on loading. */
