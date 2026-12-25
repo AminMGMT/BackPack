@@ -338,13 +338,13 @@ func ConnTestBestTable(b ConnTestBest) string {
 			measured = link // a gaming test measures no speed
 		}
 		row("Transport", ctKind(kind)+" "+ctNameOf(kind, tr), measured)
-		if b.UploadMbps > 0 {
-			row("Download", fmt.Sprintf("%.1f Mbps", b.Mbps), "sustained, verified receiver bytes")
-			row("Upload", fmt.Sprintf("%.1f Mbps", b.UploadMbps), "sustained, verified receiver bytes")
-		}
 		if b.PeakMbps > 0 {
-			row("Max download", fmt.Sprintf("%.1f Mbps", b.PeakMbps), "best second of both passes, up to 64 connections")
-			row("Max upload", fmt.Sprintf("%.1f Mbps", b.UploadPeakMbps), "best second of both passes, up to 64 connections")
+			row("Max download", fmt.Sprintf("%.1f Mbps", b.PeakMbps), "best second, up to 64 connections")
+			row("Max upload", fmt.Sprintf("%.1f Mbps", b.UploadPeakMbps), "best second, up to 64 connections")
+		}
+		if b.UploadMbps > 0 {
+			row("Avg download", fmt.Sprintf("%.1f Mbps", b.Mbps), "sustained, verified receiver bytes")
+			row("Avg upload", fmt.Sprintf("%.1f Mbps", b.UploadMbps), "sustained, verified receiver bytes")
 		}
 	} else {
 		row("Transport", "-", "nothing carried traffic steadily")

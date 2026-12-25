@@ -119,7 +119,8 @@ func TestTheGamingVerdictRecommendsTheLowestLatencyAndShowsNoSpeed(t *testing.T)
 		t.Fatalf("recommended %q at %v Mbps, want reverse kcp with no speed", best.Transport, best.Mbps)
 	}
 	table := ConnTestTable(results)
-	if !strings.Contains(table, "±3ms jitter") || !strings.Contains(table, "worst 60ms") || !strings.Contains(table, "0.0% lost") {
+	if !strings.Contains(table, "JITTER") || strings.Contains(table, "Mbps") ||
+		!strings.Contains(strings.Join(strings.Fields(table), " "), "±3ms 60ms 0.0%") {
 		t.Errorf("the table does not show what a game feels:\n%s", table)
 	}
 	if strings.Contains(ConnTestBestTable(best), "0.0 Mbps") {

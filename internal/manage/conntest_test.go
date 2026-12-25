@@ -275,12 +275,8 @@ func TestAConnectionTestOverLoopbackPassesEveryReverseTransport(t *testing.T) {
 		}
 	}
 
-	// Thirteen tunnels, each soaked and then measured both ways at two
-	// connection counts and once more in the second, reverse-order pass,
-	// under the race detector: about six minutes on a GitHub runner (347 to
-	// 357 seconds in the runs after the second pass landed, 231 to 243
-	// before it). Six was the budget, so every run sat on its edge again and
-	// one failed at 362 seconds with "the verdict never arrived". Nine leaves
+	// Thirteen tunnels, each soaked and then measured both ways, under the
+	// race detector: about four to six minutes on a GitHub runner. Nine leaves
 	// room; the CI step's -timeout is eleven.
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Minute)
 	defer cancel()

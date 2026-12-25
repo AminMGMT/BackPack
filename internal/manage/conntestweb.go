@@ -26,7 +26,7 @@ func ConnTestGamingRunTime() time.Duration {
 }
 
 // connTestRunLimit is the longest the tunnels can take to be judged: every
-// one of them using the whole of its speed budget in both passes. It is what
+// one of them using the whole of its speed budget. It is what
 // the kharej keeps its tunnels up for, where ConnTestRunTime is what a test
 // usually takes and the panel counts down from.
 //
@@ -48,62 +48,46 @@ func ctStabilityTime() time.Duration {
 // ctSpeedTunnels is how many tunnels the speed phase is counted for.
 func ctSpeedTunnels() int { return len(connTestReverse) - 1 + len(connTestDirect) + ctNativeCases() }
 
-// ctSpeedTunnelLimit is the most one tunnel's two speed passes take: the first
-// is cut off at ctSpeedBudget, and the second measures each direction once,
-// with time for its connections to open.
-func ctSpeedTunnelLimit() time.Duration {
-	return ctSpeedBudget + ctSpeedSecondPass() + 10*time.Second
-}
+// ctSpeedTunnelLimit is the most one tunnel's speed test takes, cut off at
+// ctSpeedBudget, with room on top: an older Iran server measures some tunnels
+// a second time, and the kharej must not stop its tunnels before it is done.
+func ctSpeedTunnelLimit() time.Duration { return ctSpeedBudget + 25*time.Second }
 
 // ConnTestSpeedTime estimates the serial speed phase for healthy tunnels:
-// both directions at every connection count, then both once more in the
-// second pass.
+// both directions at every connection count, once each.
 func ConnTestSpeedTime(tunnels int) time.Duration {
-	return time.Duration(tunnels)*ctSpeedFirstPass() +
-		time.Duration(min(tunnels, ctSpeedContenders))*ctSpeedSecondPass()
+	return time.Duration(tunnels) * ctSpeedOneTunnel()
 }
 
 // ConnTestSpeedLeft estimates what is left of the speed phase from the rows'
 // phases, or 0 when it has not started.
 func ConnTestSpeedLeft(phases []string) time.Duration {
-	first, second := 0, 0
+	left := 0
 	started := false
 	for _, p := range phases {
 		switch p {
 		case "speed-queued":
-			first, second = first+1, second+1
+			left++
 		case "speed":
 			started = true
-			first, second = first+1, second+1
-		case ctPhaseAgain, ctPhaseSecond:
-			started = true
-			second++
+			left++
 		}
 	}
 	if !started {
 		return 0
 	}
-	// Only the leaders are measured twice.
-	return time.Duration(first)*ctSpeedFirstPass() +
-		time.Duration(min(second, ctSpeedContenders))*ctSpeedSecondPass()
+	return ConnTestSpeedTime(left)
 }
 
-// ConnTestSpeedPhase is a phase in which a row is being measured, in either
-// pass.
-func ConnTestSpeedPhase(phase string) bool { return phase == "speed" || phase == ctPhaseSecond }
-
-// ctSpeedFirstPass and ctSpeedSecondPass are what one healthy tunnel's two
-// speed passes take.
+// ctSpeedOneTunnel is what one healthy tunnel's speed test takes.
 //
-// The first pass is counted at one stage past the ones that always run: a
-// healthy tunnel climbs past sixteen connections on a fast path and stops
-// there or at the next. Counting all of ctSpeedStages would put most tests
-// minutes behind their countdown.
-func ctSpeedFirstPass() time.Duration {
+// It is counted at one stage past the ones that always run: a healthy tunnel
+// climbs past sixteen connections on a fast path and stops there or at the
+// next. Counting all of ctSpeedStages would put most tests minutes behind
+// their countdown.
+func ctSpeedOneTunnel() time.Duration {
 	return time.Duration(2*(ctSpeedAlways+1))*(ctSpeedWarmup+ctSpeedMaximum) + time.Second
 }
-
-func ctSpeedSecondPass() time.Duration { return 2*(ctSpeedWarmup+ctSpeedMaximum) + time.Second }
 
 // ConnTestName is a tested transport's name as the menus print it: "TCP MUX",
 // "KCP FEC", "Iran→Kharej".

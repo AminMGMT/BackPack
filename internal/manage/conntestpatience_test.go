@@ -61,25 +61,6 @@ func TestADeadTunnelIsGivenUpOn(t *testing.T) {
 	}
 }
 
-func TestOnlyTheFastestAreMeasuredAgain(t *testing.T) {
-	if got := ctContenders(map[int]ctSpeedResult{3: {download: 10}}); len(got) != 0 {
-		t.Errorf("one row has nothing to be compared with: %v", got)
-	}
-	speeds := map[int]ctSpeedResult{}
-	for i := range ctSpeedContenders + 3 {
-		speeds[i] = ctSpeedResult{download: float64(i + 1)}
-	}
-	got := ctContenders(speeds)
-	if len(got) != ctSpeedContenders {
-		t.Fatalf("%d contenders", len(got))
-	}
-	for i := range speeds {
-		if got[i] != (i >= 3) {
-			t.Errorf("row %d with %v Mb/s: again=%v", i, speeds[i].download, got[i])
-		}
-	}
-}
-
 // The verdict of a whole test with long details is well past 8 KB.
 func TestALongVerdictArrivesWhole(t *testing.T) {
 	port := ctPickPort(map[int]bool{}, true)

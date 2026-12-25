@@ -72,7 +72,7 @@ func TestTheConnectionTestAcrossARealPath(t *testing.T) {
 			if os.Getenv("ONLY") == "" && len(results) != len(connTestReverse)+len(connTestDirect)+ctNativeCases()+2 {
 				t.Fatalf("%d results\n%s", len(results), out)
 			}
-			if !strings.Contains(string(out), "Works Steadily:") {
+			if !strings.Contains(string(out), "STEADY") {
 				t.Errorf("the kharej did not print the verdict\n%s", out)
 			}
 			for _, r := range results {

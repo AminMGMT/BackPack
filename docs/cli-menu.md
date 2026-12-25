@@ -39,6 +39,15 @@ most one echo in a hundred. The best one is ranked by latency: the average round
 trip, plus twice the jitter, plus ten milliseconds for every percent lost. The
 whole run is about two minutes, and it combines with *Only Some*.
 
+**Reading the screen.** While the test runs, the line over the table says which
+part is going — the stability check, or the speed test and the tunnel it is on —
+and for how long. Every healthy tunnel is speed tested once. Its row then shows
+**MAX ↓** and **MAX ↑**, the best one second it carried each way, in Mb/s. The
+verdict lists the steady tunnels fastest first (by average speed), each with its
+maximum and average, and UDP tunnels with a dash: they are not speed tested. On
+a short terminal the live table leaves some rows out and counts them on its last
+line; the verdict always lists every one.
+
 **Testing only some transports.** After the preset, the Iran side asks *All* or
 *Only Some*. For *Only Some* it lists every transport by its id and takes a
 comma-separated list: `tcp, wsmux, kcp`. A name that two kinds share (`pck`,

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/backpack/backpack/internal/tui"
 )
@@ -136,20 +137,36 @@ func (b *ctPathBoard) update(i int, p ConnTestPath) {
 	}
 }
 
+// ctSuiteSummary sets the two IP paths of a suite side by side. A single path
+// has said everything in its own table.
 func ctSuiteSummary(out io.Writer, paths []ConnTestPath) {
-	fmt.Fprintln(out, "\nIP path comparison:")
+	if len(paths) < 2 {
+		return
+	}
+	fmt.Fprintln(out, "\nIP PATHS\n"+ctRule())
 	for _, p := range paths {
-		fmt.Fprintf(out, "  %s · %s · %s", p.Family, p.Host, p.State)
+		fmt.Fprintf(out, "  %-4s %s · %s", p.Family, p.Host, p.State)
 		if p.Error != "" {
 			fmt.Fprintf(out, " · %s", p.Error)
 		}
 		if p.Best.Transport != "" {
-			fmt.Fprintf(out, " · %s · down %.2f / up %.2f Mb/s · %d ms", p.Best.Transport, p.Best.Mbps, p.Best.UploadMbps, p.Best.RTTms)
+			fmt.Fprintf(out, " · %s", ctBestLine(p.Best))
 		}
 		fmt.Fprintln(out)
 	}
 	best := ConnTestSuiteBest(paths)
 	if best.Transport != "" {
-		fmt.Fprintf(out, "Recommended: %s · %s · %s\n", best.Family, best.Host, best.Transport)
+		kind, tr, _ := strings.Cut(best.Transport, " ")
+		fmt.Fprintf(out, "Recommended: %s %s over %s (%s)\n", ctKind(kind), ctNameOf(kind, tr), best.Family, best.Host)
 	}
+}
+
+// ctBestLine is a path's best tunnel in one line.
+func ctBestLine(b ConnTestBest) string {
+	kind, tr, _ := strings.Cut(b.Transport, " ")
+	line := ctKind(kind) + " " + ctNameOf(kind, tr)
+	if down := max(b.PeakMbps, b.Mbps); down > 0 {
+		line += fmt.Sprintf(" · max ↓ %.1f ↑ %.1f Mbps", down, max(b.UploadPeakMbps, b.UploadMbps))
+	}
+	return line + fmt.Sprintf(" · %dms", b.RTTms)
 }

@@ -182,8 +182,7 @@ function runPane(v) {
 
 function settled(v) {
   const live = (v.rows || []).filter(r => r.status !== 'skipped');
-  const speed = live.find(r => r.phase === 'speed' || r.phase === 'speed-second');
-  if (speed && speed.phase === 'speed-second') return `Speed, second pass in reverse order: ${esc(speed.name)} — ${live.filter(r => r.phase === 'speed-again').length} to go.`;
+  const speed = live.find(r => r.phase === 'speed');
   if (speed) return `Measuring download and upload on ${esc(speed.name)} — ${live.filter(r => r.phase === 'speed-queued').length} healthy tunnels waiting.`;
   const done = live.filter(r => r.status !== 'testing').length;
   return live.length ? `${done} of ${live.length} transports judged.`
@@ -279,7 +278,7 @@ function fillRow(n, r) {
   nb.textContent = r.name;
   nb.title = r.name;
   const sm = n.querySelector('.nm small');
-  sm.textContent = r.detail || (r.uploadMbps ? 'max: best second of both passes' : '');
+  sm.textContent = r.detail || (r.uploadMbps ? 'max: best second of the speed test' : '');
   sm.title = r.detail || '';
   n.querySelector('.bar i').style.setProperty('--w', (share * 100).toFixed(1) + '%');
   n.querySelector('.ec').textContent = r.status === 'skipped' ? '—' : `${testing ? r.tried : r.ok}/${total}`;
@@ -289,7 +288,7 @@ function fillRow(n, r) {
     r.mbps ? `<span>↓ ${rate(r.mbps, r.peakMbps)}</span>` : '',
     r.uploadMbps ? `<span>↑ ${rate(r.uploadMbps, r.uploadPeakMbps)}</span>` : '',
   ].join('');
-  n.querySelector('.st').textContent = r.phase === 'speed' || r.phase === 'speed-second' ? 'Speed test' : r.phase === 'speed-queued' ? 'Queued' : statusWord(r.status);
+  n.querySelector('.st').textContent = r.phase === 'speed' ? 'Speed test' : r.phase === 'speed-queued' ? 'Queued' : statusWord(r.status);
 }
 
 function emptyRight(st) {
