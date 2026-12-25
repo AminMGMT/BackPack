@@ -80,16 +80,13 @@ var (
 //go:embed assets/sw.js
 var serviceWorkerJS []byte
 
-// iconSVG is the header's backpack mark on the panel's dark ground, as a file.
-var iconSVG = []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#141415"/>
-  </linearGradient></defs>
-  <rect width="128" height="128" rx="30" fill="url(#g)"/>
-  <g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M46 38v-4a18 18 0 0 1 36 0v4"/>
-    <path d="M32 46h64a9 9 0 0 1 9 9v36a13 13 0 0 1-13 13H36a13 13 0 0 1-13-13V55a9 9 0 0 1 9-9z"/>
-    <path d="M51 72h26"/>
+// iconSVG is the Backpack mark, a pack with a terminal prompt cut out of it, on
+// its own dark tile. assets/icons/generate.py draws the same shape as PNG.
+var iconSVG = []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="23" fill="#0b0b0d"/>
+  <g transform="translate(0 4)">
+    <path fill="none" stroke="#ff6a2b" stroke-width="6" stroke-linecap="round" d="M38 22v-5c0-10 24-10 24 0v5"/>
+    <path fill="#ff6a2b" fill-rule="evenodd" d="M38 21h24a19 19 0 0 1 19 19v27a19 19 0 0 1-19 19H38a19 19 0 0 1-19-19V40a19 19 0 0 1 19-19zM36.5 40.2l12 11a3.75 3.75 0 0 1 0 5.6l-12 11a3.75 3.75 0 0 1-5-5.6l9-8.2-9-8.2a3.75 3.75 0 0 1 5-5.6zM52 64.25h15a3.75 3.75 0 0 1 0 7.5H52a3.75 3.75 0 0 1 0-7.5z"/>
   </g>
 </svg>`)
 

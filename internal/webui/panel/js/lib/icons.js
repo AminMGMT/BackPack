@@ -7,7 +7,7 @@
 
 /* Not exported: callers name an icon, they do not reach into the table. */
 const ICONS = {
-  pack:   '<path d="M8 6V5a4 4 0 018 0v1"/><path d="M5 8h14a2 2 0 012 2v8a3 3 0 01-3 3H6a3 3 0 01-3-3v-8a2 2 0 012-2z"/><path d="M9 12h6"/>',
+  pack:   '<g transform="scale(.2857) translate(-8 -4)"><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M38 22v-5c0-10 24-10 24 0v5"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M38 21h24a19 19 0 0 1 19 19v27a19 19 0 0 1-19 19H38a19 19 0 0 1-19-19V40a19 19 0 0 1 19-19zM36.5 40.2l12 11a3.75 3.75 0 0 1 0 5.6l-12 11a3.75 3.75 0 0 1-5-5.6l9-8.2-9-8.2a3.75 3.75 0 0 1 5-5.6zM52 64.25h15a3.75 3.75 0 0 1 0 7.5H52a3.75 3.75 0 0 1 0-7.5z"/></g>',
   burger: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   close:  '<path d="M18 6L6 18M6 6l12 12"/>',
   chev:   '<path d="M9 18l6-6-6-6"/>',
