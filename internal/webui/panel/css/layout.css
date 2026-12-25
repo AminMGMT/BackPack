@@ -104,15 +104,17 @@
    queries measuring a width the content no longer has. */
 .panel{max-width:1100px;margin:0 auto}
 .panel .stickH{position:sticky;top:0;z-index:40;margin:0 calc(-1*clamp(12px,3vw,24px));
-  padding:0 clamp(12px,3vw,24px);background:var(--bg)}
+  padding:0 clamp(12px,3vw,24px);background:color-mix(in srgb,var(--bg) 72%,transparent);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .panel .stickH .HH{background:transparent}
 .panel .sectitle{display:flex;align-items:center;gap:9px;margin:22px 0 11px}
-.panel .sectitle h3{font-size:12px;font-weight:600;letter-spacing:0;color:var(--dim)}
+.panel .sectitle h3{font-size:12.5px;font-weight:620;letter-spacing:0;color:var(--mu)}
 .panel .sectitle .ln{flex:1;height:1px;background:var(--ln)}
 
 /* resources — V3 */
 .panel .RZ{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);
-  border:1px solid var(--ln);border-radius:15px;overflow:hidden}
+  border:1px solid var(--ln);border-top-color:var(--glass-edge);border-radius:var(--r-card);overflow:hidden;
+  box-shadow:var(--glass-lift)}
 @container pg (max-width:1000px){ .panel .RZ{grid-template-columns:repeat(2,1fr)} }
 /* Two across, never one.
  *
@@ -133,12 +135,14 @@
 
 /* tunnels */
 .panel .sech2{display:flex;align-items:center;gap:11px;margin:22px 0 12px}
-.panel .sech2 h2{font-size:17px;font-weight:600;letter-spacing:-.028em}
+.panel .sech2 h2{font-size:21px;font-weight:600;letter-spacing:-.028em}
 .panel .sech2 .cnt{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:9px;background:var(--sunk);color:var(--mu)}
 .panel .sech2 .sp{flex:1}
 .panel .sech2 .sb{font:inherit;font-size:12.5px;font-weight:590;padding:9px 15px;border-radius:11px;cursor:pointer;
   background:var(--s1);border:1px solid var(--ln);color:var(--tx)}
-.panel .sech2 .sb.primary{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.panel .sech2 .sb:hover{border-color:var(--ln3)}
+.panel .sech2 .sb.primary{background:var(--tx);color:var(--bg);border-color:var(--tx);
+  box-shadow:0 10px 22px -12px color-mix(in srgb,var(--tx) 55%,transparent)}
 .panel .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(322px,1fr));gap:14px}
 @container pg (max-width:700px){ .panel .grid3{grid-template-columns:1fr} }
 @container pg (max-width:520px){

@@ -28,7 +28,7 @@ try { fontSize = Number(localStorage.getItem('bp_term_fs')) || 13; } catch (e) {
 const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 
 /* The panel's palette, as an xterm theme. The sixteen ANSI colours are tuned
-   per ground, because a yellow that reads on #070707 disappears on #f2f2f2. */
+   per ground, because a yellow that reads on the dark one disappears on the light one. */
 function theme() {
   const light = document.body.dataset.t === 'light';
   const ac = css('--ac') || css('--tx');

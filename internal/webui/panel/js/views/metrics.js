@@ -11,7 +11,7 @@
 
 import { $$, esc } from '../lib/dom.js';
 import { isUp, isStopped, stateLabel, stateTone } from '../lib/tstate.js';
-import { bytes, speed, ago, kindLabel, flag } from '../lib/format.js';
+import { bytes, speed, ago, kindLabel, flagMark } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
@@ -304,7 +304,7 @@ export async function metricsView(ctx) {
         const t = store.tunnel(name);
         if (!t) return;
         const fl = root.querySelector('.dh .fl');
-        if (fl) fl.textContent = flag(t.peerCountry) || flag(t.country) || '·';
+        if (fl) fl.innerHTML = flagMark(t);
         const ttl = root.querySelector('.dh .ttl > div');
         if (ttl) ttl.textContent = name;
         const sub = root.querySelector('.dh .ttl small');

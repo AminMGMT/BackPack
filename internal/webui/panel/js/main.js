@@ -22,7 +22,7 @@ function setTheme(t) {
   /* The browser paints the address bar and the notch from this, so it has to
      follow the ground rather than stay at whatever the markup shipped with. */
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'light' ? '#f2f2f2' : '#070707');
+  if (meta) meta.setAttribute('content', t === 'light' ? '#f3f4f7' : '#08090b');
   markAppearance();
 }
 

@@ -4,7 +4,7 @@
  */
 
 import { $, $$, el, esc, copyText } from '../lib/dom.js';
-import { flag, kindLabel } from '../lib/format.js';
+import { kindLabel, flagMark } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
@@ -127,7 +127,7 @@ export async function logsView(ctx) {
     bind: async (root, close) => {
       /* The header is the card's, so the dialog is obviously about that tunnel. */
       const fl = root.querySelector('.dh .fl');
-      if (fl) fl.textContent = flag(t?.peerCountry) || flag(t?.country) || '·';
+      if (fl) fl.innerHTML = flagMark(t);
       const ttl = root.querySelector('.dh .ttl > div');
       if (ttl) ttl.textContent = name;
       const sub = root.querySelector('.dh .ttl small');

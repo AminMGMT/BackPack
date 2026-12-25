@@ -18,9 +18,9 @@ const OFFLINE = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Backpack · Offline</title>
 <style>
-  :root{color-scheme:dark light;--bg:#070707;--s1:#111111;--ln:rgba(255,255,255,.1);
+  :root{color-scheme:dark light;--bg:#08090b;--s1:#111216;--ln:rgba(255,255,255,.1);
     --tx:#fafafa;--dim:#8e8e8e}
-  @media (prefers-color-scheme:light){:root{--bg:#f2f2f2;--s1:#ffffff;--ln:rgba(0,0,0,.1);
+  @media (prefers-color-scheme:light){:root{--bg:#f3f4f7;--s1:#ffffff;--ln:rgba(0,0,0,.1);
     --tx:#0a0a0a;--dim:#6b6b6b}}
   body{margin:0;min-height:100vh;display:grid;place-items:center;
     padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));

@@ -9,7 +9,7 @@
 
 import { $, delegate, esc } from '../lib/dom.js';
 import { isUp, stateLabel, stateTone, serviceDown } from '../lib/tstate.js';
-import { bytes, speed, kindLabel, flag } from '../lib/format.js';
+import { bytes, speed, kindLabel, flagMark } from '../lib/format.js';
 import * as store from '../store.js';
 import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
@@ -244,7 +244,7 @@ function card(t, idx) {
 <div class="inner">
 ${field(t, idx)}
   <div class="hd">
-    <div class="fl">${flag(t.peerCountry) || flag(t.country) || GLOBE}</div>
+    <div class="fl">${flagMark(t)}</div>
     <div class="id">
       <b>${esc(t.name)}</b>
       <!-- The address is the fallback, not a dash. A location comes from a
@@ -408,8 +408,6 @@ const ACTION_DONE = {
 /* The traffic limit, in the card's bottom band: what has been used of it, as
  * a figure and a line, and the button that changes it. On the Iran end only —
  * the one a limit is set on. With none set it says so, with the same button. */
-/* Stands where the flag goes until the far end's country is known. */
-const GLOBE = '<svg class="iA" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg>';
 /* A gauge, not a second pencil: the card's own pencil edits the tunnel. */
 const LIMIT = '<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M4.5 18a9 9 0 1115 0"/></svg>';
 function quotaMeter(t) {

@@ -9,7 +9,7 @@
 
 import { $$, el, esc } from '../lib/dom.js';
 import { NUMERIC } from '../lib/numeric.js';
-import { kindLabel, flag } from '../lib/format.js';
+import { kindLabel, flagMark } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
@@ -587,7 +587,7 @@ export async function editView(ctx) {
     pick: '.dlg',
     bind: async (root, close) => {
       const fl = root.querySelector('.dh .fl');
-      if (fl) fl.textContent = flag(t?.peerCountry) || '·';
+      if (fl) fl.innerHTML = flagMark(t);
       const ttl = root.querySelector('.dh .ttl input, .dh .ttl > div');
       if (ttl) { if ('value' in ttl) ttl.value = name; else ttl.textContent = name; }
       const sub = root.querySelector('.dh .ttl small');

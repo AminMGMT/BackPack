@@ -89,6 +89,11 @@ Not a release yet: the version and date are set when it is tagged.
   gathers Settings, Maintenance, Health check, Alerts and Support, with its own
   tools under *Tunnels*, *Watch* and *This server*. Tunnel cards are all one
   width, and the traffic limit has its own icon instead of a second pencil.
+- **The panel looks fresher, in the same style.** One corner radius for every
+  card, cards lit from above with a soft shadow, brighter secondary text in both
+  themes, larger figures, meters in the accent colour and a header the page
+  blurs under. Opening Logs, Statistics or Edit no longer changes the colours
+  of the page behind.
 
 ## v2.1.0 — 2026-12-19
 

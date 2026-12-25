@@ -10,13 +10,14 @@
 .c7{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);
     backdrop-filter:var(--glass-blur);
     border:1px solid var(--ln);border-top-color:var(--glass-edge);
-    border-radius:28px;position:relative;overflow:hidden;
+    border-radius:var(--r-card);position:relative;overflow:hidden;
     display:flex;flex-direction:column;min-height:344px;
     box-shadow:var(--glass-lift);
     transition:border-color .3s var(--spring),transform .12s ease-out}
-.c7:hover{border-color:var(--ln2)}
+.c7:hover{border-color:var(--ln2);transform:translateY(-2px)}
 .c7.warn{border-color:color-mix(in srgb,var(--wr) 34%,transparent)}
 .c7.off{opacity:.78}
+body[data-t="light"] .c7.off{opacity:.92}   /* dimming white reads as a fault */
 .c7 .inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;
   padding:19px 22px 16px;pointer-events:none;overflow:hidden}
 /* Only the controls take the pointer; the rest of the content lets the card

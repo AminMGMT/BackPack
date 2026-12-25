@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#070707">
+<meta name="theme-color" content="#08090b">
 <link rel="manifest" href="__BASE_PATH__/manifest.json">
 <link rel="icon" href="__BASE_PATH__/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="__BASE_PATH__/icons/apple-touch-icon.png">
@@ -27,7 +27,7 @@
       document.body.dataset.t=t;
       if(a && a!=='none') document.body.dataset.accent=a;
       var m=document.querySelector('meta[name="theme-color"]');
-      if(m) m.setAttribute('content', t==='light' ? '#f2f2f2' : '#070707');
+      if(m) m.setAttribute('content', t==='light' ? '#f3f4f7' : '#08090b');
     });
   })();
 </script>
@@ -42,15 +42,15 @@
   body[data-t="dark"]{--ok:#4cc38a;--wr:#e5a33d;--er:#e5484d}
   body[data-t="light"]{--ok:#16a34a;--wr:#b45309;--er:#dc2626}
   body[data-t="dark"]{
-    --bg:#070707;--s1:#111111;--s2:#181818;--s3:#1f1f1f;
-    --ln:rgba(255,255,255,.08);--ln2:rgba(255,255,255,.15);--ln3:rgba(255,255,255,.3);
-    --tx:#fafafa;--tx2:#dcdcdc;--mu:#8e8e8e;--dim:#606060;--faint:#3d3d3d;
-    --sunk:rgba(255,255,255,.05);--field:#0c0c0c;}
+    --bg:#08090b;--s1:#111216;--s2:#17191e;--s3:#20222a;
+    --ln:rgba(255,255,255,.075);--ln2:rgba(255,255,255,.14);--ln3:rgba(255,255,255,.3);
+    --tx:#f6f7f9;--tx2:#d9dbe1;--mu:#a0a3ad;--dim:#7b7e88;--faint:#464952;
+    --sunk:rgba(255,255,255,.055);--field:#0b0c0f;}
   body[data-t="light"]{
-    --bg:#f2f2f2;--s1:#ffffff;--s2:#fafafa;--s3:#f4f4f4;
-    --ln:rgba(0,0,0,.09);--ln2:rgba(0,0,0,.16);--ln3:rgba(0,0,0,.34);
-    --tx:#0a0a0a;--tx2:#2e2e2e;--mu:#6b6b6b;--dim:#949494;--faint:#c4c4c4;
-    --sunk:rgba(0,0,0,.045);--field:#ffffff;}
+    --bg:#f3f4f7;--s1:#ffffff;--s2:#fafbfc;--s3:#f1f2f5;
+    --ln:rgba(16,20,40,.09);--ln2:rgba(16,20,40,.16);--ln3:rgba(16,20,40,.32);
+    --tx:#0d0e12;--tx2:#2c2f37;--mu:#585c66;--dim:#747884;--faint:#bfc2ca;
+    --sunk:rgba(16,20,40,.045);--field:#ffffff;}
   /* The signal accent marks live readings in the panel; this page has none,
      so it leaves the mark and the button in the ramp. */
   body{--ac:var(--tx);--ac-on:var(--bg)}

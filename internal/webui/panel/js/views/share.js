@@ -4,7 +4,7 @@
  */
 
 import { esc } from '../lib/dom.js';
-import { flag } from '../lib/format.js';
+import { flagMark } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
@@ -18,7 +18,7 @@ export function shareView(ctx) {
     bind: async (root, close) => {
       const t = store.tunnel(name);
       const fl = root.querySelector('.dh .fl');
-      if (fl) fl.textContent = flag(t?.peerCountry) || flag(t?.country) || '·';
+      if (fl) fl.innerHTML = flagMark(t);
       const sub = root.querySelector('.dh .ttl small');
       if (sub) sub.textContent = name;
       const body = root.querySelector('#shareBody');
