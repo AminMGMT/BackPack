@@ -185,7 +185,7 @@ function proxyCard(p, test) {
   return `<div class="tl-card mg-tool mg-sq" id="mgProxy">
     <div class="mg-h"><span class="ic">${I.proxy}</span><div><b>Built-in Proxy</b><small>SOCKS5 / HTTP over a tunnel</small></div>
       <span class="tl-pill ${state[0]}"><i></i>${esc(state[1])}</span></div>
-    ${seg}${body}
+    ${seg}<div class="px-body">${body}</div>
   </div>`;
 }
 
@@ -230,7 +230,7 @@ function tuneCard(t) {
     <div><div class="tl-note"><b>High concurrency</b> ${esc(highConcurrencyText(t))}. Widens source ports. No restarts.</div>
     <div class="tl-actions"><button type="button" class="tl-btn" id="tuneHC" ${dis}>${t?.highConcurrency ? 'Restore the original range' : 'Turn on high concurrency'}</button></div></div>
     </div>
-    <pre class="tl-out" id="tuneOut" hidden></pre>
+    <pre class="tl-out" id="tuneOut">What an action changes is listed here.</pre>
   </div>`;
 }
 
@@ -257,7 +257,7 @@ export function manageView(ctx) {
     <div class="mg-doors">${DOORS.map(d =>
       `<button type="button" class="mg-door" data-to="${d.to}"><b>${d.label}</b><small>${d.note}</small></button>`).join('')}</div>
     ${group('Tunnels')}
-    <div class="mg-grid" id="mgGrid"><div class="tl-card tl-loading">Reading this server…</div></div>
+    <div class="mg-grid" id="mgGrid"><div class="tl-card mg-sq tl-loading">Reading this server…</div><div class="tl-card mg-sq tl-loading"></div></div>
     ${group('Watch')}
     <div class="mg-grid" id="mgInsight"></div>
     ${group('This server')}
@@ -345,7 +345,6 @@ export function manageView(ctx) {
       if (c) c.outerHTML = tuneCard(st.tuning);
       const out = $('#tuneOut', view);
       if (out && (r.lines?.length || r.reserved)) {
-        out.hidden = false;
         out.textContent = r.lines?.length ? r.lines.join('\n') : `Reserved ports: ${r.reserved}`;
       }
       toast(action === 'restore' ? 'The original port range is back.' : action === 'highconc' ? 'High concurrency is on.' : 'The optimizations are applied.');
