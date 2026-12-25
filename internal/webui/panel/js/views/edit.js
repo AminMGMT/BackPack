@@ -598,7 +598,26 @@ export async function editView(ctx) {
       try {
         settings = await api.tunnelSettings(name);
         if (settings.kind === 'direct') { settings = settings.direct || {}; direct = true; }
-      } catch (e) { oops(e); }
+      } catch (e) {
+        /* The fields still hold the template's starting values, which are not
+           this tunnel's, so there is nothing here that may be saved. */
+        const panes = root.querySelector('.panes');
+        if (panes) panes.textContent = 'The settings of this tunnel could not be read. Close this and try again.';
+        root.querySelectorAll('.tabs > button, .save, [data-save], .primary').forEach(b => { b.disabled = true; });
+        oops(e);
+        ctx.setTeardown(close);
+        return;
+      }
+
+      /* The count beside the Ports tab, from the field it counts. */
+      const countPorts = () => {
+        const badge = root.querySelector('.tabs .n');
+        const field = root.querySelector('[name="ports"]');
+        if (!badge || !field) return;
+        const n = field.value.split(',').filter(s => s.trim()).length;
+        badge.textContent = n ? String(n) : '';
+      };
+      root.addEventListener('input', countPorts);
 
       if (direct) {
         /* Only History stays in the tab row; the reverse tabs have no pane. */
@@ -648,6 +667,7 @@ export async function editView(ctx) {
       }
 
       if (direct) directBaseline.set(root, readDirect(root));
+      countPorts();
 
       /* Tabs and drawers are the preview's own handlers, rebound in screen.js. */
 
