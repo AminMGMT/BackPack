@@ -75,6 +75,8 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **A new Backpack logo**, a pack with a terminal prompt, on the panel, its
+  sign-in pages, the browser tab, the installed app's icon and the README cover.
 - **Panel: the Assistant page sets up the AI you use.** Pick your app and copy
   its own command or file, with the SSH key step first; a web chat that cannot
   run a local server is given the report to paste.

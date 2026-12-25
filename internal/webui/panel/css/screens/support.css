@@ -131,7 +131,7 @@ body[data-t="light"]{--field:#ffffff}
 .dlg .bodyS{padding:20px 20px 16px;text-align:center}
 .dlg .bodyS .mkS{width:52px;height:52px;border-radius:16px;background:var(--tx);color:var(--bg);
   display:grid;place-items:center;margin:0 auto 16px;position:relative}
-.dlg .bodyS .mkS svg{width:26px;height:26px}
+.dlg .bodyS .mkS svg{width:34px;height:34px}
 .dlg .bodyS .mkS .stS{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;
   background:var(--s1);border:1px solid var(--ln2);display:grid;place-items:center;color:var(--tx)}
 .dlg .bodyS .mkS .stS svg{width:11px;height:11px;fill:currentColor;stroke:none;

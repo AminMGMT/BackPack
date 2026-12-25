@@ -31,13 +31,14 @@ const OFFLINE = `<!doctype html>
   .mark{width:46px;height:46px;margin:0 auto 14px;border-radius:14px;display:grid;place-items:center;
     background:var(--tx);color:var(--bg)}
   svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .mark svg{width:30px;height:30px}
   h1{font-size:20px;font-weight:500;margin:0 0 6px}
   p{font-size:12.5px;line-height:1.6;color:var(--dim);margin:0 0 20px}
   button{width:100%;height:44px;border:0;border-radius:10px;cursor:pointer;
     font:inherit;font-size:13.5px;font-weight:500;color:var(--bg);background:var(--tx)}
 </style></head>
 <body><div class="card">
-  <div class="mark"><svg viewBox="0 0 24 24"><path d="M8 6V5a4 4 0 018 0v1"/><path d="M5 8h14a2 2 0 012 2v8a3 3 0 01-3 3H6a3 3 0 01-3-3v-8a2 2 0 012-2z"/><path d="M9 12h6"/></svg></div>
+  <div class="mark"><svg viewBox="0 0 24 24"><g transform="scale(.2857) translate(-8 -4)"><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M38 22v-5c0-10 24-10 24 0v5"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M38 21h24a19 19 0 0 1 19 19v27a19 19 0 0 1-19 19H38a19 19 0 0 1-19-19V40a19 19 0 0 1 19-19zM36.5 40.2l12 11a3.75 3.75 0 0 1 0 5.6l-12 11a3.75 3.75 0 0 1-5-5.6l9-8.2-9-8.2a3.75 3.75 0 0 1 5-5.6zM52 64.25h15a3.75 3.75 0 0 1 0 7.5H52a3.75 3.75 0 0 1 0-7.5z"/></g></svg></div>
   <h1>No connection</h1>
   <p>The panel could not be reached. It runs on your server, so this usually
      means this device is offline &mdash; or the server is.</p>
