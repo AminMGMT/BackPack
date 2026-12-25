@@ -60,13 +60,24 @@ func maintainPool(g *clientGen, poolSize int, aggressive bool, logger *logrus.Lo
 				newPoolSize++
 
 				go dial()
-			} else if float64(loadConnections+x) < float64(poolConnectionsAvg)*y && newPoolSize > poolSize {
+			} else if float64(loadConnections+x) < float64(poolConnectionsAvg)*y && newPoolSize > poolSize && skipNextDial(g) {
 				logger.Debugf("decreasing pool size: %d -> %d, avg pool conn: %d, avg load conn: %d", newPoolSize, newPoolSize-1, poolConnectionsAvg, loadConnections)
 				newPoolSize--
-
-				g.controlFlow <- struct{}{}
 			}
 		}
+	}
+}
+
+// skipNextDial has the next request for a connection answered without a dial.
+// It reports false when as many as can be held are already waiting: a blocking
+// send here stopped the pool maintainer, which then outlived its generation.
+// Backpack.
+func skipNextDial(g *clientGen) bool {
+	select {
+	case g.controlFlow <- struct{}{}:
+		return true
+	default:
+		return false
 	}
 }
 
