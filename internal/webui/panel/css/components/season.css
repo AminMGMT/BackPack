@@ -1,36 +1,6 @@
-/* Holiday dress: see js/ui/season.js. Everything here hangs off
-   body[data-season], which is set only while a season is on. */
-
-/* colours — they outrank the chosen accent for as long as the season lasts */
-body[data-season="christmas"][data-t]{--ac:#d6353b;--ac-on:#ffffff}
-body[data-season="christmas"][data-t="dark"]{--bg:#101614;--s1:#161d1a;--s2:#1b2421;--s3:#232e2a}
-body[data-season="halloween"][data-t]{--ac:#f57c1f;--ac-on:#1a1206}
-body[data-season="halloween"][data-t="dark"]{--bg:#110d18;--s1:#181322;--s2:#1f182b;--s3:#291f38;--field:#0c0912}
-body[data-season="nowruz"][data-t="dark"]{--ac:#4fbf6b;--ac-on:#07130a;--bg:#101512;--s1:#161c18;--s2:#1b231e;--s3:#232d26}
-body[data-season="nowruz"][data-t="light"]{--ac:#2f8a47;--ac-on:#ffffff}
-body[data-season="lunar"][data-t]{--ac:#d6252f;--ac-on:#ffe9b0}
-body[data-season="lunar"][data-t="dark"]{--bg:#170f0f;--s1:#1f1414;--s2:#271919;--s3:#331f1f;--field:#110a0a}
-
-body[data-season="yalda"][data-t]{--ac:#c8324a;--ac-on:#ffffff}
-body[data-season="yalda"][data-t="dark"]{--bg:#0e0e1a;--s1:#151526;--s2:#1b1b30;--s3:#24243d;--field:#0a0a14}
-body[data-season="newyear"][data-t="dark"]{--ac:#e8b93e;--ac-on:#1c1503;--bg:#0b0d15;--s1:#12151f;--s2:#171b28;--s3:#202535;--field:#080a10}
-body[data-season="newyear"][data-t="light"]{--ac:#9a7209;--ac-on:#ffffff}
-body[data-season="birthday"][data-t]{--ac:#8b5cf6;--ac-on:#ffffff}
-body[data-season="freedom"][data-t="dark"]{--ac:#2bb3d6;--ac-on:#04222b;--bg:#0c1215;--s1:#11191d;--s2:#162025;--s3:#1e2b31}
-body[data-season="freedom"][data-t="light"]{--ac:#14748d;--ac-on:#ffffff}
-body[data-season="suri"][data-t]{--ac:#f2651f;--ac-on:#1d0d03}
-body[data-season="suri"][data-t="dark"]{--bg:#140f0c;--s1:#1c1511;--s2:#231a15;--s3:#2e221b}
-body[data-season="mehregan"][data-t="dark"]{--ac:#e59a2f;--ac-on:#1e1203;--bg:#15110d;--s1:#1d1813;--s2:#241d17;--s3:#2f261e}
-body[data-season="mehregan"][data-t="light"]{--ac:#a8610c;--ac-on:#ffffff}
-body[data-season="programmer"][data-t="dark"]{--ac:#39d353;--ac-on:#04180a;--bg:#090d0a;--s1:#0f150f;--s2:#131b14;--s3:#1b261d;--field:#060906}
-body[data-season="programmer"][data-t="light"]{--ac:#1a7f37;--ac-on:#ffffff}
-
-/* a colour picked from the season's own dots (season.js), and the dots it
-   replaces: the ordinary pick waits for the season to end */
-body[data-season][data-t="dark"][data-shade]{--ac:var(--shade-d);--ac-on:#0b0b0d}
-body[data-season][data-t="light"][data-shade]{--ac:var(--shade-l);--ac-on:#ffffff}
-body[data-season] #ap-accent [data-a]{display:none}
-body[data-season] .HH .pal2 .sw0{background:var(--ac)}
+/* Holiday dress: see js/ui/season.js. A holiday adds things to the page — a
+   greeting, drawings, something in the air — and leaves its colours alone: the
+   background, the surfaces and the accent stay the ones chosen in Appearance. */
 
 /* above the page, under the dialogs and toasts, and never in the way of a click */
 .sn-sky{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none}
@@ -109,11 +79,6 @@ body[data-season] .HH .pal2 .sw0{background:var(--ac)}
 .sn-moon{position:absolute;left:28px;top:130px;line-height:0;opacity:.9;filter:drop-shadow(0 0 18px #f3d98b55)}
 .sn-peek{position:fixed;display:flex;gap:6px;animation:sn-peek 7s linear infinite;opacity:0}
 .sn-peek i{width:7px;height:5px;border-radius:50%;background:#ffb02e}
-.sn-fog{position:fixed;left:0;right:0;bottom:0;height:0}
-.sn-fog i{position:absolute;bottom:-50px;width:46vw;height:110px;border-radius:50%;background:#8d7bb5;opacity:.16;filter:blur(30px);
-  animation:sn-drift 19s ease-in-out infinite alternate}
-.sn-fog i:nth-child(1){left:-8vw}.sn-fog i:nth-child(2){left:30vw;animation-delay:-7s}.sn-fog i:nth-child(3){left:70vw;animation-delay:-13s}
-
 /* the dragon: a tail of rings that ripples behind its head */
 .sn-dragon{display:flex;align-items:center}
 .sn-dragon i{width:var(--s);height:var(--s);margin-right:-8px;border-radius:50%;background:#d6252f;border:2px solid #f0b93a;
@@ -145,10 +110,9 @@ body[data-season] .HH .pal2 .sw0{background:var(--ac)}
 @keyframes sn-cross{0%{transform:translate(-460px,0)}25%{transform:translate(40vw,-28px)}50%,100%{transform:translate(calc(100vw + 120px),8px)}}
 @keyframes sn-cross-back{0%{transform:translate(calc(100vw + 120px),0)}25%{transform:translate(45vw,46px)}50%,100%{transform:translate(-160px,-10px)}}
 @keyframes sn-peek{0%,62%,100%{opacity:0}66%,78%{opacity:1}72%{opacity:0}}
-@keyframes sn-drift{to{transform:translateX(12vw)}}
 @keyframes sn-wave{0%,100%{transform:translateY(-11px)}50%{transform:translateY(11px)}}
 @keyframes sn-turn{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){
   .sn-top *{animation:none!important;transition:none!important}
-  .sn-fly,.sn-fog{display:none}
+  .sn-fly{display:none}
 }

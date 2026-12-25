@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { seasonOn, tahvil, greeting } from '../panel/js/lib/season.js';
-import { DRESS, SHADES } from '../panel/js/ui/season-art.js';
+import { DRESS } from '../panel/js/ui/season-art.js';
 
 /* Noon, so no time zone moves the day. */
 const on = (y, m, d) => seasonOn(new Date(y, m - 1, d, 12))?.id ?? null;
@@ -46,12 +47,10 @@ test('every season can be drawn and greeted', () => {
   }
 });
 
-/* A season without its colours would leave Appearance with no dots at all. */
-test('every season has its own four colours', () => {
-  assert.deepEqual(Object.keys(SHADES).sort(), Object.keys(DRESS).sort());
-  for (const [id, [own, ...others]] of Object.entries(SHADES)) {
-    assert.equal(own.length, 2, id);
-    assert.equal(others.length, 3, id);
-    for (const s of others) assert.match(`${s[1]} ${s[2]}`, /^#[0-9a-f]{6} #[0-9a-f]{6}$/, `${id} ${s[0]}`);
-  }
+/* A holiday adds things to the page. The colours are the reader's: neither the
+ * sheet nor the script may repaint the theme for a day. */
+test('no season changes the colours of the panel', () => {
+  const read = p => readFileSync(new URL(`../panel/${p}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('css/components/season.css'), /--(ac|ac-on|bg|s1|s2|s3|field|tx|ln)\s*:/);
+  assert.doesNotMatch(read('js/ui/season.js'), /setProperty\(\s*['"]--(ac|bg|s\d)/);
 });
