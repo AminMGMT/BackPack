@@ -11,6 +11,7 @@ Not a release yet: the version and date are set when it is tagged.
 - **The panel's Manage page could sit on "Reading this server…" for half a
   minute**, and Settings with it, on a server behind NAT that cannot reach the
   address lookup services. Neither waits for that lookup any more.
+- **Panel on a phone: the sponsored box sat narrower than the cards around it.** It now lines up with them.
 - **Panel: plain browser controls, and boxes that touched.** Checkboxes are now
   the panel's own switch, and port, password and host fields are dressed like the
   other fields instead of the browser's white box. The quick actions, server
