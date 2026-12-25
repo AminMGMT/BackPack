@@ -723,6 +723,9 @@ export function addView(ctx) {
         }
 
         const { r, name } = out;
+        // It exists now: Back led to a form offering to create it again.
+        const back = root.querySelector('#backb');
+        if (back) back.disabled = true;
         settle(0, true);
         await pause(240);
         start(1); await pause(200);
