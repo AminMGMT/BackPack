@@ -205,9 +205,14 @@ save. Nothing is sent from the panel.
 
 ### Tunnels — `#/tunnels`
 
-The fleet of tunnels as cards, each with its state, its rate chart, and the
-actions for it. This is where start, stop, restart and delete live, and where
-every per-tunnel screen below is opened from.
+The fleet of tunnels, one card to a row. A card shows both ends and what is
+switched on; ping, jitter, probe loss and resends with a chart of download and
+upload; and the last 24 hours — a mark for each half hour, the uptime of the day
+and the week, the drops, the newest finding from Diagnosis, today's traffic, the
+connection pool, the limits and the tunnel process's memory and open files. The
+day comes from the history the monitor service writes every five minutes, so a
+new tunnel shows none until the first of those. This is where start, stop,
+restart and delete live, and where every per-tunnel screen below is opened from.
 
 *CLI: Manage → Manage Tunnels.*
 
