@@ -93,13 +93,13 @@ func manageOne(t Tunnel) {
 		}
 
 		idx := tui.ChooseOpt("", []tui.Option{
-			{Title: "Edit", Desc: "ports, transport, settings"},
-			{Title: "Start", Desc: ""},
-			{Title: "Stop", Desc: ""},
-			{Title: "Restart", Desc: ""},
-			{Title: "Live Log", Desc: "Ctrl+C to return"},
-			{Title: "Setup Link", Desc: "builds the other end"},
-			{Title: "Delete", Desc: "remove permanently"},
+			{Title: "Edit", Desc: "ports, transport, settings", Group: "Settings"},
+			{Title: "Start", Desc: "", Group: "Service"},
+			{Title: "Stop", Desc: "", Group: "Service"},
+			{Title: "Restart", Desc: "", Group: "Service"},
+			{Title: "Live Log", Desc: "Ctrl+C to return", Group: "Service"},
+			{Title: "Setup Link", Desc: "builds the other end", Group: "Tunnel"},
+			{Title: "Delete", Desc: "remove permanently", Group: "Tunnel"},
 		})
 		switch idx {
 		case 0:

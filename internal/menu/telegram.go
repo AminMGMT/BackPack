@@ -31,12 +31,12 @@ func telegramMenu() {
 		fmt.Println()
 
 		idx := tui.ChooseOpt("", []tui.Option{
-			{Title: "Configure Bot", Desc: "token, admin id, relay"},
-			{Title: "Alerts", Desc: "CPU, memory, disk, tunnels"},
-			{Title: "Admins", Desc: "who may use the bot"},
-			{Title: "Diagnose Relay", Desc: "find the broken hop"},
-			{Title: "Send Test Report", Desc: ""},
-			{Title: "Disable Reports", Desc: ""},
+			{Title: "Configure Bot", Desc: "token, admin id, relay", Group: "Bot"},
+			{Title: "Alerts", Desc: "CPU, memory, disk, tunnels", Group: "Bot"},
+			{Title: "Admins", Desc: "who may use the bot", Group: "Bot"},
+			{Title: "Diagnose Relay", Desc: "find the broken hop", Group: "Reports"},
+			{Title: "Send Test Report", Desc: "", Group: "Reports"},
+			{Title: "Disable Reports", Desc: "", Group: "Reports"},
 		})
 		switch idx {
 		case -1:

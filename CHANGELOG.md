@@ -75,6 +75,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **The remaining CLI menus are grouped.** A Direct tunnel's Edit screen stands
+  under the same headings as a Reverse one (its numbers changed), and a single
+  tunnel's menu, the Telegram Bot screen and the fleet key entries have headings
+  too.
 - **A new Backpack logo**, a pack with a terminal prompt, on the panel, its
   sign-in pages, the browser tab, the installed app's icon and the README cover.
 - **Panel: the Assistant page sets up the AI you use.** Pick your app and copy

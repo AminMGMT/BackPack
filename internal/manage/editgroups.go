@@ -10,10 +10,11 @@ var editLayout = []struct {
 	entries []string
 }{
 	{"Connection", []string{"Tunnel Port", "Transport", "HTTPS Settings", "Iran Address", "Kharej Address",
-		"Fallback Transports", "Backup Addresses", "Load Balancing", "This Server's Address", "Interface"}},
+		"Fallback Transports", "Backup Addresses", "Load Balancing", "This Server's Address", "Interface",
+		"Iran Real IP", "Iran Address (Setup Link)", "Carrier", "IP Spoofing"}},
 	{"Ports", []string{"Forwarded Ports", "Forwarded Ports Carry", "Real Client IP"}},
-	{"Security", []string{"Encryption", "Strict Peer Authentication", "Certificate"}},
-	{"Performance", []string{"Preset", "Speed", "Limits", "TCP MSS Clamp", "TCP Flags"}},
+	{"Security", []string{"Encryption", "Strict Peer Authentication", "Certificate", "Show Token", "Show GRE Key"}},
+	{"Performance", []string{"Preset", "Fine-Tune", "Speed", "Limits", "MTU", "TCP MSS Clamp", "TCP Flags"}},
 	{"History", []string{"Undo A Change"}},
 }
 
@@ -30,21 +31,40 @@ func editGroupOf(title string) string {
 	return ""
 }
 
-// groupEdits puts an edit screen's entries under their headings and in the
-// layout's order, each still beside what it does.
-func groupEdits(opts []tui.Option, actions []func()) ([]tui.Option, []func()) {
-	outOpts := make([]tui.Option, 0, len(opts))
-	outActions := make([]func(), 0, len(actions))
+// groupEditOptions puts an edit screen's entries under their headings and in
+// the layout's order. at[i] is where the i-th entry shown stood in opts, so a
+// screen that reads its choice by position still can. An entry the layout does
+// not name is kept, after the rest.
+func groupEditOptions(opts []tui.Option) (shown []tui.Option, at []int) {
+	placed := make([]bool, len(opts))
+	add := func(i int, group string) {
+		o := opts[i]
+		o.Group = group
+		shown, at, placed[i] = append(shown, o), append(at, i), true
+	}
 	for _, g := range editLayout {
 		for _, e := range g.entries {
 			for i, o := range opts {
-				if o.Title == e {
-					o.Group = g.group
-					outOpts = append(outOpts, o)
-					outActions = append(outActions, actions[i])
+				if o.Title == e && !placed[i] {
+					add(i, g.group)
 				}
 			}
 		}
 	}
-	return outOpts, outActions
+	for i := range opts {
+		if !placed[i] {
+			add(i, "")
+		}
+	}
+	return shown, at
+}
+
+// groupEdits is groupEditOptions for a screen that keeps an action per entry.
+func groupEdits(opts []tui.Option, actions []func()) ([]tui.Option, []func()) {
+	shown, at := groupEditOptions(opts)
+	ordered := make([]func(), len(at))
+	for i, from := range at {
+		ordered[i] = actions[from]
+	}
+	return shown, ordered
 }

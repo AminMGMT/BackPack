@@ -54,3 +54,35 @@ func TestGroupingKeepsEachEntryWithItsAction(t *testing.T) {
 		}
 	}
 }
+
+// The Direct screens read their choice by position, so grouping hands the
+// position back, and each of their entries has a heading of its own.
+func TestDirectEditEntriesHaveHeadingsAndKeepTheirPlace(t *testing.T) {
+	for file, fn := range map[string]string{"directedit.go": "func editL3Ports(", "directpck.go": "func editPck("} {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := string(b)[strings.Index(string(b), fn):]
+		body = body[:strings.Index(body, "\n}\n")]
+		found := 0
+		for _, m := range regexp.MustCompile(`(?:Title:\s+|add\()"([^"]*)"`).FindAllStringSubmatch(body, -1) {
+			found++
+			if editGroupOf(m[1]) == "" {
+				t.Errorf("%s: %q has no heading", file, m[1])
+			}
+		}
+		if found < 7 {
+			t.Fatalf("%s: only %d entries found; the pattern has stopped matching", file, found)
+		}
+	}
+
+	opts := []tui.Option{{Title: "MTU"}, {Title: "Unlisted"}, {Title: "Carrier"}, {Title: "Forwarded Ports"}}
+	shown, at := groupEditOptions(opts)
+	want := []string{"Carrier", "Forwarded Ports", "MTU", "Unlisted"}
+	for i, o := range shown {
+		if o.Title != want[i] || opts[at[i]].Title != o.Title {
+			t.Errorf("entry %d is %q from place %d, want %q", i, o.Title, at[i], want[i])
+		}
+	}
+}

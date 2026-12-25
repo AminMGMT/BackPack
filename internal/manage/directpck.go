@@ -515,7 +515,11 @@ func editPck(t Tunnel, l config.L3Config) bool {
 	for i, e := range entries {
 		opts[i] = e.opt
 	}
-	chosen := tui.ChooseOpt("Edit", opts)
+	shown, at := groupEditOptions(opts)
+	chosen := tui.ChooseOpt("Edit", shown)
+	if chosen >= 0 && chosen < len(at) {
+		chosen = at[chosen]
+	}
 	if chosen < 0 || chosen >= len(entries) {
 		return false
 	}
