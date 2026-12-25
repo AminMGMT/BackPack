@@ -41,6 +41,7 @@ type request struct {
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
 }
 
 type response struct {
@@ -50,9 +51,21 @@ type response struct {
 	Error   *rpcError       `json:"error,omitempty"`
 }
 
-// supported are the protocol revisions this understands, newest first. The
+// supported are the revisions that open with a handshake, newest first. The
 // client's own is answered when it is one of them, else the newest.
-var supported = []string{"2025-06-18", "2025-03-26", "2024-11-05"}
+var supported = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
+
+// modern is the revision with no handshake: every request says in _meta which
+// version it speaks, and every result says that it is complete. Both kinds of
+// client are answered, each in its own way.
+const (
+	modern      = "2026-07-28"
+	metaVersion = "io.modelcontextprotocol/protocolVersion"
+	metaClient  = "io.modelcontextprotocol/clientCapabilities"
+	metaServer  = "io.modelcontextprotocol/serverInfo"
+	// The tool list only changes with the binary.
+	listTTLMs = 5 * 60 * 1000
+)
 
 // Serve reads requests from r and writes answers to w until r ends or ctx is
 // cancelled.
@@ -81,13 +94,48 @@ func Serve(ctx context.Context, r io.Reader, w io.Writer, info Info, tools []Too
 		}
 		var req request
 		if err := json.Unmarshal(line, &req); err != nil {
-			send(response{ID: json.RawMessage("null"), Error: &rpcError{-32700, "parse error"}})
+			send(response{ID: json.RawMessage("null"), Error: &rpcError{Code: -32700, Message: "parse error"}})
 			continue
 		}
 		if len(req.ID) == 0 { // a notification: no answer is owed
 			continue
 		}
+		var env struct {
+			Meta map[string]json.RawMessage `json:"_meta"`
+		}
+		if err := json.Unmarshal(req.Params, &env); err != nil {
+			env.Meta = nil // no parameters, or none that carry _meta
+		}
+		stateless := env.Meta[metaVersion] != nil
+		if stateless {
+			var asked string
+			if err := json.Unmarshal(env.Meta[metaVersion], &asked); err != nil || asked != modern {
+				send(response{ID: req.ID, Error: &rpcError{Code: -32022, Message: "unsupported protocol version",
+					Data: map[string]any{"supported": []string{modern}, "requested": asked}}})
+				continue
+			}
+			if env.Meta[metaClient] == nil {
+				send(response{ID: req.ID, Error: &rpcError{Code: -32602, Message: "missing " + metaClient}})
+				continue
+			}
+		}
+		reply := func(res map[string]any, cacheable bool) {
+			if stateless {
+				res["resultType"] = "complete"
+				res["_meta"] = map[string]any{metaServer: map[string]any{"name": info.Name, "version": info.Version}}
+				if cacheable {
+					res["ttlMs"], res["cacheScope"] = listTTLMs, "private"
+				}
+			}
+			send(response{ID: req.ID, Result: res})
+		}
 		switch req.Method {
+		case "server/discover":
+			if !stateless {
+				send(response{ID: req.ID, Error: &rpcError{Code: -32602, Message: "missing " + metaVersion}})
+				continue
+			}
+			reply(map[string]any{"supportedVersions": []string{modern}, "capabilities": map[string]any{"tools": map[string]any{}}}, true)
 		case "initialize":
 			var p struct {
 				ProtocolVersion string `json:"protocolVersion"`
@@ -102,13 +150,13 @@ func Serve(ctx context.Context, r io.Reader, w io.Writer, info Info, tools []Too
 					}
 				}
 			}
-			send(response{ID: req.ID, Result: map[string]any{
+			reply(map[string]any{
 				"protocolVersion": ver,
 				"capabilities":    map[string]any{"tools": map[string]any{}},
 				"serverInfo":      map[string]any{"name": info.Name, "version": info.Version},
-			}})
+			}, false)
 		case "ping":
-			send(response{ID: req.ID, Result: map[string]any{}})
+			reply(map[string]any{}, false)
 		case "tools/list":
 			list := make([]map[string]any, 0, len(tools))
 			for _, t := range tools {
@@ -121,19 +169,19 @@ func Serve(ctx context.Context, r io.Reader, w io.Writer, info Info, tools []Too
 					"annotations": map[string]any{"readOnlyHint": true},
 				})
 			}
-			send(response{ID: req.ID, Result: map[string]any{"tools": list}})
+			reply(map[string]any{"tools": list}, true)
 		case "tools/call":
 			var p struct {
 				Name      string         `json:"name"`
 				Arguments map[string]any `json:"arguments"`
 			}
 			if err := json.Unmarshal(req.Params, &p); err != nil {
-				send(response{ID: req.ID, Error: &rpcError{-32602, "bad parameters"}})
+				send(response{ID: req.ID, Error: &rpcError{Code: -32602, Message: "bad parameters"}})
 				continue
 			}
 			t, ok := byName[p.Name]
 			if !ok {
-				send(response{ID: req.ID, Error: &rpcError{-32602, fmt.Sprintf("unknown tool %q", p.Name)}})
+				send(response{ID: req.ID, Error: &rpcError{Code: -32602, Message: fmt.Sprintf("unknown tool %q", p.Name)}})
 				continue
 			}
 			text, err := t.Run(ctx, p.Arguments)
@@ -142,9 +190,9 @@ func Serve(ctx context.Context, r io.Reader, w io.Writer, info Info, tools []Too
 				res["isError"] = true
 				res["content"] = []map[string]any{{"type": "text", "text": err.Error()}}
 			}
-			send(response{ID: req.ID, Result: res})
+			reply(res, false)
 		default:
-			send(response{ID: req.ID, Error: &rpcError{-32601, "method not found: " + req.Method}})
+			send(response{ID: req.ID, Error: &rpcError{Code: -32601, Message: "method not found: " + req.Method}})
 		}
 	}
 	return sc.Err()

@@ -77,3 +77,38 @@ not json
 		t.Error("an unknown tool, method or garbage was not refused")
 	}
 }
+
+// Clients on the 2026-07-28 revision send no handshake; each request carries the
+// version, and the results have fields the older ones never had.
+func TestAClientWithoutAHandshakeIsAnswered(t *testing.T) {
+	meta := `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}`
+	got := run(t, `{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{`+meta+`}}
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{`+meta+`}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"echo","arguments":{"text":"hi"},`+meta+`}}
+{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/list"}
+`, []Tool{echo})
+	if len(got) != 5 {
+		t.Fatalf("answers = %d: %v", len(got), got)
+	}
+	for i := range 3 {
+		res := got[i]["result"].(map[string]any)
+		if res["resultType"] != "complete" {
+			t.Errorf("answer %d has no resultType: %v", i+1, res)
+		}
+	}
+	found := got[0]["result"].(map[string]any)
+	if v := found["supportedVersions"].([]any); len(v) != 1 || v[0] != "2026-07-28" || found["ttlMs"] == nil || found["cacheScope"] != "private" {
+		t.Errorf("discover = %v", found)
+	}
+	if got[1]["result"].(map[string]any)["ttlMs"] == nil {
+		t.Error("the tool list carries no caching hint")
+	}
+	if e := got[3]["error"].(map[string]any); e["code"] != float64(-32022) {
+		t.Errorf("an unknown version = %v", e)
+	}
+	// An older client's answers are as they were.
+	if _, ok := got[4]["result"].(map[string]any)["resultType"]; ok {
+		t.Error("a handshake client was given the newer fields")
+	}
+}
