@@ -121,7 +121,7 @@ func transferData(from net.Conn, to net.Conn, logger *logrus.Logger, usage *web.
 			} else {
 				logger.Trace("unable to read from the connection: ", err)
 			}
-			finishDirection(from, to, err)
+			FinishDirection(from, to, err)
 			return
 		}
 	}
@@ -210,7 +210,7 @@ func spliceTransfer(from net.Conn, to net.Conn, logger *logrus.Logger, usage *we
 		logger.Trace("zero-copy transfer ended: ", err)
 	}
 
-	finishDirection(from, to, err)
+	FinishDirection(from, to, err)
 	return true
 }
 
@@ -249,7 +249,11 @@ func halfCloser(c net.Conn) interface{ CloseWrite() error } {
 		return nil
 	}
 }
-func finishDirection(from, to net.Conn, err error) {
+
+// FinishDirection ends the direction from → to after reading from failed with
+// err: at the end of the stream it half-closes to, where both connections carry
+// a directional EOF, and otherwise closes both.
+func FinishDirection(from, to net.Conn, err error) {
 	if (err == nil || errors.Is(err, io.EOF)) && halfCloser(from) != nil {
 		if conn := halfCloser(to); conn != nil && conn.CloseWrite() == nil {
 			return

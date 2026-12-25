@@ -43,27 +43,17 @@ func TCPConnectionHandler(ctx context.Context, proxyProtocol bool, from net.Conn
 
 	select {
 	case <-ctx.Done():
-		from.Close()
-		to.Close()
-		return
 	case <-done:
 	}
+	// A half-closed direction leaves its socket open, so both are closed here.
+	from.Close()
+	to.Close()
 }
 
 func transferData(from net.Conn, to net.Conn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
 	buf := make([]byte, 16*1024) // 16K
 	for {
-		r, err := from.Read(buf)
-		if err != nil {
-			if errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) {
-				logger.Trace("reader stream closed or EOF received")
-			} else {
-				logger.Trace("unable to read from the connection: ", err)
-			}
-			from.Close()
-			to.Close()
-			return
-		}
+		r, readErr := from.Read(buf)
 
 		totalWritten := 0
 		for totalWritten < r {
@@ -81,9 +71,25 @@ func transferData(from net.Conn, to net.Conn, logger *logrus.Logger, usage *web.
 			totalWritten += w
 		}
 
-		logger.Tracef("read data: %d bytes, written data: %d bytes", r, totalWritten)
-		if sniffer {
-			usage.AddOrUpdatePort(remotePort, uint64(totalWritten))
+		if r > 0 {
+			logger.Tracef("read data: %d bytes, written data: %d bytes", r, totalWritten)
+			if sniffer {
+				usage.AddOrUpdatePort(remotePort, uint64(totalWritten))
+			}
+		}
+
+		// The bytes read with an error still went out first. At the end of one
+		// side's stream the other direction is left running where both
+		// connections can carry that: a client that sends its request and then
+		// shuts its writing side still gets the reply. Backpack.
+		if readErr != nil {
+			if errors.Is(readErr, io.EOF) || errors.Is(readErr, net.ErrClosed) {
+				logger.Trace("reader stream closed or EOF received")
+			} else {
+				logger.Trace("unable to read from the connection: ", readErr)
+			}
+			handlers.FinishDirection(from, to, readErr)
+			return
 		}
 	}
 }
