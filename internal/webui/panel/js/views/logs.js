@@ -221,7 +221,10 @@ export async function logsView(ctx) {
             countNote.textContent = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`
               + (follow ? ' · following' : ' · paused');
           }
-        } catch (e) { oops(e); }
+        } catch (e) {
+          if (!lines.length) box.innerHTML = '<div class="ln info"><span class="msg">The log could not be read.</span></div>';
+          oops(e);
+        }
       };
       await pull();
 

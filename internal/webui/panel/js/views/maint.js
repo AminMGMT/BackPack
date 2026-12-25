@@ -28,26 +28,27 @@ export async function maintView(ctx) {
       const next = root.querySelector('.new6');
       const hint = root.querySelector('#mhint');
       const install = root.querySelector('#install');
-      try {
-        const u = await api.updateCheck();
-        /* The release the check found. When there is nothing to install the
-           summary still names it — "v1.8.5 is newer than the latest release
-           (v1.8.4)" — and this used to repeat the installed version in green,
-           as if that were the latest. */
-        const vs = (u.summary || '').match(/v\d+(?:\.\d+)+/g) || [];
-        if (next) next.textContent = (u.available ? vs[0] : vs[vs.length - 1]) || s.version || '—';
-        if (hint) hint.textContent = u.summary || '';
+      const showRelease = u => {
+        /* A check that failed names no release at all. */
+        const vs = u.error ? [] : (u.summary || '').match(/v\d+(?:\.\d+)+/g) || [];
+        const latest = u.error ? '' : (u.available ? vs[0] : vs[vs.length - 1]) || s.version || '';
+        if (next) next.textContent = latest || '—';
+        if (hint) hint.textContent = u.error ? `Could not check: ${u.summary}` : u.summary || '';
         if (install) {
           install.hidden = !u.available;
-          install.textContent = 'Install ' + (next?.textContent || '');
+          install.textContent = 'Install ' + latest;
         }
-      } catch (e) { if (hint) hint.textContent = 'Could not reach the release list.'; }
+      };
+      const checkRelease = () => api.updateCheck().then(showRelease).catch(() => {
+        if (next) next.textContent = '—';
+        if (hint) hint.textContent = 'Could not reach the release list.';
+      });
+      checkRelease();
 
       /* The backup pane's status line was written by the preview — a date and a
          kind, both invented. Nothing reports when the last automatic backup ran;
          /api/autobackup answers whether the weekly one is on. Say that. */
-      const bkNote = [...root.querySelectorAll('[data-p="bk"] .note6')]
-        .find(n => /last backup/i.test(n.textContent));
+      const bkNote = root.querySelector('#abnote');
       if (bkNote) {
         try {
           const ab = await api.autoBackup();
@@ -97,9 +98,9 @@ export async function maintView(ctx) {
         drain();
       });
 
-      root.querySelector('#recheck')?.addEventListener('click', async () => {
-        try { const u = await api.updateCheck(); hint.textContent = u.summary; }
-        catch (e) { oops(e); }
+      root.querySelector('#recheck')?.addEventListener('click', () => {
+        if (hint) hint.textContent = 'Checking for a newer release…';
+        checkRelease();
       });
 
       /* ---- restore points ----
@@ -109,10 +110,15 @@ export async function maintView(ctx) {
       const rpBox = root.querySelector('.pane6[data-p="rp"]');
       const drawPoints = async () => {
         let pts = [];
-        try { pts = await api.restorePoints(); } catch (e) { /* stays empty */ }
+        let unread = false;
+        try { pts = await api.restorePoints() || []; } catch (e) { unread = true; }
         const tab = root.querySelector('.tabs [data-t6="rp"] .n');
-        if (tab) tab.textContent = String(pts.length);
+        if (tab) tab.textContent = unread ? '?' : String(pts.length);
         if (!rpBox) return;
+        if (unread) {
+          rpBox.innerHTML = '<div class="note6">The restore points could not be read.</div>';
+          return;
+        }
         rpBox.innerHTML = (pts.length ? pts.map(p => {
           const tuns = p.tunnels || [];
           return `<div class="rp6"><div class="keel"><i></i><u></u></div>
@@ -362,10 +368,14 @@ export function undoView(ctx) {
       const sub = root.querySelector('.dh .ttl small');
       if (sub) sub.textContent = name;
 
-      let changes = [];
-      try { changes = (await api.confHistory(name)).changes || []; } catch (e) { return oops(e); }
-
       const tl = root.querySelector('.tl6');
+      let changes = [];
+      try { changes = (await api.confHistory(name)).changes || []; } catch (e) {
+        tl.textContent = 'The change history of this tunnel could not be read.';
+        ctx.setTeardown(close);
+        return oops(e);
+      }
+
       if (!changes.length) {
         tl.innerHTML = `<div class="ent6 now"><div class="rail"><i></i><u></u></div>
           <div class="bd6"><div class="card6"><div class="t6"><b>Nothing to go back to</b>

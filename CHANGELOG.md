@@ -12,6 +12,14 @@ Not a release yet: the version and date are set when it is tagged.
   Terminal and Manage pages left their click handlers behind when you left them,
   so after a few visits one click ran two or three times: on Manage, *File
   Locations* did nothing at all, and *Wire it up* could edit a tunnel twice.
+- **Panel dialogs could show made-up data as if it were this server's.**
+  Settings, Maintenance, the live log, history, undo and metrics were drawn with
+  example content and only replaced it when their reads succeeded. While GitHub
+  was slow, Maintenance offered to install a version that does not exist and
+  listed restore points that were never taken. They now show only what was read,
+  and say when something could not be. The release check no longer holds up the
+  rest of Settings and Maintenance, and the add-tunnel form starts with an empty
+  name, port list and token.
 - **Forwarded UDP on tcp, tcpmux, ws, wss, wsmux and wssmux used far too much
   memory.** Every UDP flow reserved 2.3 MB the moment its first packet arrived;
   a few hundred users meant most of a gigabyte. It is now about 24 KB.
