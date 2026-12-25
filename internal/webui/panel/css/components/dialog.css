@@ -62,6 +62,12 @@ body.modal #grid{transform:scale(.988)}
 .dlg .sel{display:flex;align-items:center;gap:8px;cursor:pointer}
 .dlg .sel .sp{flex:1}
 .dlg .sel svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;color:var(--dim)}
+.dlg .withbtn{display:flex;gap:8px}
+.dlg .withbtn input{flex:1}
+.dlg .withbtn button{flex:none;font:inherit;font-size:11.5px;font-weight:580;padding:0 13px;border-radius:10px;
+  border:1px solid var(--ln);background:var(--sunk);color:var(--tx2);cursor:pointer;display:flex;align-items:center;gap:6px}
+.dlg .withbtn button:hover{background:var(--ln);color:var(--tx)}
+.dlg .withbtn button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dlg .segs{display:flex;gap:2px;background:var(--sunk);border-radius:11px;padding:3px}
 .dlg .segs button{flex:1;font:inherit;font-size:12px;font-weight:570;padding:8px 0;border-radius:8px;border:0;

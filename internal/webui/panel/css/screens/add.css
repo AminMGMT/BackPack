@@ -45,6 +45,8 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
 
 
 .dlg.logs{width:min(760px,100%);max-height:88vh}
+.dlg .bar2{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid var(--ln)}
+.dlg .bar2 .sp{flex:1}
 .dlg .live{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:580;color:var(--mu)}
 .dlg .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:block;animation:lp 2.2s ease-out infinite}
 @keyframes lp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 45%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -70,6 +72,7 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
   color:var(--dim);cursor:pointer;display:grid;place-items:center;flex:none}
 .dlg .diag .x2:hover{background:color-mix(in srgb,var(--wr) 14%,transparent);color:var(--wr)}
 .dlg .diag .x2 svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.dlg .logwrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .dlg .log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0 12px;
   scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
 .dlg .log::-webkit-scrollbar{width:9px}
@@ -106,8 +109,23 @@ body[data-t="light"]{
   --veilC:rgba(10,10,10,.34);
 }
 .scrim .veil{background:var(--veilC)}
+.dlg.glass{
+  /* A dialog is a raised surface with a hairline and a soft neutral shadow.
+     It was frosted glass with a rim light, a specular spot that followed the
+     pointer and a sheen sweeping across every 7.5 seconds. */
+  position:relative;background:var(--s1);border:1px solid var(--ln2);
+  box-shadow:0 24px 64px -24px rgba(0,0,0,.6);overflow:hidden;
+}
+.dlg.glass > *{position:relative}
+.dlg.glass .rail3{background:var(--s2)}
+.dlg.glass .pane2 .prev{background:var(--s1)}
+.dlg.glass .arow,.dlg.glass .opt2,
+.dlg.glass input,.dlg.glass textarea,.dlg.glass .sel{background:var(--field)}
 
-
+@media (prefers-contrast:more){
+  .dlg.glass{background:var(--s1);border-color:var(--tx)}
+  .dlg.glass::after{display:none}
+}
 .dlg.add{width:min(760px,100%);max-height:88vh}
 .dlg.add .steps{display:flex;align-items:center;gap:0;padding:12px 19px;border-bottom:1px solid var(--ln)}
 .dlg.add .steps .st2{display:flex;align-items:center;gap:9px;flex:none;opacity:.42;transition:opacity .3s ease}
@@ -182,10 +200,19 @@ body[data-t="light"] .dlg.add select{
 .dlg.add .clash{display:flex;gap:9px;padding:10px 12px;border-radius:10px;margin-top:8px;
   background:color-mix(in srgb,var(--er) 9%,transparent);
   border:1px solid color-mix(in srgb,var(--er) 32%,transparent)}
+.dlg.add .clash .ic5{color:var(--er);font-size:12px;font-weight:600;line-height:1.4}
 .dlg.add .clash span{font-size:11px;color:var(--tx2);line-height:1.55}
 .dlg.add .clash b{color:var(--tx);font-weight:620}
 .dlg.add .clash[hidden]{display:none}
 .dlg.add .dr2b{border:1px solid var(--ln);border-radius:11px;margin-bottom:8px;overflow:hidden;background:var(--field)}
+.dlg.add .dr2b > .h4b{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;background:transparent;
+  border:0;font:inherit;font-size:12.5px;font-weight:580;color:var(--tx);cursor:pointer;text-align:left}
+.dlg.add .dr2b > .h4b:hover{background:var(--sunk)}
+.dlg.add .dr2b > .h4b .cv2{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+  color:var(--dim);transition:transform .28s var(--spring);flex:none}
+.dlg.add .dr2b.open > .h4b .cv2{transform:rotate(180deg)}
+.dlg.add .dr2b > .b4b{padding:0 12px 12px;display:none}
+.dlg.add .dr2b.open > .b4b{display:block}
 .dlg.add .tg3{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--ln)}
 .dlg.add .tg3:last-child{border-bottom:0}
 .dlg.add .tg3 .tx{flex:1}
@@ -205,9 +232,12 @@ body[data-t="light"] .dlg.add select{
   background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok);font-size:14px;font-weight:600}
 .dlg.add .doneline b{display:block;font-size:13px;font-weight:640}
 .dlg.add .doneline span{display:block;font-size:11.5px;color:var(--tx2);margin-top:3px;line-height:1.5}
+.dlg.add .navrow{border-top:1px solid var(--ln);padding:13px 19px;display:flex;align-items:center;gap:10px}
+.dlg.add .navrow .note4{flex:1;font-size:11.5px;color:var(--dim);line-height:1.45}
 .dlg.add .nb{font:inherit;font-size:12.5px;font-weight:600;padding:10px 17px;border-radius:11px;cursor:pointer;
   background:transparent;border:1px solid var(--ln2);color:var(--tx)}
 .dlg.add .nb:hover{background:var(--sunk)}
+.dlg.add .nb.solid2{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .dlg.add .nb:disabled{opacity:.4;cursor:default}
 @media (max-width:640px){ .dlg.add .choices{grid-template-columns:1fr}
   .dlg.add .steps .lb4{display:none} }
@@ -226,6 +256,7 @@ body[data-t="light"] .dlg.add select{
   color:var(--dim);margin:12px 0 2px;padding-top:11px;border-top:1px solid var(--ln)}
 .dlg.add .tg3.full{grid-column:1/-1}
 .dlg.add [data-when][hidden]{display:none}
+.dlg.add .drawcount{margin-left:auto;font-size:10.5px;font-weight:500;color:var(--dim)}
 .dlg.add .dr2b[hidden]{display:none}
 .dlg.add .modeswap{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--sunk);margin-bottom:15px}
 .dlg.add .modeswap button{flex:1;font:inherit;font-size:12px;font-weight:590;padding:8px 0;border-radius:8px;
@@ -249,6 +280,8 @@ body[data-t="light"] .dlg.add select{
 .dlg.add .trlist .root{font-size:12px;font-weight:600;letter-spacing:0;
   padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--wr) 15%,transparent);color:var(--wr);
   margin-left:7px;vertical-align:1px}
+.dlg.add .sidechip{display:inline-block;font-size:12px;font-weight:600;letter-spacing:0;
+  padding:2px 7px;border-radius:5px;background:var(--sunk);color:var(--dim);margin-left:7px}
 @media (max-width:640px){ .dlg.add .fam{grid-template-columns:1fr 1fr} }
 svg.x{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
   width:15px;height:15px;display:inline-block;vertical-align:middle;flex:none}
@@ -256,7 +289,8 @@ svg.x{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke
 .dlg .sel4 svg.x,.dlg.add .sel4 svg.x{width:13px;height:13px;color:var(--dim)}
 .dlg.add .mini3 svg.x{width:13px;height:13px}
 .dlg .x svg.x{width:15px;height:15px}
-.dlg.set .rail3 svg.x{width:14px;height:14px}
+.dlg.set .rail3 svg.x,.dlg.set .srchbar svg.x{width:14px;height:14px}
+.dlg.add .famwrap{margin-bottom:13px}
 .dlg.add .trgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (max-width:640px){ .dlg.add .trgrid{grid-template-columns:1fr} }
 .dlg.add .trgrid button{position:relative;text-align:left;background:var(--field);border:1px solid var(--ln);
@@ -308,9 +342,30 @@ svg.x{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke
 .dlg.add .trgrid.presets{grid-template-columns:repeat(4,1fr)}
 @media (max-width:760px){ .dlg.add .trgrid.presets{grid-template-columns:1fr 1fr} }
 @media (max-width:640px){ .dlg.add .trgrid.presets,.dlg.add .step3direct .trgrid{grid-template-columns:1fr} }
+.dlg.add .conn2{border:1px solid var(--ln2);border-radius:14px;background:var(--s1);overflow:hidden}
+.dlg.add .conn2 .ch5{display:flex;align-items:center;gap:11px;padding:15px 16px;border-bottom:1px solid var(--ln)}
+.dlg.add .conn2 .spin{width:26px;height:26px;flex:none;position:relative}
+.dlg.add .conn2 .spin svg{width:26px;height:26px;display:block;animation:spin2 1.1s linear infinite}
+.dlg.add .conn2 .spin circle{fill:none;stroke:var(--ln2);stroke-width:2.5}
+.dlg.add .conn2 .spin circle.arc{stroke:var(--tx);stroke-linecap:round;stroke-dasharray:26 66}
 @keyframes spin2{to{transform:rotate(360deg)}}
+.dlg.add .conn2 .ch5 b{display:block;font-size:13.5px;font-weight:640;letter-spacing:0}
+.dlg.add .conn2 .ch5 span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+.dlg.add .conn2 .stages{padding:6px 16px 14px}
+.dlg.add .conn2 .sg{display:flex;align-items:center;gap:11px;padding:9px 0;font-size:12.5px;color:var(--dim);
+  opacity:.45;transition:opacity .4s ease,color .4s ease}
+.dlg.add .conn2 .sg.live{opacity:1;color:var(--tx2)}
+.dlg.add .conn2 .sg.done{opacity:1;color:var(--mu)}
+.dlg.add .conn2 .sg .mk2{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--ln2);flex:none;
+  display:grid;place-items:center;font-size:10px;font-weight:600;transition:background .4s ease,color .4s ease,transform .4s ease}
+.dlg.add .conn2 .sg.live .mk2{border-color:var(--tx2)}
+.dlg.add .conn2 .sg.done .mk2{background:var(--tx);border-color:var(--tx);color:var(--bg)}
+.dlg.add .conn2 .sg .dur{margin-left:auto;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
 @keyframes fadeSoft{from{opacity:0}to{opacity:1}}
-
+@media (prefers-reduced-motion:reduce){
+  .dlg.add .conn2 .spin svg{animation:none}
+  
+}
 
 /* Held back until the wizard knows its own shape.
  *
@@ -340,7 +395,7 @@ svg.x{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   transition:background .16s ease,color .16s ease}
 .dlg.add .sel4opt:hover{background:var(--sunk);color:var(--tx)}
-.dlg.add .sel4 svg{transition:transform .22s var(--spring)}
+.dlg.add .sel4 .cv2,.dlg.add .sel4 svg{transition:transform .22s var(--spring)}
 .dlg.add .sel4.open4 svg{transform:rotate(180deg)}
 
 /* What this screen is with no managed server behind it.

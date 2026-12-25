@@ -50,7 +50,8 @@ body[data-accent] { --spark: var(--ac); }
 
 /* the one button on a screen that commits something */
 body[data-accent]:not([data-accent="signal"]) .sech2 .sb.primary,
-body[data-accent]:not([data-accent="signal"]) .dlg .btn6.solid{
+body[data-accent]:not([data-accent="signal"]) .dlg .btn6.solid,
+body[data-accent]:not([data-accent="signal"]) .nb.solid2{
   background: var(--ac); color: var(--ac-on); border-color: transparent;
 }
 
