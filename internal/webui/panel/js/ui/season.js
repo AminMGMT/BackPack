@@ -1,10 +1,11 @@
-/* Dresses the panel, and the sign-in page before it, for a holiday: its
- * colours, a greeting, a few drawings and something in the air.
+/* Dresses the panel, and the sign-in page before it, for a holiday: a
+ * greeting, a few drawings and something in the air. The colours stay as they
+ * are.
  * lib/season.js decides which, from the date; nothing here needs changing from
  * one year to the next.
  */
 import { seasonOn, greeting } from '../lib/season.js';
-import { DRESS, SHADES } from './season-art.js';
+import { DRESS } from './season-art.js';
 import { startSky } from './season-sky.js';
 
 let sky = null, timers = [];
@@ -16,7 +17,6 @@ function undress() {
   timers = [];
   document.querySelectorAll('[data-season-part]').forEach(n => n.remove());
   delete document.body.dataset.season;
-  wear(null);
 }
 
 function part(cls, html, tag = 'div') {
@@ -27,53 +27,12 @@ function part(cls, html, tag = 'div') {
   return n;
 }
 
-/* Puts one of the season's colours on the page; with none, its own. */
-function wear(shade) {
-  const body = document.body;
-  if (!shade) {
-    delete body.dataset.shade;
-    body.style.removeProperty('--shade-d');
-    body.style.removeProperty('--shade-l');
-    return;
-  }
-  body.style.setProperty('--shade-d', shade[1]);
-  body.style.setProperty('--shade-l', shade[2]);
-  body.dataset.shade = '1';
-}
-
-/* The season's colours, standing where the ordinary dots stand. Each season
-   remembers its own pick, apart from the one for every other day. */
-function shades(id) {
-  const list = SHADES[id], key = `bp_shade_${id}`;
-  let at = 0;
-  try { at = +localStorage.getItem(key) || 0; } catch (e) {}
-  if (!list[at]) at = 0;
-  wear(at ? list[at] : null);
-
-  const row = document.querySelector('#ap-accent');
-  if (!row) return;                    /* the sign-in page has no dots */
-  const dots = list.map(([name, colour], i) => {
-    const b = part(i === at ? 'on' : '', '', 'button');
-    b.style.setProperty('--c', colour);
-    b.title = name;
-    b.setAttribute('aria-label', `${name} accent`);
-    b.addEventListener('click', () => {
-      wear(i ? list[i] : null);
-      dots.forEach(d => d.classList.toggle('on', d === b));
-      try { localStorage.setItem(key, i); } catch (e) {}
-    });
-    return b;
-  });
-  row.append(...dots);
-}
-
 function dress() {
   undress();
   const s = seasonOn(new Date());
   const d = s && DRESS[s.id];
   if (!d) return;
   document.body.dataset.season = s.id;
-  shades(s.id);
   const door = document.querySelector('main.card');   /* the sign-in page */
 
   const top = part('sn-top', d.top?.() || '');
@@ -82,9 +41,6 @@ function dress() {
 
   const logo = door ? door.querySelector('.mk') : document.querySelector('.HH .mk');
   if (logo && d.mark) logo.append(part('sn-mark', d.mark));
-  const head = door || document.querySelector('.HH');
-  if (head && d.snowcap) head.append(part('sn-cap'));
-
   const hello = part('sn-hello', '', 'span');
   hello.textContent = greeting(s);
   hello.dir = 'auto';
