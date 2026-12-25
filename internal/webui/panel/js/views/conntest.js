@@ -19,16 +19,16 @@ import { svg } from '../lib/icons.js';
 import { groupRow, historySummary } from '../lib/testhistory.js';
 
 const PRESETS = [
-  { v: 'balance', label: 'Balance', note: 'Least memory' },
-  { v: 'turbo', label: 'Turbo', note: 'The default' },
-  { v: 'aggressive', label: 'Aggressive', note: 'Fast links' },
+  { v: 'balance', label: 'Balance' },
+  { v: 'turbo', label: 'Turbo' },
+  { v: 'aggressive', label: 'Aggressive' },
 ];
 
 const ACTIVE = ['starting', 'waiting', 'running'];
 const KINDS = [
-  { k: 'reverse', label: 'Reverse', note: 'kharej dials in' },
-  { k: 'direct', label: 'Direct', note: 'Iran dials out · layer 3' },
-  { k: 'spoof', label: 'IP spoofing', note: 'forged source, both ways' },
+  { k: 'reverse', label: 'Reverse' },
+  { k: 'direct', label: 'Direct' },
+  { k: 'spoof', label: 'IP spoofing' },
 ];
 
 const ICON = {
@@ -60,15 +60,11 @@ let pick = false;
 
 function stepper(st) {
   const at = stepOf(st);
-  const steps = [
-    ['Start here', 'Test tunnels on this server'],
-    ['Run on the kharej', 'One line, as root'],
-    ['Read the verdict', 'Which transports held'],
-  ];
-  return `<ol class="ct-steps">${steps.map(([b, s], i) => {
+  const steps = ['Start', 'Run on kharej', 'Result'];
+  return `<ol class="ct-steps">${steps.map((b, i) => {
     const cls = i < at ? 'done' : i === at ? 'on' : '';
     return `<li class="${cls}"><span class="n">${i < at ? svg('check') : i + 1}</span>
-      <span class="tx"><b>${b}</b><small>${s}</small></span></li>`;
+      <span class="tx"><b>${b}</b></span></li>`;
   }).join('<li class="bar" aria-hidden="true"></li>')}</ol>`;
 }
 
@@ -112,56 +108,46 @@ function startPane(v) {
     <datalist id="ct${family}Options">${items.map(a => `<option value="${esc(a.host)}">${esc(a.interface || '')}</option>`).join('')}</datalist></label>`;
   return `<div class="ct-l-in fade">
     <span class="ct-kick">New test</span>
-    <div class="tl-lede"><b>Every transport, tried for real between this server and one kharej.</b>
-      <span>Five minutes of stability checks, then about 25–60 seconds of speed testing per healthy tunnel.
-        Download and upload start at 4 connections and climb to 64 while the tunnel gets faster, one tunnel at a time;
-        the max is the best second it carried. The test tunnels run on free ports and are
-        removed when it ends — nothing is left behind on either server.</span></div>
-    <div class="tl-f ct-field"><span>IP paths to test</span>
-      <div class="tl-seg" id="ctPathMode">${[['both','Both, sequentially'],['ipv4','IPv4'],['ipv6','IPv6'],['manual','One address']].map(([value,label]) =>
+    <div class="tl-f ct-field"><span>IP path</span>
+      <div class="tl-seg" id="ctPathMode">${[['both','Both'],['ipv4','IPv4'],['ipv6','IPv6'],['manual','Manual']].map(([value,label]) =>
         `<button type="button" data-path="${value}" class="${pathMode === value ? 'on' : ''}" aria-pressed="${pathMode === value}">${label}</button>`).join('')}</div></div>
     <div id="ctV4Field" ${['ipv4','both'].includes(pathMode) ? '' : 'hidden'}>${addressField('IPv4',v4)}</div>
     <div id="ctV6Field" ${['ipv6','both'].includes(pathMode) ? '' : 'hidden'}>${addressField('IPv6',v6)}</div>
-    <label class="tl-f ct-field" id="ctManualField" ${pathMode === 'manual' ? '' : 'hidden'}><span>This server's address</span>
-      <input id="ctHost" type="text" value="${esc(host)}" placeholder="IP or hostname · NAT/private addresses allowed" autocomplete="off" spellcheck="false"></label>
-    <div class="tl-note">Detected public interface addresses are candidates. Kharej checks each selected path's reachability. You can choose another detected address or enter one manually.</div>
+    <label class="tl-f ct-field" id="ctManualField" ${pathMode === 'manual' ? '' : 'hidden'}><span>This server</span>
+      <input id="ctHost" type="text" value="${esc(host)}" placeholder="IP or hostname" autocomplete="off" spellcheck="false"></label>
     <div class="tl-f ct-field"><span>Preset</span>
       <div class="tl-seg" id="ctPreset">${PRESETS.map(p =>
-        `<button type="button" data-p="${p.v}" class="${p.v === preset ? 'on' : ''}">
-           ${p.label}<small>${p.note}</small></button>`).join('')}</div></div>
-    <div class="tl-f ct-field"><span>What to measure</span>
-      <div class="tl-seg" id="ctMode">${[['full','Full test','speed and stability'],['gaming','Gaming','latency, jitter, loss']].map(([value,label,note]) =>
-        `<button type="button" data-mode="${value}" class="${mode === value ? 'on' : ''}" aria-pressed="${mode === value}">${label}<small>${note}</small></button>`).join('')}</div>
-      <div class="tl-note" id="ctModeNote" ${mode === 'gaming' ? '' : 'hidden'}>Ten echoes a second for thirty seconds per transport, no speed test — about two minutes in all. The best transport is the one with the lowest round trip, steadiest jitter and least loss, not the fastest.</div></div>
+        `<button type="button" data-p="${p.v}" class="${p.v === preset ? 'on' : ''}">${p.label}</button>`).join('')}</div></div>
+    <div class="tl-f ct-field"><span>Measure</span>
+      <div class="tl-seg" id="ctMode">${[['full','Speed'],['gaming','Gaming']].map(([value,label]) =>
+        `<button type="button" data-mode="${value}" class="${mode === value ? 'on' : ''}" aria-pressed="${mode === value}">${label}</button>`).join('')}</div></div>
     <div class="tl-f ct-field"><span>Transports</span>
-      <div class="tl-seg" id="ctScope">${[[false,'All of them'],[true,'Only some']].map(([value,label]) =>
+      <div class="tl-seg" id="ctScope">${[[false,'All'],[true,'Some']].map(([value,label]) =>
         `<button type="button" data-scope="${value}" class="${pick === value ? 'on' : ''}" aria-pressed="${pick === value}">${label}</button>`).join('')}</div>
       <div class="ct-pick" id="ctPick" ${pick ? '' : 'hidden'}>${(v.transports || []).map(t =>
-        `<label class="ct-chip"><input type="checkbox" data-t="${esc(t.id)}" ${chosen.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}${t.direct ? '<small>Direct</small>' : ''}</span></label>`).join('')}
-        <div class="tl-note">Tick the ones to test. Nothing ticked tests them all; fewer transports is a much shorter test.</div></div></div>
-    ${v.root ? '' : `<div class="tl-note wr">The panel is not running as root, so the direct tunnels, PCK and the IP-spoofing check are left out.</div>`}
+        `<label class="ct-chip"><input type="checkbox" data-t="${esc(t.id)}" ${chosen.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}${t.direct ? '<small>Direct</small>' : ''}</span></label>`).join('')}</div></div>
+    ${v.root ? '' : `<div class="tl-note wr">Not root: Direct, PCK and spoofing are skipped.</div>`}
     <span class="sp"></span>
-    <button class="tl-btn solid ct-go" id="ctStart">${ICON.play}Start the test</button>
+    <button class="tl-btn solid ct-go" id="ctStart">${ICON.play}Start</button>
   </div>`;
 }
 
 function waitPane(v) {
   const starting = phase(v) === 'starting';
   return `<div class="ct-l-in fade">
-    <span class="ct-kick">Step 2 · on the kharej</span>
+    <span class="ct-kick">On the kharej</span>
     ${clock('to join')}
-    <div class="ct-wtitle"><b>${starting ? 'Starting the test tunnels' : 'Waiting for the kharej'}</b><i class="ct-dots"><i></i><i></i><i></i></i></div>
+    <div class="ct-wtitle"><b>${starting ? 'Starting' : 'Waiting for kharej'}</b><i class="ct-dots"><i></i><i></i><i></i></i></div>
     ${v.command ? `<div class="ct-cmd">
         <span class="pr">${ICON.term}</span>
         <code id="ctCmd">${esc(v.command)}</code>
         <button class="tl-btn" data-copy="#ctCmd">${ICON.copy}<span>Copy</span></button>
       </div>
       <details class="ct-more">
-        <summary>${ICON.down}The kharej has no Backpack yet</summary>
-        <p>This installs it and runs the test in one go. Nothing stays installed as a tunnel.</p>
+        <summary>${ICON.down}No Backpack there?</summary>
         <div class="ct-cmd sm"><code id="ctInst">${esc(v.install || '')}</code>
           <button class="tl-btn" data-copy="#ctInst">${ICON.copy}<span>Copy</span></button></div>
-      </details>` : '<div class="ct-cmd ghost"><code>building the test tunnels…</code></div>'}
+      </details>` : '<div class="ct-cmd ghost"><code>building…</code></div>'}
     <span class="sp"></span>
     <div class="ct-foot"><span class="tl-meta">From <b>${esc(v.host || '')}</b> · ${esc(title(v.preset))}</span>
       <button class="tl-btn ghost" id="ctStop">${ICON.stop}Stop</button></div>
@@ -170,9 +156,9 @@ function waitPane(v) {
 
 function runPane(v) {
   return `<div class="ct-l-in fade">
-    <span class="ct-kick">Step 3 · testing</span>
+    <span class="ct-kick">Testing</span>
     ${clock('left')}
-    <div class="ct-wtitle"><b>Testing against ${esc(v.kharej || 'the kharej')}</b><i class="ct-dots"><i></i><i></i><i></i></i></div>
+    <div class="ct-wtitle"><b>${esc(v.kharej || 'kharej')}</b><i class="ct-dots"><i></i><i></i><i></i></i></div>
     <p class="ct-wsub" id="ctSettled">${settled(v)}</p>
     <span class="sp"></span>
     <div class="ct-foot"><span class="tl-meta">From <b>${esc(v.host || '')}</b> · ${esc(title(v.preset))}</span>
@@ -183,10 +169,9 @@ function runPane(v) {
 function settled(v) {
   const live = (v.rows || []).filter(r => r.status !== 'skipped');
   const speed = live.find(r => r.phase === 'speed');
-  if (speed) return `Measuring download and upload on ${esc(speed.name)} — ${live.filter(r => r.phase === 'speed-queued').length} healthy tunnels waiting.`;
+  if (speed) return `Speed: ${esc(speed.name)} · ${live.filter(r => r.phase === 'speed-queued').length} queued`;
   const done = live.filter(r => r.status !== 'testing').length;
-  return live.length ? `${done} of ${live.length} transports judged.`
-    : 'The kharej is building its end of each test tunnel.';
+  return live.length ? `${done} / ${live.length} done` : 'Kharej is setting up…';
 }
 
 const title = s => (s ? s[0].toUpperCase() + s.slice(1) : 'Turbo');
@@ -196,13 +181,11 @@ function bestPane(v) {
   const finished = v.finished ? new Date(v.finished * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
   const foot = `<span class="sp"></span>
     <div class="ct-foot"><span class="tl-meta">Tested with <b>${esc(title(v.preset))}</b>${finished ? ` · ${finished}` : ''}</span>
-      ${v.suiteActive ? '<span class="tl-meta">Other IP path in progress</span>' : `<button class="tl-btn solid" id="ctNew">${ICON.again}Test again</button>`}</div>`;
+      ${v.suiteActive ? '<span class="tl-meta">Other path running</span>' : `<button class="tl-btn solid" id="ctNew">${ICON.again}Test again</button>`}</div>`;
   if (!b || !b.tr) {
     return `<div class="ct-l-in ct-best none">
       <span class="ct-kick er">Verdict</span>
-      <div class="tl-lede"><b>Nothing held on this path</b>
-        <span>Every transport either never connected or dropped its echoes. The rows that failed are
-          in the kharej's table; a different kharej, or its provider's firewall, is the usual answer.</span></div>
+      <div class="tl-lede"><b>No transport held</b></div>
       ${foot}</div>`;
   }
   const cell = (k, val, unit = '') => (val || val === 0) && val !== ''
@@ -210,7 +193,7 @@ function bestPane(v) {
   return `<div class="ct-l-in ct-best">
     <div class="ct-best-head">
       <span class="ct-medal">${ICON.medal}</span>
-      <div><span class="badge">Best for this path</span><b class="tr">${esc(b.tr)}</b></div>
+      <div><span class="badge">Best</span><b class="tr">${esc(b.tr)}</b></div>
     </div>
     <div class="ct-bgrid">
       ${cell('IP path', b.family || '')}
@@ -223,26 +206,24 @@ function bestPane(v) {
       ${cell('Jitter', b.ji, 'ms')}
       ${cell('Worst', b.wo, 'ms')}
       ${cell('Loss', b.lo ? b.lo.toFixed(1) : '0', '%')}
-      ${cell('Suggested preset', title(b.pr))}
+      ${cell('Preset', title(b.pr))}
       ${cell('Path MTU', b.pm)}
       ${cell('MSS', b.ms)}
       ${cell('Keepalive', b.ka, 's')}
       ${cell('Heartbeat', b.hb, 's')}
       ${b.fd ? cell('FEC', `${b.fd}+${b.fp}`) : ''}
     </div>
-    <div class="tl-note">Build it from <b>Tunnels → Add tunnel</b>. The suggested preset is the one this path's
-      speed and round trip call for; the test itself ran on ${esc(title(v.preset))}.</div>
     ${foot}</div>`;
 }
 
 function endPane(v) {
   const failed = phase(v) === 'failed';
   return `<div class="ct-l-in fade">
-    <span class="ct-kick ${failed ? 'er' : ''}">${failed ? 'Did not finish' : 'Stopped'}</span>
+    <span class="ct-kick ${failed ? 'er' : ''}">${failed ? 'Failed' : 'Stopped'}</span>
     <div class="tl-lede"><b>${failed ? 'The test did not finish' : 'The test was stopped'}</b>
-      <span>${v.error ? esc(v.error) : 'Every test tunnel has been removed.'}</span></div>
+      ${v.error ? `<span>${esc(v.error)}</span>` : ''}</div>
     <span class="sp"></span>
-    <button class="tl-btn solid ct-go" id="ctNew">${ICON.again}Start a new test</button>
+    <button class="tl-btn solid ct-go" id="ctNew">${ICON.again}New test</button>
   </div>`;
 }
 
@@ -278,7 +259,7 @@ function fillRow(n, r) {
   nb.textContent = r.name;
   nb.title = r.name;
   const sm = n.querySelector('.nm small');
-  sm.textContent = r.detail || (r.uploadMbps ? 'max: best second of the speed test' : '');
+  sm.textContent = r.detail || '';
   sm.title = r.detail || '';
   n.querySelector('.bar i').style.setProperty('--w', (share * 100).toFixed(1) + '%');
   n.querySelector('.ec').textContent = r.status === 'skipped' ? '—' : `${testing ? r.tried : r.ok}/${total}`;
@@ -295,9 +276,7 @@ function emptyRight(st) {
   const waiting = st === 'waiting' || st === 'starting';
   return `<div class="ct-empty ${waiting ? 'live' : ''}">
     <div class="ct-radar"><i></i><i></i><i></i><span>${ICON.radar}</span></div>
-    <b>${waiting ? 'Waiting for the kharej to join' : 'Results land here'}</b>
-    <small>${waiting ? 'Each transport gets a row once it checks in.'
-      : 'Each transport gets a row once the kharej runs its line.'}</small>
+    <b>${waiting ? 'Waiting for kharej' : 'No results yet'}</b>
     <div class="ct-ghosts">${'<span><i></i><i></i><i></i></span>'.repeat(4)}</div>
   </div>`;
 }
@@ -306,7 +285,6 @@ export function connTestView(ctx) {
   const view = $('#view');
   view.innerHTML = `<div class="tl-page ct">
     <div class="sech2 tl-head"><h2>Connection test</h2><span class="cnt" id="ctState">—</span><span class="sp"></span></div>
-    <p class="tl-sub">Which transports actually survive the route between this Iran server and a kharej — measured, not guessed.</p>
     <div id="ctSteps"></div>
     <div id="ctPaths" class="ct-paths" aria-label="IP path comparison"></div>
     <div class="ct-duo">
@@ -394,11 +372,11 @@ export function connTestView(ctx) {
     const whole = liveRows.reduce((a, r) => a + (r.total || 60), 0) || 1;
     const pct = Math.round((tried / whole) * 100);
     const head = !showRows
-      ? `<div class="ct-rt"><b>Transports</b><small>${st === 'waiting' || st === 'starting' ? 'Standing by' : 'None yet'}</small></div>`
+      ? `<div class="ct-rt"><b>Transports</b></div>`
       : st === 'running'
         ? `<div class="ct-rt"><b>Transports</b><small>${esc(v.kharej || '')}</small><span class="sp"></span><span class="pc">${pct}%</span></div>
            <div class="ct-track"><i style="--w:${pct}%"></i></div>`
-        : `<div class="ct-rt"><b>${final ? 'Path results' : 'Transports'}</b><span class="sp"></span>
+        : `<div class="ct-rt"><b>${final ? 'Results' : 'Transports'}</b><span class="sp"></span>
             <span class="tl-pill ok"><i></i>${count('ok')} held</span>
             <span class="tl-pill wr"><i></i>${count('unstable')} unstable</span></div>`;
     if (head !== headSig) {
@@ -415,14 +393,13 @@ export function connTestView(ctx) {
     rFoot.hidden = !hidden;
     if (hidden) {
       rFoot.innerHTML = `<span class="tl-pill er"><i></i>${count('down')} down</span>
-        ${count('skipped') ? `<span class="tl-pill"><i></i>${count('skipped')} skipped</span>` : ''}
-        <span class="tl-meta">see the rows for failure and unsupported-carrier details</span>`;
+        ${count('skipped') ? `<span class="tl-pill"><i></i>${count('skipped')} skipped</span>` : ''}`;
     }
 
     if (!showRows) return;
     if (final && !shown.length) {
       if (!list.querySelector('.ct-empty')) {
-        list.innerHTML = `<div class="ct-empty"><b>No transport held</b><small>Every one of them was down or skipped on this path.</small></div>`;
+        list.innerHTML = `<div class="ct-empty"><b>No transport held</b></div>`;
         rows.clear();
       }
       return;
@@ -446,7 +423,7 @@ export function connTestView(ctx) {
         grp = document.createElement('div');
         grp.className = 'ct-group';
         grp.dataset.k = g.k;
-        grp.innerHTML = `<div class="ct-gh"><b>${g.label}</b><small>${g.note}</small><span class="ln"></span></div>`;
+        grp.innerHTML = `<div class="ct-gh"><b>${g.label}</b><span class="ln"></span></div>`;
         const later = KINDS.slice(KINDS.indexOf(g) + 1).map(x => list.querySelector(`.ct-group[data-k="${x.k}"]`)).find(Boolean);
         list.insertBefore(grp, later || null);
       }
@@ -484,7 +461,7 @@ export function connTestView(ctx) {
       $('#ctPaths',view).innerHTML = fresh || !paths.length ? '' : `<div class="tl-seg">${paths.map((p,i) =>
         `<button type="button" data-route="${i}" class="${i === at ? 'on' : ''}" aria-pressed="${i === at}"><b>${esc(p.family)} · ${esc(p.host)}</b><small>${esc(p.state)}${p.best?.tr ? ` · ${esc(p.best.tr)} · ${(p.best.mb || 0).toFixed(2)} ↓ / ${(p.best.upload_mb || 0).toFixed(2)} ↑ Mb/s · ${p.best.rt || 0} ms` : ''}</small></button>`).join('')}</div>
         ${ACTIVE.includes(st) ? '<button type="button" class="tl-btn" id="ctStopPaths">Stop all IP paths</button>' : ''}
-        ${v.best?.tr ? `<p class="tl-meta">Recommended: ${esc(v.best.family)} · ${esc(v.best.host)} · ${esc(v.best.tr)}</p>` : ''}`;
+        ${v.best?.tr ? `<p class="tl-meta">Best: ${esc(v.best.family)} · ${esc(v.best.host)} · ${esc(v.best.tr)}</p>` : ''}`;
     }
     const p = !fresh && !['idle','starting'].includes(st) ? paths[at] : null;
     const detail = p ? { ...v, ...p, state: phase(p) === 'unavailable' ? 'failed' : p.state, ran: p.started, best: p.best?.tr ? p.best : null } : v;
@@ -508,8 +485,8 @@ export function connTestView(ctx) {
           rows.map(r => `<tr><td><b>${esc(r.name)}</b> <small>${esc(r.kind)}</small>${r.gaming ? ' <span class="tl-pill"><i></i>gaming</span>' : ''}</td>
             <td>${esc(r.where || '—')} <small>${esc(r.preset)}</small></td><td>${esc(r.steady)}</td><td>${esc(r.loss || '—')}</td>
             <td>${esc(r.rtt || '—')}</td><td>${esc(r.speed || '—')}</td></tr>`).join('')}</tbody></table>
-          <p class="tl-meta">Steady is how many saved runs held, not an uptime percentage. Tests stopped early and skipped rows are left out; a gaming test is compared only with other gaming tests.</p>`
-        : '<p class="tl-meta">Run a test and its result stays here, so a transport can be compared across days.</p>');
+          <p class="tl-meta">Steady: saved runs that held.</p>`
+        : '');
     } catch (e) { if (!histFor) $('#ctHistSum', view).textContent = 'could not be read'; }
   };
 
@@ -543,7 +520,6 @@ export function connTestView(ctx) {
     if (b.dataset.mode) {
       mode = b.dataset.mode;
       b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      $('#ctModeNote',view).hidden = mode !== 'gaming';
       return;
     }
     if (b.dataset.scope !== undefined) {
@@ -561,7 +537,7 @@ export function connTestView(ctx) {
       const src = $(b.dataset.copy, view);
       const ok = await copyText(src?.textContent.trim() || '');
       flashCopied(b.querySelector('span') || b, ok);
-      if (!ok) toast('The browser would not copy it — select the line and copy it by hand.', true);
+      if (!ok) toast('Copy failed — copy it by hand.', true);
       return;
     }
     if (b.id === 'ctNew') { fresh = true; leftSig = ''; paint(last || { state: 'idle' }); return; }
@@ -570,7 +546,7 @@ export function connTestView(ctx) {
       const ipv4 = $('#ctIPv4',view)?.value.trim() || '';
       const ipv6 = $('#ctIPv6',view)?.value.trim() || '';
       if ((pathMode === 'manual' && !host) || (['ipv4','both'].includes(pathMode) && !ipv4) || (['ipv6','both'].includes(pathMode) && !ipv6)) {
-        toast('Enter an address for each selected IP path.',true); return;
+        toast('Enter an address.',true); return;
       }
       b.disabled = true;
       b.innerHTML = `${ICON.play}Starting…`;
@@ -578,11 +554,11 @@ export function connTestView(ctx) {
         fresh = false; selectedPath = -1;
         paint(await api.connTestStart({ host, preset, path: pathMode, ipv4, ipv6, only: pick ? [...chosen] : [], mode }));
         schedule();
-      } catch (e) { oops(e); b.disabled = false; b.innerHTML = `${ICON.play}Start the test`; }
+      } catch (e) { oops(e); b.disabled = false; b.innerHTML = `${ICON.play}Start`; }
       return;
     }
     if (b.id === 'ctStop' || b.id === 'ctStopPaths') {
-      if (!await confirmBox({ title: 'Stop the test?', body: 'Every test tunnel here is taken down; the kharej stops too.', go: 'Stop' })) return;
+      if (!await confirmBox({ title: 'Stop the test?', body: 'Stops both sides.', go: 'Stop' })) return;
       try { paint(await api.connTestStop()); toast('Stopping the test…'); } catch (e) { oops(e); }
       setTimeout(load, 1200);
     }

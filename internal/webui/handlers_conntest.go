@@ -250,7 +250,7 @@ func (c *conntestRunner) start(parent context.Context, hosts []string, preset st
 				}
 			}
 			if !completed {
-				v.State, v.Error = ctFailed, "No selected path completed; inspect each path's coordinator or preparation error. Tunnel protocols were not measured on unavailable paths."
+				v.State, v.Error = ctFailed, "No IP path completed."
 			}
 			if ctx.Err() != nil {
 				v.State, v.Error = ctStopped, ""

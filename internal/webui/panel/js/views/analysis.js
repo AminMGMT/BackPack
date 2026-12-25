@@ -44,9 +44,9 @@ export function analysisView(ctx) {
   const list = targets();
   view.innerHTML = `<div class="tl-page pa">
     <div class="sech2 tl-head"><h2>Path analysis</h2><span class="cnt" id="paState" hidden></span><span class="sp"></span></div>
-    <p class="tl-sub">Why a route fails, not only whether it does: this measures the way from this server to one far end and says what kind of interference the measurements look like. It is read from outside, so every verdict is what the evidence resembles, not a certainty.</p>
+    <p class="tl-sub">Why a route fails. An estimate, not a certainty.</p>
     <section class="tl-card pa-form">
-      ${list.length ? `<label>Far end of a tunnel<select id="paPick">${list.map((t, i) =>
+      ${list.length ? `<label>Tunnel far end<select id="paPick">${list.map((t, i) =>
         `<option value="${i}">${esc(t.label)}</option>`).join('')}<option value="-1">Another address…</option></select></label>` : ''}
       <div class="pa-custom" id="paCustom" ${list.length ? 'hidden' : ''}>
         <label>Address<input id="paHost" type="text" placeholder="203.0.113.7 or host.example.com" autocomplete="off"></label>
@@ -69,7 +69,7 @@ export function analysisView(ctx) {
     runBtn.disabled = v.phase === 'running';
     if (v.phase === 'running') {
       body.innerHTML = `<section class="tl-card"><b>${esc(v.step || 'Working')}…</b>
-        <p class="tl-sub" style="margin:6px 0 0">${esc(v.host)} port ${esc(v.port)} · about half a minute</p></section>`;
+        <p class="tl-sub" style="margin:6px 0 0">${esc(v.host)} port ${esc(v.port)} · ~30 s</p></section>`;
     } else if (v.phase === 'done' && v.report) {
       const r = v.report;
       body.innerHTML = `
@@ -80,7 +80,7 @@ export function analysisView(ctx) {
         <section class="tl-card">${r.checks.map(check).join('')}</section>
         <section class="tl-card pa-rep">
           <div class="pa-rh"><b>Report</b>
-            <label class="pa-mask"><input type="checkbox" id="paMask" ${masked ? 'checked' : ''}> hide host parts of addresses</label>
+            <label class="pa-mask"><input type="checkbox" id="paMask" ${masked ? 'checked' : ''}> hide host parts</label>
             <button class="tl-btn" id="paCopy">Copy</button></div>
           <pre id="paText"></pre>
         </section>`;

@@ -35,7 +35,7 @@ test('a group row shows only what was measured', () => {
 test('the summary says what is saved and what was left out', () => {
   assert.match(historySummary({ runs: [] }), /Nothing saved/);
   assert.match(historySummary(null), /Nothing saved/);
-  assert.equal(historySummary({ runs: [{ complete: true }] }), '1 saved test');
+  assert.equal(historySummary({ runs: [{ complete: true }] }), '1 saved');
   assert.equal(historySummary({ runs: [{ complete: true }, { complete: false }] }),
-    '2 saved tests, 1 stopped early and left out of the comparison');
+    '2 saved, 1 stopped early');
 });

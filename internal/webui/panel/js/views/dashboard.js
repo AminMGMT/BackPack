@@ -397,7 +397,7 @@ function paintTrend(el, t) {
 
 const EMPTY = `<div class="emptybox">
   <b>No tunnels yet</b>
-  <span>Add one with the button above, or from the CLI menu (<code>sudo backpack</code>).</span>
+  <span>Add one above, or from the CLI menu (<code>sudo backpack</code>).</span>
 </div>`;
 
 const ACTION_DONE = {
@@ -473,8 +473,8 @@ function qualHTML(t) {
     const pct = r.percent < 10 ? r.percent.toFixed(2) : r.percent.toFixed(1);
     const vol = r.bytes ? ` · ${esc(bytes(r.bytes))}` : '';
     const why = r.source === 'kcp'
-      ? 'Segments KCP had to send again or gave up on, of all it sent.'
-      : 'Segments this tunnel\u2019s connections had to send again, of all they sent, since it was first watched. A resend means the segment or its acknowledgement did not arrive in time.';
+      ? 'KCP resends and losses.'
+      : 'Resent segments since first watched.';
     bits.push(`<span class="${r.percent > 2 ? 'bad' : ''}" title="${esc(why)}">resent <b>${pct}</b>%${vol}</span>`);
   }
   return bits.join('<i>·</i>');
@@ -646,7 +646,7 @@ export function dashboard(ctx) {
       case 'restartall': {
         if (!await confirmBox({
           title: 'Restart every tunnel?',
-          body: 'Traffic stops briefly on all of them.',
+          body: 'Traffic stops briefly.',
           go: 'Restart all',
         })) return;
         toast('Restarting every tunnel…');
@@ -677,7 +677,7 @@ export function dashboard(ctx) {
       const t = store.tunnel(name);
       const ok = await confirmBox({
         title: `Unlink <q>${esc(name)}</q> from ${esc(t && t.node || '')}?`,
-        body: 'Nothing is deleted or stopped. The panel just stops treating them as one tunnel.',
+        body: 'Nothing is deleted or stopped.',
         go: 'Unlink',
       });
       if (!ok) return;
@@ -690,7 +690,7 @@ export function dashboard(ctx) {
     if (action === 'delete') {
       const ok = await confirmBox({
         title: `Delete <q>${esc(name)}</q>?`,
-        body: 'Its config and its service are removed. This cannot be undone.',
+        body: 'Config and service removed. No undo.',
         lines: [
           { text: `/etc/backpack/${name}.toml` },
           { text: `backpack-${name}.service` },
@@ -709,7 +709,7 @@ export function dashboard(ctx) {
         const far = t.peerName || name;
         const alsoFar = await confirmBox({
           title: `Also delete <q>${esc(far)}</q> on ${esc(t.node)}?`,
-          body: `${name} is gone from this server either way. This is the other half, on another machine — no undo.`,
+          body: `${name} is gone here. This removes the other half — no undo.`,
           lines: [{ text: `${t.node}: ${far}` }],
           go: 'Delete there too', danger: true, defaultNo: true,
         });
@@ -749,14 +749,14 @@ export function dashboard(ctx) {
     if (!t) return;
     const text = await askBox({
       title: `Add a port to <q>${esc(name)}</q>`,
-      body: 'Users connect to this port on this server. Use 8443 to send it to the same port on the other end, or 8443=127.0.0.1:80 to send it elsewhere.',
+      body: '8443, or 8443=127.0.0.1:80.',
       label: 'Port', placeholder: '8443', go: 'Add port',
       check: v => addPorts(v, t.ports).error,
     });
     if (text === null) return;
     const r = addPorts(text, t.ports);
     if (r.error) { toast(r.error, true); return; }
-    toast('Adding the port — the tunnel restarts once…');
+    toast('Adding port — restarting…');
     try {
       await api.tunnelEdit({ name, ports: r.list });
       toast(r.added.length === 1 ? `Port ${r.added[0].split('=')[0]} is forwarded.` : `${r.added.length} ports are forwarded.`);
@@ -771,14 +771,14 @@ export function dashboard(ctx) {
     if (!t) return;
     const text = await askBox({
       title: `Change the Iran address of <q>${esc(name)}</q>`,
-      body: `This tunnel dials ${esc(t.addr)}. Type the new IP or hostname of the Iran server. The port stays as it is, and the tunnel restarts once. The Iran end must already listen on the new address.`,
+      body: `Now ${esc(t.addr)}. Iran must already listen on the new one. Restarts once.`,
       label: 'Iran address', placeholder: '203.0.113.9', go: 'Change address',
       check: v => newIranAddress(v, t.addr).error,
     });
     if (text === null) return;
     const r = newIranAddress(text, t.addr);
     if (r.error) { toast(r.error, true); return; }
-    toast('Changing the address — the tunnel restarts once…');
+    toast('Changing address — restarting…');
     try {
       await api.tunnelEdit({ name, serverAddr: r.host });
       toast(`The tunnel now dials ${r.host}.`);
@@ -795,14 +795,14 @@ export function dashboard(ctx) {
     const have = t.fallbackAddrs || [];
     const text = await askBox({
       title: `Add a backup Iran address to <q>${esc(name)}</q>`,
-      body: `Tried in turn if ${esc(t.addr)} stops answering. A bare IP or hostname uses the tunnel's port; write 203.0.113.9:5555 for another one.`,
+      body: `Used if ${esc(t.addr)} fails. Add :port for another port.`,
       label: 'Backup address', placeholder: '203.0.113.9', go: 'Add address',
       check: v => addBackupAddress(v, t.addr, have).error,
     });
     if (text === null) return;
     const r = addBackupAddress(text, t.addr, have);
     if (r.error) { toast(r.error, true); return; }
-    toast('Adding the address — the tunnel restarts once…');
+    toast('Adding — restarting…');
     try {
       const cur = await api.tunnelSettings(name);
       const conn = { ...(cur.conn || {}), fallbackAddrs: r.list };
@@ -819,7 +819,7 @@ export function dashboard(ctx) {
     if (!t) return;
     const on = !!t.peerAuth;
     if (!await confirmBox(peerAuthPrompt(esc(name), on))) return;
-    toast('Changing it — the tunnel restarts once…');
+    toast('Changing — restarting…');
     try {
       const cur = await api.tunnelSettings(name);
       await api.tunnelEdit({ name, conn: { ...(cur.conn || {}), peerAuth: !on } });
@@ -834,7 +834,7 @@ export function dashboard(ctx) {
   async function pingAll(btn) {
     for (;;) {
       btn.disabled = true;
-      toast('Measuring every tunnel — this takes a little while…');
+      toast('Measuring…');
       let v;
       try {
         await api.pingAllStart().catch(e => { if (!/already running/.test(String(e.message || e))) throw e; });
@@ -895,12 +895,12 @@ async function linkToServer(name) {
     servers = ((await api.nodes()).nodes || []).map(n => n.name);
   } catch (e) { oops(e); return; }
   if (!servers.length) {
-    toast('No servers in the fleet yet — add one on Servers first.', true);
+    toast('No servers yet — add one first.', true);
     return;
   }
 
   const server = servers.length === 1 ? servers[0] : await pickOne(
-    'Which server holds the other end?', servers.map(s => ({ value: s, label: s })));
+    'Which server is the other end?', servers.map(s => ({ value: s, label: s })));
   if (!server) return;
 
   let list;
@@ -909,7 +909,7 @@ async function linkToServer(name) {
   } catch (e) { oops(e); return; }
 
   if (!list.length) {
-    toast(`${server} has no tunnels on it.`, true);
+    toast(`${server} has no tunnels.`, true);
     return;
   }
   /* The demonstrated ones first, and labelled with what the match rests on, so
@@ -920,7 +920,7 @@ async function linkToServer(name) {
     list.map(t => ({
       value: t.name,
       label: t.name + (t.role ? ` · ${t.role}` : ''),
-      note: t.why || 'no shared address — pick it only if you know',
+      note: t.why || 'no shared address',
       strong: !!t.certain,
     })));
   if (!peer) return;

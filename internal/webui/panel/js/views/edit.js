@@ -30,8 +30,7 @@ function handOver(root, info, close) {
   if (panes) {
     panes.innerHTML = `<div class="pane ed-hand">
       <div class="ed-hand-h"><span class="ed-ok"></span><div><b>Saved on this server</b>
-        <small>The kharej is still on the old settings. Run this there and both ends match again —
-        it updates the tunnel it made before, it does not add a second one.</small></div></div>
+        <small>Run this on the kharej so both match.</small></div></div>
       ${setupLinkHTML(info)}</div>`;
     bindSetupLink(panes);
   }
@@ -41,7 +40,7 @@ function handOver(root, info, close) {
   const note = root.querySelector('.note');
   if (note) note.textContent = 'Saved on this server.';
   const sub = root.querySelector('.dh .ttl small');
-  if (sub) sub.textContent = 'saved here · the kharej follows with the line below';
+  if (sub) sub.textContent = 'saved here · run the line below on the kharej';
   const save = root.querySelector('.save, [data-save], .primary');
   if (save) {
     const done = save.cloneNode(true);
@@ -102,7 +101,7 @@ function fill(root, values) {
   });
   root.querySelectorAll('[data-unwired]').forEach(n => {
     n.disabled = true;
-    n.title = 'Not settable over the API — use the CLI';
+    n.title = 'Use the CLI';
   });
 }
 
@@ -466,8 +465,8 @@ const field = (name, label, hint = '') => `<div class="f"><label>${label}</label
    address as the setup link names it, and the kharej's, which a host alone moves
    without touching the port. */
 const addressFields = set => set.side === 'iran' && set.carrier !== 'masque'
-  ? field('iranAddr', 'Iran address (this server)', 'What the setup link names as this server. Empty uses this panel’s address.') +
-    (set.peerAddr ? field('peerAddr', 'Kharej address', 'A host keeps the port. Change the other server to match, or the tunnel will not meet.') : '')
+  ? field('iranAddr', 'Iran address (this server)', 'Empty: this panel’s address.') +
+    (set.peerAddr ? field('peerAddr', 'Kharej address', 'Change the other server to match.') : '')
   : '';
 
 function pckMarkup(set) {
@@ -477,21 +476,21 @@ function pckMarkup(set) {
     `<span class="sp"></span>${chev}</div></div>`;
   return `<div class="pane" data-tab="Direct">` + addressFields(set) +
     `<div class="f"><label>Carrier</label><div class="sel" data-name="carrier">${esc(set.carrier || '')}<span class="sp"></span>${chev}</div>` +
-    `<div class="hint">PCK has no TUN device, so it can't become a routing carrier — add a new tunnel on both servers.</div></div>` +
+    `<div class="hint">PCK can’t carry routing. Add a new tunnel.</div></div>` +
     ((set.pckNotes || []).length ? `<div class="hint pcknote">${esc(set.pckNotes.join(' · '))}</div>` : '') +
-    (ports ? field('ports', 'Forwarded ports', 'Comma separated. PCK carries ports only, so at least one is needed.') +
+    (ports ? field('ports', 'Forwarded ports', 'Comma separated, at least one.') +
       `<div class="f"><label>Forwarded ports carry</label><div class="sel" data-name="portProtocol">TCP` +
       `<span class="sp"></span><svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>` +
-      `<div class="hint">TCP for web and proxies, UDP for WireGuard and games, or both.</div></div>` : '') +
+      `</div>` : '') +
     `<div class="f"><label>Performance preset</label><div class="sel" data-name="preset">Turbo<span class="sp"></span>${chev}</div>` +
     `<div class="tdesc" id="pckEffective">${set.pckEffective ? 'Runs with ' + esc(set.pckEffective) : ''}</div></div>` +
     `<div class="drawer"><button class="dhh" data-fn="dr" data-args="this">PCK fine-tune<span class="note">Optional</span>` +
     `<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="db">` +
-    `<div class="lead">Empty takes the preset’s value (grey). Changing the preset clears these. Both ends must share the cipher.</div>` +
-    `<div class="ftgrid">${ports ? field('pckConns', 'KCP sessions', '1 to 16. Each is its own TCP flow.') : ''}` +
+    `<div class="lead">Empty = preset. Cipher must match.</div>` +
+    `<div class="ftgrid">${ports ? field('pckConns', 'KCP sessions', '1 to 16.') : ''}` +
     menu('pckKcpMode', 'Speed mode', 'From the preset') +
     field('pckKcpSndWnd', 'Send window (packets)') + field('pckKcpRcvWnd', 'Receive window (packets)') +
-    field('pckKcpMtu', 'Packet size (bytes)', '576 to 1450. Packets are not fragmented.') +
+    field('pckKcpMtu', 'Packet size (bytes)', '576 to 1450.') +
     menu('pckKcpBlock', 'Cipher', 'From the preset (aes)') + `</div></div></div>` +
     (ports ? `<div class="two">${field('maxConnections', 'Max connections', '0 is no limit.')}` +
       `${field('bandwidthMbps', 'Bandwidth (Mbit/s)', '0 is no limit.')}</div>` : '') +
@@ -508,17 +507,17 @@ function directMarkup(set) {
     (set.unrunnable ? `<div class="hint warn">${esc(set.unrunnable)}</div>` : '') +
     (gre ? `<div class="hint warn">GRE is not encrypted — encrypt inside it. GRE key ${esc(String(set.greKey || 0))}, ` +
       `the same on both servers.</div>`
-      : `<div class="hint">Both ends must match — change the other server too.</div>`) + `</div>` +
-    (ports ? field('ports', 'Forwarded ports', 'Comma separated. Blank leaves a plain TUN tunnel.') +
+      : `<div class="hint">Same on both ends.</div>`) + `</div>` +
+    (ports ? field('ports', 'Forwarded ports', 'Comma separated, optional.') +
       `<div class="f"><label>Forwarded ports carry</label><div class="sel" data-name="portProtocol">TCP` +
       `<span class="sp"></span><svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>` +
-      `<div class="hint">TCP for web and proxies, UDP for WireGuard and games, or both.</div></div>` : '') +
+      `</div>` : '') +
     `<div class="f"><label>Performance preset</label><div class="sel" data-name="preset">Turbo` +
     `<span class="sp"></span><svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>` +
-    `<div class="two">${field('mtu', 'MTU', gre ? '0 takes the interface’s MTU less GRE’s own.' : undefined)}<div></div></div>` +
-    sw('autoMtu', 'Auto MTU', 'Measure the path and correct the MTU once up.') +
-    (gre ? '' : sw('fec', 'Error correction (FEC)', 'Spare packets repair loss. Both ends must match.')) +
-    (set.carrier === 'spoof' ? sw('stealth', 'Stealth', 'Padding and header cosmetics. Both ends must match.') : '') +
+    `<div class="two">${field('mtu', 'MTU', gre ? '0 = automatic.' : undefined)}<div></div></div>` +
+    sw('autoMtu', 'Auto MTU', 'Fixes the MTU once up.') +
+    (gre ? '' : sw('fec', 'Error correction (FEC)', 'Same on both ends.')) +
+    (set.carrier === 'spoof' ? sw('stealth', 'Stealth', 'Same on both ends.') : '') +
     (ports ? `<div class="two">${field('maxConnections', 'Max connections', '0 is no limit.')}` +
       `${field('bandwidthMbps', 'Bandwidth (Mbit/s)', '0 is no limit.')}</div>` : '') +
     `</div>`;
@@ -602,7 +601,7 @@ export async function editView(ctx) {
         /* The fields still hold the template's starting values, which are not
            this tunnel's, so there is nothing here that may be saved. */
         const panes = root.querySelector('.panes');
-        if (panes) panes.textContent = 'The settings of this tunnel could not be read. Close this and try again.';
+        if (panes) panes.textContent = 'Could not read the settings.';
         root.querySelectorAll('.tabs > button, .save, [data-save], .primary').forEach(b => { b.disabled = true; });
         oops(e);
         ctx.setTeardown(close);
@@ -717,7 +716,7 @@ export async function editView(ctx) {
           if (isNoChange(null, rv.changes)) { toast('Nothing changed.'); save.disabled = false; return; }
           const proceed = await confirmBox({
             title: `Save changes to <q>${esc(name)}</q>?`,
-            body: 'The tunnel restarts. If it does not come up, the old settings are put back.',
+            body: 'Restarts. Rolls back if it fails.',
             lines: rv.changes.map(changeLine), go: 'Save and restart',
           });
           if (!proceed) { save.disabled = false; return; }
@@ -733,7 +732,7 @@ export async function editView(ctx) {
                form are ones both ends must agree on, so that is not a detail to
                mention in passing — the dialog stays open, because saving again
                is what fixes it. */
-            toast(r.peerHint || r.peerError || 'The other end was not updated.', true);
+            toast(r.peerHint || r.peerError || 'Other end not updated.', true);
             store.refresh();
             save.disabled = false;
             return;
@@ -749,13 +748,13 @@ export async function editView(ctx) {
           if (both && !r.node) {
             try {
               handOver(root, await api.tunnelLink(name), close);
-              toast('Saved here — one line on the kharej and both ends match again.');
+              toast('Saved. Run the line on the kharej.');
               return;
             } catch (e) { /* the link could not be made; the toast below still holds */ }
           }
           toast(r.node
-            ? `Saved on this server and on ${r.node}.`
-            : 'Saved — the tunnel restarted on the new settings.');
+            ? `Saved here and on ${r.node}.`
+            : 'Saved and restarted.');
           close();
         } catch (e) { oops(e); }
         save.disabled = false;

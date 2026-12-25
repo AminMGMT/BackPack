@@ -126,7 +126,7 @@ export function settingsView(ctx) {
     pick: '.dlg',
     bind: async (root, close) => {
       dialogSubtitle(root, store.get().stats,
-        'changes apply as you make them');
+        '');
       /* Asking GitHub is the slow part, from Iran by many seconds, so nothing
          else on the screen waits for it. */
       const updCheck = api.updateCheck().catch(() => null);
@@ -188,7 +188,7 @@ export function settingsView(ctx) {
           + `<input id="${id}" type="password" placeholder="Panel password"></div>`;
 
         const showCodes = codes => `<pre class="tokout">${esc(codes.join('\n'))}\n\n`
-          + `Keep these off this server. Each signs you in once; they are the way back if the phone is gone.</pre>`;
+          + `Keep off this server. Each works once.</pre>`;
 
         const draw = st => {
           if (st.enabled) {
@@ -202,11 +202,9 @@ export function settingsView(ctx) {
             return;
           }
           host.innerHTML = `<div class="gl2">Two-factor sign-in</div>
-            <p class="hint" style="margin:0 0 10px">This panel is root on this machine and one
-              password opens it. A code from an authenticator app is the second thing somebody
-              would have to have.</p>
+            <p class="hint" style="margin:0 0 10px">Add a second step with an authenticator app.</p>
             <div class="arow"><div class="tx"><b>Off</b>
-              <span>The password is the whole login</span></div>
+              <span>Password only</span></div>
               <button class="btn2 solid" id="tfon">Turn on</button></div>
             <div id="tfout"></div>`;
         };
@@ -224,16 +222,16 @@ export function settingsView(ctx) {
             if (id === 'tfon') {
               const st = await api.totpStart();
               out().innerHTML = `<pre class="tokout">${esc(st.secret)}</pre>
-                <p class="hint">Scan this in the app, or type the key above by hand.
-                  <a href="${esc(st.uri)}">Open in an authenticator app</a></p>
-                <div class="f2b"><label>The six digits it shows</label>
+                <p class="hint">Scan, or type the key.
+                  <a href="${esc(st.uri)}">Open in authenticator</a></p>
+                <div class="f2b"><label>6-digit code</label>
                   <input id="tfcode" type="text" inputmode="numeric" maxlength="6" placeholder="000000"></div>
                 <button class="btn2 solid" id="tfconfirm">Confirm</button>`;
               return;
             }
             if (id === 'tfconfirm') {
               const code = host.querySelector('#tfcode')?.value.trim();
-              if (!code) { toast('Enter the code the app is showing.'); return; }
+              if (!code) { toast('Enter the code.'); return; }
               const r = await api.totpConfirm(code);
               draw({ enabled: true, recoveryLeft: (r.recovery || []).length });
               out().innerHTML = showCodes(r.recovery || []);
@@ -243,7 +241,7 @@ export function settingsView(ctx) {
             if (id === 'tfoff') {
               if (!await confirmBox({
                 title: 'Turn two-factor off?',
-                body: 'The password alone logs in again, and recovery codes stop working.',
+                body: 'Password alone again; recovery codes stop.',
                 go: 'Turn off' })) return;
               await api.totpDisable(pw());
               draw({ enabled: false, recoveryLeft: 0 });
@@ -254,7 +252,7 @@ export function settingsView(ctx) {
               const r = await api.totpRecovery(pw());
               draw({ enabled: true, recoveryLeft: (r.recovery || []).length });
               out().innerHTML = showCodes(r.recovery || []);
-              toast('New recovery codes — the old ones no longer work.');
+              toast('New codes. Old ones are void.');
             }
           } catch (e) { oops(e); }
         });
@@ -277,7 +275,7 @@ export function settingsView(ctx) {
           if (!list) return;
           if (!rows.length) {
             list.innerHTML = '<div class="arow"><div class="tx"><b>No tokens</b>'
-              + '<span>Nothing but a browser can reach this panel.</span></div></div>';
+              + '<span>Browser only.</span></div></div>';
             return;
           }
           /* Expired and never-used are called out, because the reason the
@@ -295,14 +293,14 @@ export function settingsView(ctx) {
         };
 
         try { drawTokens((await api.tokens()).tokens || []); }
-        catch (e) { if (list) list.textContent = 'Could not read the tokens.'; }
+        catch (e) { if (list) list.textContent = 'Could not read tokens.'; }
 
         list?.addEventListener('click', async ev => {
           const name = ev.target.closest('[data-revoke-token]')?.dataset.revokeToken;
           if (!name) return;
           if (!await confirmBox({
             title: `Revoke ${esc(name)}?`,
-            body: 'Anything using it stops working at once. A new token is a new secret.',
+            body: 'Anything using it stops working.',
             go: 'Revoke' })) return;
           try { drawTokens((await api.tokenRevoke(name)).tokens || []); toast(`${name} revoked.`); drawAudit(); }
           catch (e) { oops(e); }
@@ -310,7 +308,7 @@ export function settingsView(ctx) {
 
         root.querySelector('#tokmake')?.addEventListener('click', async () => {
           const name = root.querySelector('[name="tokName"]')?.value.trim();
-          if (!name) { toast('Give the token a name.'); return; }
+          if (!name) { toast('Name the token.'); return; }
           const scope = root.querySelector('[data-name="tokScope"]')?.dataset.value || 'read';
           const days = parseInt(root.querySelector('[name="tokDays"]')?.value, 10) || 90;
           try {
@@ -320,7 +318,7 @@ export function settingsView(ctx) {
               out.hidden = false;
               /* Said in full, because there is no second chance to read it. */
               out.textContent =
-                `${r.secret}\n\nCopy it now — this is the only time it is shown.\n`
+                `${r.secret}\n\nCopy it now — shown once.\n`
                 + `Use it as:  Authorization: Bearer <token>`;
             }
             root.querySelector('[name="tokName"]').value = '';
@@ -347,8 +345,8 @@ export function settingsView(ctx) {
               sealEl.hidden = !(a.intact === false || a.head);
               sealEl.className = 'audseal ' + (a.intact === false ? 'bad' : 'ok');
               sealEl.innerHTML = a.intact === false
-                ? `<i></i><span><b>This record has been altered</b> Entry ${a.brokenAt + 1} from the top does not follow from the one before it.</span>`
-                : `<i></i><span><b>Record intact</b> · head <code>#${esc(a.head || '')}</code> — compare with the number on the latest Telegram notice.</span>`;
+                ? `<i></i><span><b>Record altered</b> Entry ${a.brokenAt + 1} does not follow the one before.</span>`
+                : `<i></i><span><b>Record intact</b> · head <code>#${esc(a.head || '')}</code> — check the latest Telegram notice.</span>`;
             }
             if (!log) return;
             log.innerHTML = rows.length ? rows.map(e => {
@@ -359,7 +357,7 @@ export function settingsView(ctx) {
                 <span class="at" title="${esc(d.toLocaleString())}">${esc(d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}<em>${esc(d.toTimeString().slice(0, 5))}</em></span>
                 <span class="wh"><b>${esc(what)}</b><small>${esc([e.who, e.ip].filter(Boolean).join(' · '))}</small></span>
                 <span class="st">${refused ? `refused ${e.status}` : esc(e.method || '')}</span></div>`;
-            }).join('') : '<div class="audnone">Nothing has been changed through this panel yet.</div>';
+            }).join('') : '<div class="audnone">No changes yet.</div>';
           } catch (e) { if (log) log.innerHTML = '<div class="audnone">Could not read the record.</div>'; }
         };
         await drawAudit();
@@ -376,13 +374,13 @@ export function settingsView(ctx) {
         const note = root.querySelector('.df .note');
         const n = root.querySelectorAll('.rail3 [data-k]').length;
         if (note && n) {
-          note.textContent = `${n} groups · changes take effect as they are saved.`;
+          note.textContent = `${n} groups`;
         }
       }
 
       if (ses.status !== 'fulfilled') {
         const row = root.querySelector('[data-p="security"] .arow .tx b');
-        if (row) row.textContent = 'The signed-in devices could not be read.';
+        if (row) row.textContent = 'Could not read devices.';
       }
 
       /* Sessions are a list, not a field. The preview drew two example rows;
@@ -407,7 +405,7 @@ export function settingsView(ctx) {
             </div>${x.current
               ? '<button class="btn2" disabled>Current</button>'
               : `<button class="btn2 dgr" data-revoke="${esc(x.id)}">Sign out</button>`}</div>`).join('')
-            : `<div class="arow"><div class="tx"><b>No other device is signed in</b>
+            : `<div class="arow"><div class="tx"><b>No other devices</b>
                  <span>Only this one.</span></div></div>`;
           if (others) others.insertAdjacentHTML('beforebegin', html);
           else group.insertAdjacentHTML('beforeend', html);
@@ -489,8 +487,8 @@ export function settingsView(ctx) {
             : certMode === 'acme'
             ? `<b>Trusted by every browser</b> ${esc(snap.acmeNote || '')}`
             : certMode === 'self'
-              ? '<b>The browser warns once</b> Works on a bare IP; installing as an app needs a trusted certificate.'
-              : '<b>No certificate</b> The page travels in the clear and can’t be installed as an app.';
+              ? '<b>The browser warns once</b> Works on a bare IP. No app install.'
+              : '<b>No certificate</b> Sent in the clear. No app install.';
         }
         /* An option that cannot work here says so rather than failing after the
            restart, which is when the panel is already unreachable. */
@@ -499,9 +497,9 @@ export function settingsView(ctx) {
           const why = acme.querySelector('i');
           if (!snap.acmePath) {
             acme.classList.add('off');
-            if (why) why.textContent = snap.acmeNote || 'Let’s Encrypt cannot verify this server right now.';
+            if (why) why.textContent = snap.acmeNote || 'Let’s Encrypt can’t verify this server now.';
           } else if (why) {
-            why.textContent = 'A trusted certificate, renewed on its own. ' + (snap.acmeNote || '');
+            why.textContent = 'Trusted, auto-renewed. ' + (snap.acmeNote || '');
           }
         }
       };
@@ -538,10 +536,9 @@ export function settingsView(ctx) {
         const where = path => `${location.protocol}//${location.host}${path || ''}/`;
         const draw = () => {
           host.innerHTML = `<div class="gl2">Address path</div>
-            <p class="hint">The secret segment the panel answers under — what a port scan finds instead of a login page.
-              Change it when it stops being secret: pasted in a chat, left on a screenshot.</p>
+            <p class="hint">Secret path in the panel address.</p>
             <div class="arow"><div class="tx"><b><code>${esc((self?.path || '') + '/')}</code></b>
-              <span>${self?.path ? 'Anything else on this port is a 404' : 'At the root — found by any scan of the port'}</span></div>
+              <span>${self?.path ? 'Other paths are a 404' : 'At the root: any scan finds it'}</span></div>
               <button class="btn2" data-ps="random">New random path</button></div>
             <div class="inline"><div class="f2b"><label>My own path<span class="sub3">letters, digits, - and _</span></label>
               <input name="basePath" type="text" placeholder="e.g. my-panel-2026" autocomplete="off" spellcheck="false"></div>
@@ -549,10 +546,10 @@ export function settingsView(ctx) {
               <button class="btn2 dgr" data-ps="none">No path</button></div>
             <div class="gl2" style="margin-top:16px">Login code and restart</div>
             <div class="arow"><div class="tx"><b>New login code</b>
-              <span>A fresh random 8-digit password. Every device is signed out, this one too.</span></div>
+              <span>New 8-digit password. Signs everyone out.</span></div>
               <button class="btn2" data-ps="code">Generate</button></div>
             <div class="arow"><div class="tx"><b>Restart the panel</b>
-              <span>Tunnels are not touched. This page reconnects by itself in a few seconds.</span></div>
+              <span>Tunnels keep running.</span></div>
               <button class="btn2" data-ps="restart">Restart</button></div>
             <div id="psout"></div>`;
         };
@@ -578,20 +575,20 @@ export function settingsView(ctx) {
           const out = host.querySelector('#psout');
           try {
             if (act === 'restart') {
-              if (!await confirmBox({ title: 'Restart the panel?', body: 'Tunnels keep running. The page reconnects on its own.', go: 'Restart' })) return;
+              if (!await confirmBox({ title: 'Restart the panel?', body: 'Tunnels keep running.', go: 'Restart' })) return;
               await api.panelRestart();
               toast('Restarting the panel…');
               followTo(where(self?.path));
               return;
             }
             if (act === 'code') {
-              if (!await confirmBox({ title: 'Generate a new login code?', body: 'The current password stops working and every device is signed out.', go: 'Generate', danger: true })) return;
+              if (!await confirmBox({ title: 'New login code?', body: 'Signs every device out.', go: 'Generate', danger: true })) return;
               const r = await api.panelNewCode();
               /* Shown once, big, with a copy — the old password is already gone. */
               out.innerHTML = `<div class="caution" style="margin-top:12px"><span class="ic3">!</span><span>
                 New login code: <b style="font-size:15px;"><code id="pscode">${esc(r.code)}</code></b>
                 <button class="btn2" id="pscopy" style="margin-left:8px">Copy</button><br>
-                Write it down now — you will be signed out when the panel restarts.</span></div>`;
+                Write it down — you will be signed out.</span></div>`;
               out.querySelector('#pscopy')?.addEventListener('click', async e2 =>
                 flashCopied(e2.currentTarget, await copyText(r.code)));
               setTimeout(() => followTo(where(self?.path)), 8000);
@@ -599,17 +596,17 @@ export function settingsView(ctx) {
             }
             const custom = host.querySelector('[name="basePath"]')?.value.trim() || '';
             if (act === 'custom' && !custom) { toast('Type the path first.', true); return; }
-            const next = act === 'random' ? 'a new random path' : act === 'none' ? 'the root, with no path' : `/${custom}/`;
+            const next = act === 'random' ? 'a new random path' : act === 'none' ? 'no path' : `/${custom}/`;
             if (!await confirmBox({
               title: `Move the panel to ${esc(next)}?`,
-              body: 'The current address stops working at once. Note the new one.',
+              body: 'The current address stops working.',
               go: 'Move', danger: act === 'none',
             })) return;
             const r = await api.panelPath(act, custom);
             self = { ...(self || {}), path: r.path };
             const url = where(r.path);
             out.innerHTML = `<div class="caution" style="margin-top:12px"><span class="ic3">→</span>
-              <span>The panel now answers at <code>${esc(url)}</code> — going there as soon as it is back.</span></div>`;
+              <span>New address <code>${esc(url)}</code> — going there shortly.</span></div>`;
             followTo(url);
           } catch (e) { oops(e); }
         });
@@ -625,7 +622,7 @@ export function settingsView(ctx) {
           .map(s => root.querySelector(s)?.textContent || '').join('').trim();
         const ok = await copyText(text);
         flashCopied(btn, ok);
-        if (!ok) toast('Copy failed — select the address and copy it by hand.', true);
+        if (!ok) toast('Copy failed — copy it by hand.', true);
       });
 
       certOpts.forEach(o => o.addEventListener('click', () => {
@@ -664,10 +661,10 @@ export function settingsView(ctx) {
               inst.hidden = false;
             } else {
               b.textContent = runningTag ? `${runningTag} is the latest` : 'Up to date';
-              s.textContent = 'Nothing newer on this channel.';
+              s.textContent = 'Up to date.';
               if (!upd || upd.error) {
-                b.textContent = 'Could not check for a newer release';
-                s.textContent = upd?.summary || 'The release list could not be reached.';
+                b.textContent = 'Update check failed';
+                s.textContent = upd?.summary || 'Release list unreachable.';
               }
               inst.hidden = true;
             }
@@ -678,7 +675,7 @@ export function settingsView(ctx) {
           const rows = [];
           if (next) {
             rows.push([next, 'available',
-              'Not installed yet. A restore point is taken before it installs.']);
+              'A restore point is taken first.']);
           }
           rows.push([runningTag, 'running', 'What every tunnel here is running on.']);
           for (const p of points.slice(0, 3)) {
@@ -713,7 +710,7 @@ export function settingsView(ctx) {
              preview's sample points ("Before 1.7.5", "Before 1.7.4") stayed
              on screen as if this machine had them. */
           box.innerHTML = pointsUnread
-            ? '<div class="gl2">Restore points</div><div class="hint">The restore points could not be read.</div>'
+            ? '<div class="gl2">Restore points</div><div class="hint">Could not read restore points.</div>'
             : `<div class="gl2">Restore points</div>` + (points.length
             ? points.map(x => {
                 const n = (x.tunnels || []).length;
@@ -723,7 +720,7 @@ export function settingsView(ctx) {
                </div></div>`;
               }).join('')
             : `<div class="arow"><div class="tx"><b>None yet</b>
-                 <span>One is taken automatically before every update.</span></div></div>`) +
+                 <span>Taken before every update.</span></div></div>`) +
             `<div class="hint">Roll back to one from <a href="#/maintenance">Maintenance → Restore points</a>.</div>`;
         }
       }
@@ -733,9 +730,9 @@ export function settingsView(ctx) {
          here as well gave one device's button the meaning of all of them. */
       byText(/sign out all other devices/i).forEach(bt => bt.addEventListener('click', async () => {
         if (!await confirmBox({ title: 'Sign out every other device?',
-          body: 'This session stays signed in. Every other one is ended at once.',
+          body: 'This one stays signed in.',
           go: 'Sign out' })) return;
-        try { await api.sessionRevokeOthers(); toast('Every other device was signed out.'); }
+        try { await api.sessionRevokeOthers(); toast('Others signed out.'); }
         catch (e) { oops(e); }
       }));
 
@@ -754,11 +751,11 @@ export function settingsView(ctx) {
       byText(/^install/i).forEach(b => b.addEventListener('click', async () => {
         if (!await confirmBox({
           title: 'Install the update?',
-          body: 'A restore point is saved first, and rolled back if the tunnels don’t return.',
+          body: 'Rolls back if the tunnels don’t return.',
           go: 'Install',
         })) return;
         b.disabled = true;
-        try { await api.updateStart(); toast('Update started — watch it in Maintenance.'); }
+        try { await api.updateStart(); toast('Update started.'); }
         catch (e) { oops(e); }
       }));
 
@@ -774,21 +771,21 @@ export function settingsView(ctx) {
         const email = root.querySelector('[name="email"]')?.value.trim() || '';
         const certFile = root.querySelector('[name="certFile"]')?.value.trim() || '';
         const keyFile = root.querySelector('[name="keyFile"]')?.value.trim() || '';
-        if (certMode === 'acme' && !domain) return toast('Let’s Encrypt needs a domain pointed at this server.', true);
-        if (certMode === 'own' && (!certFile || !keyFile)) return toast('Give both files: the certificate and its key.', true);
+        if (certMode === 'acme' && !domain) return toast('A domain is needed.', true);
+        if (certMode === 'own' && (!certFile || !keyFile)) return toast('Give the certificate and key.', true);
         if (!await confirmBox({
-          title: certMode === 'http' ? 'Serve the panel over plain HTTP?'
+          title: certMode === 'http' ? 'Use plain HTTP?'
                : certMode === 'self' ? 'Use a self-signed certificate?'
-               : certMode === 'own' ? 'Serve the panel with your certificate?'
-               : 'Get a certificate from Let’s Encrypt?',
-          body: 'The panel restarts and its address changes. This page follows it.',
+               : certMode === 'own' ? 'Use your certificate?'
+               : 'Use Let’s Encrypt?',
+          body: 'The panel restarts at a new address.',
           go: 'Apply', danger: certMode === 'http',
         })) return;
         try {
           const r = await api.panelCert({ mode: certMode, domain, email, certFile, keyFile });
-          if (r.status === 'unchanged') return toast('That is already how the panel is served.');
+          if (r.status === 'unchanged') return toast('Already set.');
           toast(r.issues
-            ? 'Asking Let’s Encrypt for a certificate — the panel is restarting.'
+            ? 'Requesting certificate — restarting.'
             : 'Applied — the panel is restarting.');
           /* It answers before it restarts, so the new address is known here and
              nowhere else: without this the browser sits on an address that has
@@ -804,14 +801,14 @@ export function settingsView(ctx) {
         const again = root.querySelector('[name="confirm"]')?.value;
         try {
           if (pw) {
-            if (pw !== again) return toast('The two passwords do not match.', true);
+            if (pw !== again) return toast('Passwords don’t match.', true);
             if (!await confirmBox({
               title: 'Change the panel password?',
-              body: 'Every signed-in device is signed out, including this one.',
+              body: 'Signs out every device.',
               go: 'Change it', danger: true,
             })) return;
             await api.setPassword({ password: pw });
-            toast('Password changed — signing you out.');
+            toast('Password changed.');
             /* api.base(), not a bare '/logout'. The panel lives under one
                unguessable path segment and answers nothing outside it, so the
                sign-out these two lines promise landed on a 404 and left the
@@ -823,12 +820,12 @@ export function settingsView(ctx) {
           }
           if (port) {
             if (!await confirmBox({
-              title: `Move the panel to port ${esc(port)}?`,
-              body: 'You will be redirected to the new address.',
+              title: `Move to port ${esc(port)}?`,
+              body: 'You will be redirected.',
               go: 'Move',
             })) return;
             await api.setPanelPort(port);
-            toast('Moving — the panel restarts on the new port.');
+            toast('Restarting on the new port.');
           }
         } catch (e) { oops(e); }
       }));
@@ -839,16 +836,16 @@ export function settingsView(ctx) {
       byText(/^save password$/i).forEach(b => b.addEventListener('click', async () => {
         const pw = root.querySelector('[name="password"]')?.value || '';
         const again = root.querySelector('[name="confirm"]')?.value || '';
-        if (!pw) return toast('Type the new password first.', true);
-        if (pw !== again) return toast('The two passwords do not match.', true);
+        if (!pw) return toast('Type the new password.', true);
+        if (pw !== again) return toast('Passwords don’t match.', true);
         if (!await confirmBox({
           title: 'Change the panel password?',
-          body: 'Every signed-in device is signed out, including this one.',
+          body: 'Signs out every device.',
           go: 'Change it', danger: true,
         })) return;
         try {
           await api.setPassword({ password: pw });
-          toast('Password changed — signing you out.');
+          toast('Password changed.');
           setTimeout(() => { location.href = api.base() + '/logout'; }, 1200);
         } catch (e) { oops(e); }
       }));
@@ -864,11 +861,11 @@ export function settingsView(ctx) {
           if (!file) return;
           if (!await confirmBox({
             title: 'Restore from this backup?',
-            body: 'Replaces this server’s tunnels, panel password and bot settings, then restarts the tunnels.',
+            body: 'Replaces tunnels, password and bot settings.',
             lines: [{ text: file.name }],
             go: 'Restore', danger: true,
           })) return;
-          try { await api.backupImport(file); toast('Restored — the tunnels are coming back up.'); }
+          try { await api.backupImport(file); toast('Restored.'); }
           catch (e) { oops(e); }
           pick.remove();
         });
@@ -960,10 +957,10 @@ export function settingsView(ctx) {
       });
 
       const menuChoices = {
-        channelBeta: [{ value: '0', label: 'Stable — finished releases only (recommended)' },
-                      { value: '1', label: 'Beta — pre-releases as they land' }],
-        relayMode: [{ value: 'auto', label: 'Automatic — through a tunnel when one is up' },
-                    { value: 'direct', label: 'Direct — never through a tunnel' }],
+        channelBeta: [{ value: '0', label: 'Stable (recommended)' },
+                      { value: '1', label: 'Beta' }],
+        relayMode: [{ value: 'auto', label: 'Automatic' },
+                    { value: 'direct', label: 'Direct' }],
         lang: [{ value: 'en', label: 'English' }, { value: 'fa', label: 'فارسی' }],
         /* The token's scope. It had no entry here, so the menu never opened
            and every token the panel issued was read-only — the backend has
@@ -1055,20 +1052,20 @@ export function settingsView(ctx) {
       if (tgState) {
         tgState.classList.toggle('ok', !!tgNow.configured);
         tgState.textContent = tg.status !== 'fulfilled'
-          ? 'The bot settings could not be read.'
+          ? 'Could not read bot settings.'
           : tgNow.configured
           ? 'Connected' + (tgNow.tokenHint ? ' — token ' + tgNow.tokenHint : '')
-          : 'Not configured — add a bot token and an admin id below.';
+          : 'Add a bot token and admin id.';
       }
 
       const bkState = root.querySelector('[data-p="backup"] .state2');
       if (bkState) {
         bkState.classList.toggle('ok', !!abNow.enabled);
         bkState.textContent = ab.status !== 'fulfilled'
-          ? 'Whether the weekly backup is on could not be read.'
+          ? 'Backup status unknown.'
           : abNow.enabled
-          ? 'Weekly backup is on, kept on this server.'
-          : 'Weekly backup is off. Download one below or turn it on.';
+          ? 'Weekly backup on.'
+          : 'Weekly backup off.';
       }
       const setSel = (n, v, label) => {
         const c = ctlOf(n);
@@ -1078,7 +1075,7 @@ export function settingsView(ctx) {
       };
       const onBeta = (chNow.channel || 'stable') === 'beta';
       setSel('channelBeta', onBeta ? '1' : '0',
-        onBeta ? 'Beta — pre-releases as they land' : 'Stable — finished releases only (recommended)');
+        onBeta ? 'Beta' : 'Stable (recommended)');
       setSel('relayMode', tgNow.relayMode);
       setSel('lang', tgNow.lang);
 
@@ -1087,7 +1084,7 @@ export function settingsView(ctx) {
       }
       if (cert.status !== 'fulfilled') {
         const note = root.querySelector('#uNote');
-        if (note) note.textContent = 'The certificate settings could not be read.';
+        if (note) note.textContent = 'Could not read the certificate.';
         byTextIn('access', /^(save|apply certificate)$/i).forEach(b => { b.disabled = true; });
       }
 

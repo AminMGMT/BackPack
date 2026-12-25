@@ -136,7 +136,7 @@ export async function historyView(ctx) {
       let data;
       try { data = await api.history(name); } catch (e) {
         const panes = root.querySelector('.panes');
-        if (panes) panes.textContent = 'The history of this tunnel could not be read.';
+        if (panes) panes.textContent = 'Could not read history.';
         return oops(e);
       }
 
@@ -157,9 +157,7 @@ export async function historyView(ctx) {
         const body = root.querySelector('.panes') || root;
         body.innerHTML = `<div class="coll7"><div class="rings"><i></i><i></i><i></i></div>
           <b>Still collecting</b>
-          <span>The monitor samples every tunnel every five minutes. Two samples are needed
-          before there is a rate to draw, so the first chart appears about ten minutes after a
-          tunnel is added.</span></div>`;
+          <span>First chart in about 10 minutes.</span></div>`;
         return;
       }
 

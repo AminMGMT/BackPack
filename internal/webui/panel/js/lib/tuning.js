@@ -7,8 +7,8 @@
 /* Why the card cannot act, or '' when it can. */
 export function tuningBlock(t) {
   if (!t) return 'Reading this server…';
-  if (!t.linux) return 'Host tuning is only supported on Linux.';
-  if (!t.root) return 'The panel is not running as root, so it cannot change kernel settings.';
+  if (!t.linux) return 'Tuning is only supported on Linux.';
+  if (!t.root) return 'Panel is not running as root.';
   return '';
 }
 
@@ -17,5 +17,5 @@ export function highConcurrencyText(t) {
   if (!t) return '';
   return t.highConcurrency
     ? `On — source ports ${t.highConcurrencyRange}`
-    : 'Off — the kernel keeps its own source-port range';
+    : 'Off (kernel default)';
 }

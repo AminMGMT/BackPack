@@ -56,7 +56,7 @@ export function quotaView(ctx) {
         if (!await confirmBox({
           title: `Reset the usage of <q>${esc(name)}</q>?`,
           body: `Usage goes back to zero${q.limit ? ' and the whole limit is available again' : ''}. `
-              + 'The tunnel restarts briefly; the lifetime total is kept.',
+              + 'Brief restart.',
           go: 'Reset usage',
           danger: true,
         })) return;
@@ -64,7 +64,7 @@ export function quotaView(ctx) {
         try {
           const was = q;
           await api.resetTunnelUsage(name);
-          toast(was.hit ? `${name} starts from zero — it is coming back online.` : `${name} starts counting from zero.`);
+          toast(was.hit ? `${name} starts from zero — back online.` : `${name} starts counting from zero.`);
           store.refresh();
           close();
         } catch (e) { oops(e); if (btn) btn.disabled = false; }
@@ -75,8 +75,7 @@ export function quotaView(ctx) {
         return;
       }
       if (!q.settable) {
-        body.innerHTML = `<div class="qt-state"><i></i><span><b>This is the kharej end</b> A traffic limit is set on the
-          Iran end of the tunnel — the one users connect to — and this end follows whatever it lets through.</span></div>
+        body.innerHTML = `<div class="qt-state"><i></i><span><b>Kharej end</b> Set the limit on the Iran end.</span></div>
           ${resetRow(q.used || 0)}`;
         if (save) save.hidden = true;
         body.addEventListener('click', ev => { if (ev.target.closest('#qtReset')) resetUsage(); });
@@ -93,12 +92,11 @@ export function quotaView(ctx) {
         const left = want ? Math.max(0, want - used) : 0;
         const custom = !PRESETS.some(p => p.v === want);
         const stateBox = q.hit
-          ? `<div class="qt-state er"><i></i><span><b>Offline — the limit is used up</b> Nothing passes until it is raised;
-              the moment you save a higher one, the tunnel comes back on its own.</span></div>`
+          ? `<div class="qt-state er"><i></i><span><b>Offline — limit used up</b> Raise it to reconnect.</span></div>`
           : q.limit && used / q.limit >= 0.9
-            ? `<div class="qt-state wr"><i></i><span><b>Nearly used up</b> The tunnel goes offline the moment it reaches
-                ${esc(bytes(q.limit))}, and stays offline until the limit is raised.</span></div>`
-            : `<div class="qt-state"><i></i><span>${q.limit ? `Goes offline at <b>${esc(bytes(q.limit))}</b>; back when the limit is raised.` : '<b>No limit</b> The tunnel goes offline when it reaches one.'}</span></div>`;
+            ? `<div class="qt-state wr"><i></i><span><b>Nearly used up</b> Offline at
+                ${esc(bytes(q.limit))}.</span></div>`
+            : `<div class="qt-state"><i></i><span>${q.limit ? `Goes offline at <b>${esc(bytes(q.limit))}</b>; back when raised.` : '<b>No limit</b> Goes offline at the limit.'}</span></div>`;
         body.innerHTML = `
           <div class="qt-hero">
             <div class="qt-ring ${want ? '' : 'inf'}" style="--p:${pct.toFixed(4)};--c:${TONE_COLOR[tone]}">
@@ -133,7 +131,7 @@ export function quotaView(ctx) {
 
       const preview = used => {
         if (want === (q.limit || 0)) return '';
-        if (!want) return 'Saving removes the limit — <b>The tunnel runs without one</b>.';
+        if (!want) return 'Saving removes the limit — <b>No limit</b>.';
         if (want <= used) return `<b>Below what it has carried</b> — the tunnel goes offline on save.`;
         return `New limit <b>${esc(bytes(want))}</b> — <b>${esc(bytes(want - used))}</b> left${q.hit ? '; the tunnel comes back online' : ''}.`;
       };
@@ -176,8 +174,8 @@ export function quotaView(ctx) {
         try {
           const was = q;
           q = await api.setTunnelQuota(name, want);
-          toast(!q.limit ? `${name} has no traffic limit now.`
-            : was.hit && !q.hit ? `${name} has ${bytes(q.limit - q.used)} again — coming back online.`
+          toast(!q.limit ? `${name} has no limit now.`
+            : was.hit && !q.hit ? `${name} has ${bytes(q.limit - q.used)} again — back online.`
               : `${name} goes offline at ${bytes(q.limit)}.`);
           store.refresh();
           close();

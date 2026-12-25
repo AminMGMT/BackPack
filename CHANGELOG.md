@@ -73,6 +73,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **Panel: far less explanatory text.** Every page, pop-up and the Add and Edit
+  forms now carry short labels and one-line notes; the warnings that matter
+  (no encryption, no undo, root needed) stay.
+- **Panel: the Connection test page says far less.** The explanations are gone and the choices are single words.
 - **Connection Test: each tunnel is speed tested once.** The second pass, which
   measured tunnels again in reverse order, is gone; the test is shorter for it.
 - **Connection Test: tidier screens in the menu, with every tunnel's maximum.**

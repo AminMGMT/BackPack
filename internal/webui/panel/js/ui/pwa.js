@@ -54,10 +54,10 @@ async function install() {
   }
   if (isIOS()) {
     await confirmBox({
-      title: 'Install Backpack on this device',
-      body: 'Safari installs it from the Share sheet, and it opens full screen.',
+      title: 'Install Backpack',
+      body: 'Install from Safari’s Share sheet.',
       lines: [
-        { text: '1. Tap Share at the bottom of Safari' },
+        { text: '1. Tap Share' },
         { text: '2. Choose “Add to Home Screen”' },
         { text: '3. Tap Add' },
       ],

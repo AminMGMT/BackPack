@@ -32,7 +32,7 @@ const ago = ts => {
    about which tunnels, and the answer is the reason to hesitate. */
 function builtThere(n) {
   const c = (n.tunnels || []).length;
-  if (!c) return 'No tunnels were built there from this panel';
+  if (!c) return 'No tunnels built there.';
   return c === 1
     ? `Its tunnel (<b>${esc(n.tunnels[0])}</b>) keeps running`
     : `Its ${c} tunnels keep running`;
@@ -116,8 +116,7 @@ const SHELL = `
         <span class="asv-ic">${MAPICON_SVG}</span>
         <div>
           <b>Add a server</b>
-          <span>The panel logs in over SSH — the four things ssh itself asks for.
-                Nothing has to be run on that machine.</span>
+          <span>Logs in over SSH. Nothing to run there.</span>
         </div>
       </div>
 
@@ -136,7 +135,7 @@ const SHELL = `
       </div>
 
       <div class="asv-f">
-        <span class="asv-note" id="asvnote">Kept on this server only, readable by root.</span>
+        <span class="asv-note" id="asvnote">Kept here, readable by root.</span>
         <span class="sp"></span>
         <button type="button" class="btn7" id="asvcancel">Cancel</button>
         <button type="submit" class="btn7 solid" id="asvgo">Add it</button>
@@ -149,7 +148,7 @@ const SHELL = `
   <div class="empty7" id="nempty" hidden>
     <svg class="x" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg>
     <b>No servers yet</b>
-    <span>Add one above, and the panel will manage its tunnels from here.</span>
+    <span>Add one above.</span>
   </div>
 </div>`;
 
@@ -186,12 +185,12 @@ export function serversView(ctx) {
   driftB.addEventListener('click', async () => {
     driftB.disabled = true;
     driftOut.hidden = false;
-    driftOut.textContent = 'Asking every server what it is running…';
+    driftOut.textContent = 'Checking servers…';
     try {
       const rep = await api.fleetDrift();
       driftOut.textContent = describeDrift(rep);
     } catch (e) {
-      driftOut.textContent = 'Could not check the fleet: ' + (e?.message || e);
+      driftOut.textContent = 'Check failed: ' + (e?.message || e);
     } finally { driftB.disabled = false; }
   });
 
@@ -204,7 +203,7 @@ export function serversView(ctx) {
   stopB.addEventListener('click', async () => {
     if (!await confirmBox({
       title: 'Stop the rollout?',
-      body: 'Finishes the current server, then stops. Upgraded servers stay upgraded.',
+      body: 'Stops after the current server.',
       go: 'Stop it' })) return;
     stopB.disabled = true;
     try {
@@ -418,7 +417,7 @@ export function serversView(ctx) {
         el('button', { class: 'btn7', text: n.pinnedVersion ? 'Unpin' : 'Pin',
                        title: n.pinnedVersion
                          ? `Held at ${n.pinnedVersion}: ${n.pinReason || 'no reason recorded'}`
-                         : 'Hold this server back from fleet upgrades' }),
+                         : 'Hold back from fleet upgrades' }),
         el('button', { class: 'btn7', text: 'Edit', title: 'Address, port, username, password' }),
         el('button', { class: 'btn7 warn', text: 'Remove' }),
       ]),
@@ -472,7 +471,7 @@ export function serversView(ctx) {
     upB?.addEventListener('click', async () => {
       if (!await confirmBox({
         title: `Upgrade ${esc(n.name)} to ${esc(mine)}?`,
-        body: `It is on ${i.version}. Its tunnels restart once; takes a couple of minutes.`,
+        body: `Now ${i.version}. Tunnels restart once.`,
         go: 'Upgrade' })) return;
       upB.disabled = true; upB.textContent = 'Upgrading…';
       try {
@@ -712,8 +711,8 @@ export function serversView(ctx) {
   function editPanel(n) {
     const box = el('form', { class: 'ed-l', autocomplete: 'off' }, [
       el('div', { class: 'ed-h' }, [
-        el('b', { text: 'How the panel reaches this server' }),
-        el('span', { text: 'Leave the password blank to keep the one already stored.' }),
+        el('b', { text: 'How to reach it' }),
+        el('span', { text: 'Blank keeps the password.' }),
       ]),
       el('div', { class: 'ed-g', html:
         `<label>Address<input name="host" value="${esc(n.host)}" autocomplete="off"></label>
@@ -722,7 +721,7 @@ export function serversView(ctx) {
          <label class="wide">New password<input name="password" type="password"
            placeholder="unchanged" autocomplete="new-password"></label>` }),
       el('div', { class: 'ed-n', text:
-        'Changing the address forgets the host key.' }),
+        'A new address forgets the host key.' }),
       el('div', { class: 'ed-f' }, [
         el('button', { type: 'button', class: 'btn7', text: 'Cancel' }),
         el('button', { type: 'submit', class: 'btn7 solid', text: 'Save' }),
@@ -772,8 +771,8 @@ export function serversView(ctx) {
     /* Adding can take minutes rather than seconds, because a server with no
        Backpack on it gets one. Said plainly while it happens: a button that sits
        there for two minutes with no explanation is one people press again. */
-    note.textContent = 'Logging in, and installing Backpack if that server has none. '
-                     + 'This can take a couple of minutes.';
+    note.textContent = 'Connecting… '
+                     + 'This takes a few minutes.';
     try {
       const state = await api.nodeAdd(fields);
       form.hidden = true; form.reset();
@@ -792,7 +791,7 @@ export function serversView(ctx) {
     } finally {
       goB.disabled = false;
       goB.textContent = 'Add it';
-      note.textContent = 'The password is kept on this server only, readable by root.';
+      note.textContent = 'Password kept here, root only.';
     }
   });
 
@@ -897,7 +896,7 @@ async function offerPairs(suggestions) {
   for (const s of suggestions) {
     const ok = await confirmBox({
       title: `Is <q>${esc(s.name)}</q> the same tunnel as <q>${esc(s.peerName)}</q>?`,
-      body: `${s.why}. Linking lets the panel carry edits across, start and stop both halves, and read the far journal. Nothing changes on either machine.`,
+      body: `${s.why}. Manage both halves together. Nothing changes now.`,
       lines: [{ text: `${s.node}: ${s.peerName}` }],
       go: 'Link them', icon: 'check',
     });
@@ -918,7 +917,7 @@ async function offerPairs(suggestions) {
  * the report with the one thing the operator already knows. */
 function describeDrift(rep) {
   const nodes = rep?.nodes || [];
-  if (!nodes.length) return 'No servers are registered with this panel.';
+  if (!nodes.length) return 'No servers registered.';
 
   const lines = [];
   const unreachable = nodes.filter(n => !n.reachable);
