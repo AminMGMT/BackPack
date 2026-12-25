@@ -14,10 +14,9 @@ import (
 // Behaviour on the server transports that can be exercised without a tunnel.
 //
 // The loops that accept and pair connections are proved end to end; what is
-// held still here is everything they decide with. Two of these — the bind
-// failure message and sameHost — are the kind of code that is only ever read
-// when something has already gone wrong, so being wrong in them is expensive
-// and silent.
+// held still here is everything they decide with. The bind failure message
+// is the kind of code that is only ever read when something has already gone
+// wrong, so being wrong in it is expensive and silent.
 
 // A bind failure is read by an operator who is usually looking at the wrong
 // server. Every word of it has to earn its place.
@@ -130,37 +129,6 @@ func TestTheListenBackoffStopsWhenTheRunEnds(t *testing.T) {
 	cancel()
 	if b.wait(ctx) {
 		t.Fatal("the backoff carried on after the run ended")
-	}
-}
-
-// sameHost decides whether a connection is from the peer that holds the
-// control channel. Comparing strings would make the same address written two
-// ways look like two different hosts.
-func TestSameHostComparesAddressesNotStrings(t *testing.T) {
-	addr := func(s string) net.Addr {
-		a, err := net.ResolveTCPAddr("tcp", s)
-		if err != nil {
-			t.Fatalf("resolving %q: %v", s, err)
-		}
-		return a
-	}
-	same := [][2]string{
-		{"1.2.3.4:100", "1.2.3.4:200"},          // same host, different ports
-		{"[::1]:100", "[0:0:0:0:0:0:0:1]:200"},  // the same IPv6 address, written twice
-		{"[::ffff:1.2.3.4]:100", "1.2.3.4:200"}, // IPv4-mapped IPv6
-	}
-	for _, c := range same {
-		if !sameHost(addr(c[0]), addr(c[1])) {
-			t.Fatalf("%q and %q were not recognised as the same host", c[0], c[1])
-		}
-	}
-	if sameHost(addr("1.2.3.4:100"), addr("1.2.3.5:100")) {
-		t.Fatal("two different hosts matched")
-	}
-	// A nil address never matches anything: "we do not know who this is" must
-	// not be mistaken for "this is the peer".
-	if sameHost(nil, addr("1.2.3.4:100")) || sameHost(addr("1.2.3.4:100"), nil) {
-		t.Fatal("a nil address matched")
 	}
 }
 

@@ -76,7 +76,7 @@ func newTestTransport(token string) (*TcpTransport, *tcpGen) {
 // connection was discarded, the pool stayed empty, and the tunnel reported
 // itself connected while carrying nothing.
 func TestPoolConnectionAdmittedFromADifferentAddress(t *testing.T) {
-	// ::1 and 127.0.0.1 are different hosts to sameHost, which is what makes
+	// ::1 and 127.0.0.1 are different hosts, which is what makes
 	// this a genuine reproduction rather than a restatement of the new code.
 	if l, err := net.Listen("tcp", "[::1]:0"); err != nil {
 		t.Skip("no IPv6 loopback on this machine")

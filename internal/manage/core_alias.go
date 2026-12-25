@@ -102,7 +102,6 @@ var (
 	TakeSnapshot    = backup.TakeSnapshot
 	RestoreSnapshot = backup.RestoreSnapshot
 	ListSnapshots   = backup.ListSnapshots
-	SnapshotRoot    = backup.Root
 
 	WriteBackup       = backup.WriteBackup
 	BackupToFile      = backup.BackupToFile

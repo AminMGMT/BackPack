@@ -8,7 +8,6 @@
   .mono{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
   .k{display:block;width:100%}
   .iA{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
-  .sparkpath{stroke-dasharray:700;stroke-dashoffset:700;animation:draw 1.6s var(--spring) forwards}
   @keyframes draw{to{stroke-dashoffset:0}}
 
 /* One focus ring, everywhere, and only for keyboards.

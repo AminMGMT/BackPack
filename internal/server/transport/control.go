@@ -32,31 +32,6 @@ func enableKeepAlive(conn net.Conn, period time.Duration) {
 // the lock is held only long enough to copy an interface value, never across a
 // network call.
 
-// sameHost reports whether two addresses share a host, ignoring the port.
-//
-// It compares the parsed IPs rather than their strings, so the same address
-// written two ways — an IPv6 peer seen as "::1" and "0:0:0:0:0:0:0:1", or an
-// IPv4-mapped IPv6 address — is recognised as one host. A nil address never
-// matches anything.
-func sameHost(a, b net.Addr) bool {
-	if a == nil || b == nil {
-		return false
-	}
-	ha, _, err := net.SplitHostPort(a.String())
-	if err != nil {
-		return false
-	}
-	hb, _, err := net.SplitHostPort(b.String())
-	if err != nil {
-		return false
-	}
-	ipa, ipb := net.ParseIP(ha), net.ParseIP(hb)
-	if ipa == nil || ipb == nil {
-		return ha == hb // not IPs (a hostname): fall back to a literal match
-	}
-	return ipa.Equal(ipb)
-}
-
 // netControl holds the control channel for the transports that use a plain
 // network connection (tcp, tcpmux, udp, kcp).
 type netControl struct {

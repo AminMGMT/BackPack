@@ -5,8 +5,6 @@ import (
 	"os"
 	"sort"
 	"strings"
-
-	"github.com/backpack/backpack/internal/app"
 )
 
 // Proving a backup would restore, without restoring it.
@@ -149,7 +147,3 @@ func TestRestore(path string) (RestoreReport, error) {
 	}
 	return rep, nil
 }
-
-// DefaultBackupDir is where the drill looks when the operator does not name a
-// file. Exported so the menu and the panel agree.
-const DefaultBackupDir = app.BackupDir
