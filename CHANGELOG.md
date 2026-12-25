@@ -88,6 +88,7 @@ Not a release yet: the version and date are set when it is tagged.
   forms now carry short labels and one-line notes; the warnings that matter
   (no encryption, no undo, root needed) stay.
 - **Panel: the Connection test page says far less.** The explanations are gone and the choices are single words.
+- **The panel has a few surprises** for certain days of the year.
 - **Connection Test: each tunnel is speed tested once.** The second pass, which
   measured tunnels again in reverse order, is gone; the test is shorter for it.
 - **Connection Test: tidier screens in the menu, with every tunnel's maximum.**

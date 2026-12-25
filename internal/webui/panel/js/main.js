@@ -11,6 +11,7 @@ import { closeScreen } from './ui/screen.js';
 import { mountStrip } from './ui/strip.js';
 import { startPWA } from './ui/pwa.js';
 import * as api from './api.js';
+import { startSeason } from './ui/season.js';
 
 /* ---- appearance ----------------------------------------------------------
    Two choices, both remembered: the ground (dark or light) and the accent. The
@@ -273,6 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   bind('#alerts-btn', 'click', () => router.go('/alerts'));
   startPWA();
+  startSeason();
   bind('.warnbar .act', 'click', () => router.go('/health'));
 
   document.addEventListener('keydown', ev => {

@@ -507,6 +507,8 @@ func (s *server) routes() *http.ServeMux {
 	mux.HandleFunc("/icon.svg", handleIcon)
 	mux.HandleFunc("/icons/", handleIconPNG)
 	mux.HandleFunc("/sw.js", handleServiceWorker)
+	// The holiday dress of the sign-in page: scripts and styles only, no data.
+	mux.HandleFunc("/season/", handleSeason)
 	return mux
 }
 
