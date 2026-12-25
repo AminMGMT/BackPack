@@ -8,6 +8,17 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **Forwarded UDP on tcp, tcpmux, ws, wss, wsmux and wssmux used far too much
+  memory.** Every UDP flow reserved 2.3 MB the moment its first packet arrived;
+  a few hundred users meant most of a gigabyte. It is now about 24 KB.
+- **A UDP flow that only received was cut after a minute**, while the service
+  was still sending to it, and a flow whose tunnel connection ended could stay
+  dead for up to a minute before the next packet opened a new one.
+- **UDP on tcp and ws when the two servers' clocks disagree.** With the Iran
+  clock ahead of the kharej's by a few round trips, every flow was judged
+  congested and moved to a new tunnel connection, and a new source port at the
+  service, again and again. Congestion is now judged by how much later packets
+  arrive than the quickest one, whatever the clocks say.
 - **Connection Test: one dead tunnel no longer holds up all the others.** A
   tunnel that came up and then stopped answering was still sent every echo,
   four seconds each: four minutes, or twenty in gaming mode, before any speed

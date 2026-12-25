@@ -308,6 +308,8 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 	lenBuf := make([]byte, 2)       // Buffer to store the 2-byte packet length
 	timestampBuf := make([]byte, 4) // Buffer for timestamp (4 bytes)
 
+	var delay queueDelay
+
 	for {
 		// First, read the 4-byte timestamp from the packet
 		_, err := io.ReadFull(tcp, timestampBuf)
@@ -323,14 +325,11 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 		// 4-byte timestamp header
 		packetTimestamp := int64(binary.BigEndian.Uint32(timestampBuf))
 
-		// Get the current time and calculate the time difference
-		timestamp := time.Now().UnixMilli()
-		lastMillis := timestamp % (10 * 60 * 1000)
+		// How much longer this packet took than the quickest one of the flow.
+		late := delay.of(time.Now().UnixMilli()%stampPeriod - packetTimestamp)
 
-		packetAge := lastMillis - packetTimestamp
-
-		// If the packet age exceeds the threshold (3x RTT), flag the connection as congested
-		if rtt > 0 && packetAge > 3*rtt {
+		// If it waited more than 3x RTT, flag the connection as congested
+		if rtt > 0 && late > 3*rtt {
 			udp.IsCongested.Store(true)
 		}
 
@@ -391,4 +390,39 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 			logger.Tracef("read %d bytes from TCP, forwarded %d bytes to UDP", packetSize, totalWritten)
 		}
 	}
+}
+
+// stampPeriod is what the kharej's packet timestamps count up to, in
+// milliseconds: ten minutes.
+const stampPeriod = 10 * 60 * 1000
+
+// queueDelay tells how long packets sat on the way from their timestamps. The
+// stamp is the kharej's clock and the comparison this server's, so the raw
+// difference also holds how far apart the two clocks are: an Iran server a
+// second ahead saw every packet as congested and moved each UDP flow to a new
+// tunnel connection, and a new source port at the target, over and over. The
+// smallest difference seen is taken as that offset. Backpack.
+type queueDelay struct {
+	base int64
+	seen bool
+}
+
+// of returns how many milliseconds longer than the quickest packet this one
+// took, given its arrival time less its stamp, either of which may have
+// wrapped.
+func (d *queueDelay) of(diff int64) int64 {
+	if !d.seen {
+		d.base, d.seen = diff, true
+	}
+	late := (diff - d.base) % stampPeriod
+	switch {
+	case late > stampPeriod/2:
+		late -= stampPeriod
+	case late < -stampPeriod/2:
+		late += stampPeriod
+	}
+	if late < 0 {
+		d.base, late = diff, 0
+	}
+	return late
 }

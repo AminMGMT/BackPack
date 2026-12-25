@@ -146,6 +146,42 @@ func TestEachDatagramIsFramedWithItsOwnLength(t *testing.T) {
 	}
 }
 
+// The kharej stamps its packets with its own clock. However far that is from
+// this server's, the flow is not congested for it.
+func TestAUDPFlowIsNotCongestedByClocksThatDisagree(t *testing.T) {
+	for _, offset := range []time.Duration{-time.Hour, -4 * time.Second, 0, 4 * time.Second} {
+		r := newUDPRig(t, 100)
+		for range 3 {
+			r.reply(t, offset, "packet")
+		}
+		if r.flow.IsCongested.Load() {
+			t.Fatalf("clocks %s apart made the flow congested", offset)
+		}
+		// A packet that really did wait, 1s behind the ones before it.
+		r.reply(t, offset-time.Second, "late")
+		r.reply(t, offset, "next")
+		if !r.flow.IsCongested.Load() {
+			t.Fatalf("with clocks %s apart a packet a second late was not noticed", offset)
+		}
+	}
+}
+
+func TestQueueDelayIsMeasuredFromTheQuickestPacket(t *testing.T) {
+	var d queueDelay
+	for _, step := range []struct{ diff, want int64 }{
+		{5000, 0},                     // the first packet sets the offset
+		{5200, 200},                   // 200ms slower
+		{4900, 0},                     // quicker: the new offset
+		{5200, 300},                   // measured from it
+		{4900 - stampPeriod + 50, 50}, // the stamp wrapped
+		{4900 + stampPeriod, 0},       // and the arrival time
+	} {
+		if got := d.of(step.diff); got != step.want {
+			t.Fatalf("of(%d) = %d, want %d", step.diff, got, step.want)
+		}
+	}
+}
+
 // Each flow used to reserve 2.3 MB for its queue, used or not.
 func TestAUDPFlowReservesLittleMemory(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
