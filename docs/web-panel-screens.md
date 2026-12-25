@@ -120,13 +120,15 @@ measurement on the right, its evidence folded under it.
 How to let an AI assistant read both ends of the tunnels. `backpack --mcp` answers an
 assistant over standard input and output — the Model Context Protocol — and the assistant
 starts it itself, over ssh for a server that is not the machine it runs on, so nothing new
-is exposed: no port, no token. The page gives the configuration to paste for Claude Desktop
-and the two commands for Claude Code, one entry for the Iran server and one for the kharej
-server, so the assistant sees both sides of one tunnel together, and lists the tools it will
-be able to use. Every tool only reads: the report, the Diagnosis findings, one path analysis
-of a tunnel's far end, and a tunnel's journal. By default tunnel names are shown as
-tunnel-1, tunnel-2… and the host part of every address is hidden; `--mcp-unmasked` turns that
-off, and the page says what that sends to whoever runs the assistant.
+is exposed: no port, no token. The page is laid out like Path analysis: on the left the
+app (Claude Code, Claude Desktop, ChatGPT/Codex, Gemini CLI, Cursor, VS Code, any other
+MCP app, or a web chat), the two addresses and the SSH port; on the right the steps — an
+SSH key, the command or file in that app's own spelling, and questions to ask. A web chat
+cannot start a local server, so for it the page builds the report to paste. Every tool
+only reads: the report, the Diagnosis findings, one path analysis of a tunnel's far end,
+and a tunnel's journal. By default tunnel names are shown as tunnel-1, tunnel-2… and the
+host part of every address is hidden; `--mcp-unmasked` turns that off, and the page says
+where that goes.
 
 ### Connection test — `#/conntest`
 

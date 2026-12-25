@@ -592,18 +592,41 @@ body[data-accent]:not([data-accent="signal"]) .panel .pa-pick button.on{border-c
 }
 
 /* Assistant */
-.panel .as-step{margin-bottom:12px}
-.panel .as-step > b{font-size:13.5px}
-.panel .as-step code{font-size:11.5px;color:var(--tx2)}
-.panel .as-fields{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
-.panel .as-fields label{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--dim);min-width:200px}
-.panel .as-fields input{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--ln);background:var(--sunk);color:var(--tx);font:inherit;font-size:13px}
-.panel .as-open{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu);margin-top:6px}
-.panel .as-warn{font-size:12px;color:var(--wr);line-height:1.6;margin:6px 0 0}
-.panel .as-rh{display:flex;align-items:center;gap:12px;margin:12px 0 6px}
-.panel .as-rh b{flex:1;font-size:12px;color:var(--mu)}
-.panel .as-step pre{margin:0;padding:12px 12px;border-radius:10px;background:var(--sunk);font-size:11px;line-height:1.6;overflow:auto;color:var(--mu);white-space:pre}
-.panel .as-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* Assistant — the same two panes: the choices on the left, the steps on the
+   right, which grows with them. */
+.panel .as .ct-duo{align-items:start}
+.panel .as .ct-l{min-height:0;position:sticky;top:12px}
+.panel .as .ct-r{contain:none;height:auto;min-height:0}
+.panel .as-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}
+.panel .as-pick button{min-width:0}
+.panel .as-servers{display:flex;flex-direction:column;gap:12px}
+.panel .as-servers[hidden]{display:none}
+.panel .as-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.panel .as-port{max-width:120px}
+.panel .as-body{padding:4px 16px 12px;min-width:0}
+.panel .as-step{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:12px 0}
+.panel .as-step .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:500;
+  border:1.5px solid var(--ln2);color:var(--mu)}
+.panel .as-step b{display:block;font-size:13.5px;font-weight:500;line-height:24px}
+.panel .as-body p{margin:4px 0 8px;font-size:11.5px;line-height:1.6;color:var(--mu)}
+.panel .as-body code{font-size:11.5px;color:var(--tx2)}
+.panel .as-code{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:12px;border-radius:12px;
+  background:var(--field);border:1px solid var(--ln2)}
+.panel .as-code pre{align-self:stretch;margin:0;max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:11.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--tx2);user-select:all}
+.panel .as-asks{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.panel .as-asks button{font:inherit;font-size:12px;text-align:left;padding:8px 12px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--ln);background:var(--s2);color:var(--tx2)}
+.panel .as-asks button:hover{border-color:var(--ln2);color:var(--tx)}
+.panel .as-asks button.copied{color:var(--ok)}
+.panel .as-more{border-top:1px solid var(--ln)}
+.panel .as-more summary{cursor:pointer;padding:12px 0;font-size:12.5px;color:var(--mu)}
+.panel .as-more summary:hover{color:var(--tx)}
+.panel .as-more[open]{padding-bottom:12px}
+.panel .as-tools{display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--dim)}
+.panel .as-tools code{padding:4px 8px;border-radius:6px;background:var(--sunk)}
+.panel .as-code pre span{white-space:nowrap}
+@container pg (max-width:860px){ .panel .as .ct-l{position:static} }
 
 /* Diagnosis and Report, on Manage */
 .panel .mg-ins .ins-list{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow:auto;margin:12px 0}
@@ -620,7 +643,6 @@ body[data-accent]:not([data-accent="signal"]) .panel .pa-pick button.on{border-c
 .panel .mg-ins .ins-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .panel .mg-ins .ins-pre{margin:12px 0 8px;max-height:260px;overflow:auto;font-size:10.5px;line-height:1.55;white-space:pre-wrap;color:var(--mu)}
 .panel .mg-ins .ins-mask{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--dim);margin-bottom:10px}
-@media (max-width:560px){ .panel .as-fields label{flex:1 1 100%} }
 
 /* Manage: the doors to the pages that open over it, then its groups. */
 .panel .mg-doors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
