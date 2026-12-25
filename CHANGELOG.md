@@ -123,6 +123,7 @@ Not a release yet: the version and date are set when it is tagged.
   the diagnosis recorded. Today's traffic, the connection pool, the limits, the
   tunnel process's memory and open files, and KCP's repair counts are there
   too. On a phone the three parts stack, with nothing left out.
+  Every card is the same size, whatever its tunnel has to say.
 - **The panel is tidier.** The sections sit under the header on every page,
   grouped as the menu groups them. The server meters show in full on the
   Overview and on one line elsewhere, so a page starts near the top. Manage

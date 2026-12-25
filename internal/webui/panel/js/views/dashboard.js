@@ -318,8 +318,15 @@ function ago(seconds) {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
-/* The newest thing the diagnosis recorded about this tunnel. */
+/* The newest thing the diagnosis recorded about this tunnel, unless something
+   is wrong with it now, which is said in its place. */
 function eventHTML(t) {
+  /* The far service not answering is the one failure where every other reading
+     on the card is green and correct. A config v2.0.0 left unable to start — a
+     [direct] stream tunnel, or a udp or quic carrier — is said in the engine's
+     words, so "Stopped" is not read as something Start will fix. */
+  const wrong = t.unrunnable || (serviceDown(t) ? t.serviceDown : '');
+  if (wrong) return `<div class="nosvc">${esc(wrong)}</div>`;
   const e = t.last;
   if (!e) return '<div class="ev quiet"><i></i><span>Nothing recorded this week.</span></div>';
   const text = e.summary + (e.reason ? ` — ${e.reason}` : '');
@@ -369,14 +376,6 @@ function card(t, idx) {
   </div>
   <div class="kind">${chipsHTML(t)}</div>
 
-  <!-- Said in full, on the card, because it is the one failure where every
-       other reading on this card is green and correct. -->
-  ${serviceDown(t) ? `<div class="nosvc">${esc(t.serviceDown)}</div>` : ''}
-  <!-- A config v2.0.0 left unable to start — a [direct] stream tunnel, or a
-       udp or quic carrier. Said in the engine's words, so "Stopped" is not
-       read as something Start will fix. -->
-  ${t.unrunnable ? `<div class="nosvc">${esc(t.unrunnable)}</div>` : ''}
-
   <div class="ends">${endsHTML(t)}</div>
 </div>
 
@@ -405,8 +404,10 @@ function card(t, idx) {
 
 <div class="col day">
   <div class="avail">${availHTML(t)}</div>
-  <div class="evbox">${eventHTML(t)}</div>
-  <div class="kv">${factsHTML(t)}</div>
+  <div class="slot">
+    <div class="evbox">${eventHTML(t)}</div>
+    <div class="kv">${factsHTML(t)}</div>
+  </div>
   <div class="mfoot">${t.quotaSettable ? quotaMeter(t) : ''}</div>
   <div class="foot">
     <span class="tot">${totHTML(t)}</span>
