@@ -220,9 +220,8 @@ body[data-t="light"] .sw{box-shadow:none}
 .dlg.set .tgmsg .line3{color:var(--tx2)}
 .dlg.set .tgmsg .line3.off{display:none}
 .dlg.set .tgmsg .none3{color:var(--dim);font-style:italic}
-.dlg.set .man{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--ln);
-  border:1px solid var(--ln);border-radius:10px;overflow:hidden}
-.dlg.set .man .mi2{background:var(--s1);padding:10px 12px}
+.dlg.set .man{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dlg.set .man .mi2{background:var(--s1);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
 .dlg.set .man .mi2 b{display:block;font-size:15px;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums}
 .dlg.set .man .mi2 span{display:block;font-size:10.5px;color:var(--dim);margin-top:2px}
 .dlg.set .tl2{position:relative;padding-left:20px}

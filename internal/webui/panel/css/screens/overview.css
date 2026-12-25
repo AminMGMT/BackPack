@@ -135,19 +135,15 @@
 
 /* The rows share whatever height the pair settles on, so the four buttons grow
    together rather than one of them taking up the slack. */
-.panel .ov-acts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;
-  gap:1px;background:var(--ln);
-  border:1px solid var(--ln);border-top-color:var(--glass-edge);
-  border-radius:var(--r-card);overflow:hidden;
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.panel .ov-acts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px}
 @container pg (max-width:380px){ .panel .ov-acts{grid-template-columns:1fr} }
 
 /* Centred, not top-aligned: the cell is as tall as the facts beside it now, and
    content pinned to the top of it reads as a button that failed to fill. */
 .panel .qa{display:flex;gap:10px;align-items:center;text-align:left;background:var(--glass);
-  border:0;padding:12px 12px;min-width:0;cursor:pointer;color:inherit;font:inherit;
-  text-decoration:none;transition:background .15s}
-.panel .qa:hover{background:var(--s2)}
+  border:1px solid var(--ln);border-radius:var(--r-card);padding:12px 16px;min-width:0;cursor:pointer;color:inherit;font:inherit;
+  text-decoration:none;transition:background-color .15s var(--spring),border-color .15s var(--spring)}
+.panel .qa:hover{background:var(--s2);border-color:var(--ln2)}
 .panel .qa:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
 .panel .qa-ic{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;
   border-radius:8px;background:var(--s2);color:var(--tx2)}
@@ -203,16 +199,13 @@
   .panel .ov-srv.has-show > #ovShow{justify-self:center;width:min(100%,320px)}
 }
 
-.panel .ov-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);
-  border:1px solid var(--ln);border-top-color:var(--glass-edge);
-  border-radius:var(--r-card);overflow:hidden;
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.panel .ov-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .panel .ov-srv .ov-facts{grid-template-columns:repeat(2,1fr)}
 /* an odd number of facts: the last takes the row, not an empty grey cell */
 .panel .ov-srv .ov-facts>:last-child:nth-child(odd){grid-column:1/-1}
 @container pg (max-width:1000px){ .panel .ov-facts{grid-template-columns:repeat(2,1fr)} }
 @container pg (max-width:430px){ .panel .ov-facts{grid-template-columns:1fr} }
-.panel .ov-fact{background:var(--glass);padding:12px 16px;min-width:0}
+.panel .ov-fact{background:var(--glass);border:1px solid var(--ln);border-radius:var(--r-card);padding:12px 16px;min-width:0}
 .panel .ov-fact span{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim);
   /* One line, like the value under it: a label that wrapped at one width made
      its row, and so the whole block, taller there than at the next. */

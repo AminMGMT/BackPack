@@ -1,0 +1,48 @@
+/* Every checkbox the panel draws is the same switch the forms draw, not the
+   browser's own box. A chip you pick from hides its input and marks itself. */
+.panel input[type=checkbox]:not([hidden]),.dlg input[type=checkbox]:not([hidden]){
+  -webkit-appearance:none;appearance:none;position:relative;flex:none;box-sizing:border-box;
+  width:36px;min-width:36px;height:20px;min-height:20px;margin:0;padding:0;border-radius:10px;
+  border:1px solid var(--ln2);background:var(--sunk);cursor:pointer;vertical-align:middle;
+  transition:background-color .15s var(--spring),border-color .15s var(--spring)}
+.panel input[type=checkbox]:not([hidden])::after,.dlg input[type=checkbox]:not([hidden])::after{
+  content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--mu);
+  transition:transform .15s var(--spring),background-color .15s var(--spring)}
+.panel input[type=checkbox]:not([hidden]):checked,.dlg input[type=checkbox]:not([hidden]):checked{
+  background:var(--tx);border-color:var(--tx)}
+.panel input[type=checkbox]:not([hidden]):checked::after,.dlg input[type=checkbox]:not([hidden]):checked::after{
+  transform:translateX(16px);background:var(--bg)}
+.panel input[type=checkbox]:disabled,.dlg input[type=checkbox]:disabled{opacity:.4;cursor:default}
+.panel .ct-chip input[type=checkbox]:not([hidden]){position:absolute;inset:0;width:100%;height:100%;opacity:0}
+/* the words beside one, on a line of their own when they are long */
+.dlg .nfchk{display:flex;flex:none;align-items:center}
+
+/* Room between blocks that would otherwise meet edge to edge. */
+.dlg.add .fgrid + .dr2b{margin-top:12px}
+.dlg.add .ndesc{margin-bottom:12px}
+.dlg .bs6 > .note6,.dlg .bs6 > .lfh{margin-top:12px}
+.dlg .bs6 > .row6 + *{margin-top:12px}
+.panel .as-step pre + .tl-sub{margin-top:12px}
+.panel .tl-head:has(+ .tm-win){margin-bottom:12px}
+.dlg.set .three2 + .btn2{margin-top:12px}
+/* a hint inside a label is a second voice, not the end of the name */
+.dlg label em{font-style:normal;font-weight:400;color:var(--dim);margin-left:6px}
+.dlg label em::before{content:'· '}
+/* the word beside a field's name is a tag, in Edit as in Add */
+.dlg .sidechip{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:var(--sunk);
+  color:var(--dim);font-size:11px;font-weight:400}
+/* the alerts keep their distance from the meters above them */
+.panel .ov-bar:not(:empty){margin-top:12px}
+/* Fields that are not type=text (ports, passwords, hosts) were left as the
+   browser draws them. :where keeps this below every more specific rule. */
+.dlg :where(input:not([type]),input[type=number],input[type=password],input[type=search],textarea),
+.panel :where(input:not([type]),input[type=number],input[type=password],input[type=search],textarea){
+  width:100%;box-sizing:border-box;background:var(--field);border:1px solid var(--ln);border-radius:10px;
+  padding:8px 12px;font:inherit;font-size:12.5px;color:var(--tx);outline:0}
+.dlg :where(input:not([type]),input[type=number],input[type=password],input[type=search],textarea):hover,
+.panel :where(input:not([type]),input[type=number],input[type=password],input[type=search],textarea):hover{border-color:var(--ln2)}
+.dlg :where(input:not([type]),input[type=number],input[type=password],input[type=search],textarea):focus,
+.panel :where(input:not([type]),input[type=number],input[type=password],input[type=search],textarea):focus{border-color:var(--ln3)}
+.dlg :where(input[type=number]),.panel :where(input[type=number]){-moz-appearance:textfield;appearance:textfield}
+.dlg input[type=number]::-webkit-inner-spin-button,.panel input[type=number]::-webkit-inner-spin-button{
+  -webkit-appearance:none;margin:0}
