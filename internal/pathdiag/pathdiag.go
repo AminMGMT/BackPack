@@ -217,7 +217,7 @@ func checkDNS(ctx context.Context, p Probes) Check {
 	}
 	switch {
 	case bad > 0:
-		c.Status, c.Summary = Bad, fmt.Sprintf("%d of %d names were answered wrongly or not at all by this server's resolver", bad, len(names))
+		c.Status, c.Summary = Bad, fmt.Sprintf("%d of %d names failed or were rewritten here", bad, len(names))
 	case unanswered == len(names):
 		c.Status, c.Summary = Warn, "no resolver answered"
 	default:
@@ -366,7 +366,7 @@ func checkMTU(ctx context.Context, p Probes, ip string) Check {
 		return c
 	}
 	if !p.PingDF(ctx, ip, 56) {
-		c.Status, c.Summary = Skip, "no answer to a small echo, so a size cannot be measured"
+		c.Status, c.Summary = Skip, "no echo answer, not measured"
 		return c
 	}
 	lo, hi := 56, 1472
@@ -409,35 +409,35 @@ func conclude(cs []Check) []Finding {
 	switch {
 	case tcp != nil && tcp.Status == Bad && strings.Contains(tcp.Summary, "refused") && !strings.Contains(tcp.Summary, "timeout"):
 		out = append(out, Finding{Bad, "The port answers with a refusal",
-			"Every connection to the tunnel port was refused immediately. That is what a closed port looks like, and also what a filter that injects resets looks like: both answer at once, neither stays silent.",
-			"Check on the far end that the tunnel is listening on this port. If it is, and other ports connect, a middlebox is answering for it — move the tunnel to another port or another transport."})
+			"Every connection was refused at once: a closed port, or injected resets.",
+			"Check the far end is listening. If it is, change port or transport."})
 	case tcp != nil && tcp.Status == Bad && pingDead && !portsOpen:
 		out = append(out, Finding{Bad, "The address looks blackholed",
-			"Nothing answers on this address — no echo, no port. The silence is the same from every probe, which is how an address blocked at this server's ISP, or a host that is down, appears.",
-			"Check the far server is up from another network. If it is, this address is blocked from here: use another address (a second IP of the same server), or route through an intermediate server."})
+			"No echo and no open port: blocked from here, or the host is down.",
+			"Check it from another network. If it is up, use another IP or a relay."})
 	case tcp != nil && tcp.Status == Bad && portsOpen:
 		out = append(out, Finding{Bad, "Only the tunnel's port is silent",
-			"Other ports on the same address connect, but this one gets no answer at all. A host that is up and a path that is open, with one port singled out, is the signature of a port-based drop.",
-			"Move the tunnel to a port that connected in the check above (443 is the most common to be left alone), or to a transport that looks like ordinary web traffic."})
+			"Other ports connect and this one is silent: a port-based drop.",
+			"Use a port that connected (443 is safest), or a web-like transport."})
 	case tcp != nil && tcp.Status == Warn:
 		out = append(out, Finding{Warn, "Connections succeed only some of the time",
-			"The tunnel port opens for some attempts and not others while the address stays reachable. Congestion does this, and so does a filter that drops a share of new connections, or one that throttles after a threshold.",
-			"Run the Connection Test at a quieter hour and compare. If the share is steady at any hour, treat it as filtering and prefer a transport that keeps one long connection (multiplexed) over many short ones."})
+			"The port opens only some of the time: congestion or throttling.",
+			"Try again at a quiet hour. If it stays, use a multiplexed transport."})
 	}
 	if icmp != nil && (icmp.Status == Bad || icmp.Status == Warn) && tcp != nil && tcp.Status == OK {
 		out = append(out, Finding{Info, "ICMP is dropped or limited, TCP is fine",
-			"Echo requests were lost while every TCP connection opened. Many networks drop or rate-limit ICMP without touching anything else.",
-			"Do not read the ping loss as the tunnel's loss; the TCP result is the one that matters here."})
+			"Pings were lost while TCP connected. ICMP is often limited.",
+			"Trust the TCP result, not the ping loss."})
 	}
 	if mtu != nil && mtu.Status == Warn {
 		out = append(out, Finding{Warn, "The path carries small packets only",
-			mtu.Summary + ". Tunnels add a header to every packet; on a path this narrow, full-size packets are dropped or fragmented, which shows up as stalls on large transfers while small ones work.",
-			"Lower the tunnel's MSS / MTU, and make sure ICMP \"fragmentation needed\" is not filtered on either end."})
+			mtu.Summary + ". Large transfers may stall.",
+			"Lower the tunnel's MSS / MTU."})
 	}
 	if dns != nil && dns.Status == Bad {
 		out = append(out, Finding{Bad, "This server's DNS is being rewritten or blocked",
-			dns.Summary + ". Answers that are private addresses, or that fail where a public resolver succeeds, are what DNS filtering looks like.",
-			"Point the server at a resolver reached over an encrypted channel, or connect to the far end by IP address instead of by name."})
+			dns.Summary + ". This looks like DNS filtering.",
+			"Use an encrypted resolver, or connect by IP address."})
 	}
 	if dns != nil && dns.Status == Warn {
 		out = append(out, Finding{Warn, "Names do not resolve here",
@@ -446,7 +446,7 @@ func conclude(cs []Check) []Finding {
 	}
 	if len(out) == 0 {
 		out = append(out, Finding{OK, "Nothing here looks like interference",
-			"The address answers, the tunnel port connects, names resolve and packets of a normal size cross. If a tunnel still fails, the cause is not at the packet or port level — look at the transport itself: the Connection Test shows which transports survive.", ""})
+			"Nothing here looks like interference. If a tunnel still fails, run the Connection test.", ""})
 	}
 	return out
 }

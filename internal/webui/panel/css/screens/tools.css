@@ -539,34 +539,57 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .ct-htab td { padding: 6px 10px 6px 0; border-top: 1px solid rgba(255, 255, 255, .06); white-space: nowrap; }
 .ct-htab small { opacity: .6; margin-left: 4px; }
 
-/* Path analysis */
-.panel .pa-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:16px}
-.panel .pa-form label{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--dim);min-width:200px}
-.panel .pa-form input,.panel .pa-form select{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--ln);
-  background:var(--sunk);color:var(--tx);font:inherit;font-size:13px}
-.panel .pa-custom{display:flex;gap:12px;flex-wrap:wrap}
+/* Path analysis — the Connection Test's two panes, with its own far-end list
+   and one row for each measurement. */
+.panel .pa-pick{display:flex;flex-direction:column;gap:6px;max-height:296px;overflow:auto;scrollbar-width:thin}
+.panel .pa-pick button{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;font:inherit;
+  text-align:left;padding:12px;border-radius:10px;border:1px solid var(--ln);background:var(--sunk);color:var(--tx2);
+  cursor:pointer;transition:border-color .18s ease,background-color .18s ease}
+.panel .pa-pick button:hover{border-color:var(--ln2);color:var(--tx)}
+.panel .pa-pick button.on{border-color:var(--tx2);background:var(--s2);color:var(--tx)}
+body[data-accent]:not([data-accent="signal"]) .panel .pa-pick button.on{border-color:var(--ac)}
+.panel .pa-pick b{font-size:12.5px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel .pa-pick small{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);white-space:nowrap}
+.panel .pa-custom{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px}
 .panel .pa-custom[hidden]{display:none}
-.panel .pa-h{font-size:12px;font-weight:500;color:var(--mu);margin:24px 0 10px}
-.panel .pa-f{border:1px solid var(--ln);border-left-width:3px;border-radius:12px;padding:12px 16px;margin-bottom:10px;background:var(--glass)}
-.panel .pa-f b{font-size:13.5px}
-.panel .pa-f p{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--mu)}
-.panel .pa-f .pa-do{color:var(--tx2)}
-.panel .pa-f .pa-do em{font-style:normal;font-weight:500;margin-right:6px;color:var(--dim)}
-.panel .pa-f.bad{border-left-color:var(--er)}
-.panel .pa-f.warn{border-left-color:var(--wr)}
-.panel .pa-f.ok{border-left-color:var(--ok)}
-.panel .pa-f.info{border-left-color:var(--ln3)}
-.panel .pa-c{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln2)}
-.panel .pa-c:last-child{border-bottom:0}
-.panel .pa-c i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:4px;background:var(--ln3)}
-.panel .pa-c.ok i{background:var(--ok)}.panel .pa-c.warn i{background:var(--wr)}.panel .pa-c.bad i{background:var(--er)}
-.panel .pa-c b{display:block;font-size:12.5px}
-.panel .pa-c span{display:block;font-size:12px;color:var(--mu);margin-top:2px}
-.panel .pa-c code{display:block;font-size:10.5px;color:var(--dim);margin-top:2px;word-break:break-all}
-.panel .pa-rh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.panel .pa-rh b{flex:1}
-.panel .pa-mask{font-size:11.5px;color:var(--dim);display:flex;gap:6px;align-items:center}
-.panel .pa-rep pre{margin:0;max-height:340px;overflow:auto;font-size:11px;line-height:1.55;white-space:pre-wrap;color:var(--mu)}
+
+.panel .pa-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:12px;
+  min-height:56px;padding:8px;border-radius:10px;list-style:none}
+.panel summary.pa-row{cursor:pointer;transition:background-color .15s ease}
+.panel summary.pa-row::-webkit-details-marker{display:none}
+.panel summary.pa-row:hover{background:var(--sunk)}
+.panel .pa-row .dot{width:8px;height:8px;border-radius:50%;background:var(--ln3)}
+.panel .pa-row .nm{min-width:0}
+.panel .pa-row .nm b{display:block;font-size:12.5px;font-weight:500}
+.panel .pa-row .nm small{display:block;font-size:11.5px;color:var(--mu);line-height:1.5;margin-top:2px}
+.panel .pa-row .st{font-size:12px;font-weight:500;color:var(--mu)}
+.panel .pa-row.wait{opacity:.45}
+.panel .pa-row.seen .dot{background:var(--tx2)}
+.panel .pa-row.run .dot{background:var(--ac);animation:ct-pulse 1.4s ease-in-out infinite}
+.panel .pa-row.ok .dot{background:var(--ok)} .panel .pa-row.wr .dot{background:var(--wr)}
+.panel .pa-row.er .dot{background:var(--er)}
+.panel .pa-row.ok .st{color:var(--ok)} .panel .pa-row.wr .st{color:var(--wr)} .panel .pa-row.er .st{color:var(--er)}
+.panel .pa-ev{display:flex;flex-direction:column;gap:4px;margin:0 8px 8px 28px;padding:8px 12px;border-radius:10px;
+  background:var(--sunk)}
+.panel .pa-ev code{font-size:11px;color:var(--dim);overflow-wrap:anywhere}
+.panel .pa-mask{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mu);cursor:pointer}
+.panel .ct-rf .sp{flex:1}
+.panel .ct-rf[hidden]{display:none}
+
+.panel .ct-l:has(.pa-verdict.wr){border-color:color-mix(in srgb,var(--wr) 34%,transparent)}
+.panel .ct-l:has(.pa-verdict.er){border-color:color-mix(in srgb,var(--er) 34%,transparent)}
+.panel .pa-verdict.wr .ct-medal,.panel .pa-verdict.wr .badge{color:var(--wr)}
+.panel .pa-verdict.er .ct-medal,.panel .pa-verdict.er .badge{color:var(--er)}
+.panel .pa-verdict.wr .ct-medal{background:color-mix(in srgb,var(--wr) 13%,transparent);border-color:color-mix(in srgb,var(--wr) 30%,transparent)}
+.panel .pa-verdict.er .ct-medal{background:color-mix(in srgb,var(--er) 13%,transparent);border-color:color-mix(in srgb,var(--er) 30%,transparent)}
+.panel .pa-f b{display:block;font-size:14px;font-weight:500;line-height:1.4}
+.panel .pa-f p{margin:4px 0 0;font-size:12.5px;line-height:1.6;color:var(--mu)}
+.panel .pa-f .pa-do{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--sunk);border:1px solid var(--ln);
+  color:var(--tx2)}
+@container pg (max-width:860px){
+  .panel .pa .ct-r{height:auto}
+  .panel .pa .ct-list{flex:none}
+}
 
 /* Assistant */
 .panel .as-step{margin-bottom:12px}

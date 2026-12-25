@@ -24,6 +24,7 @@ type pathRunner struct {
 type pathView struct {
 	Phase      string           `json:"phase"` // idle | running | done
 	Step       string           `json:"step,omitempty"`
+	At         int              `json:"at,omitempty"` // measurements begun, 1 to 5
 	Host       string           `json:"host,omitempty"`
 	Port       string           `json:"port,omitempty"`
 	Report     *pathdiag.Report `json:"report,omitempty"`
@@ -60,6 +61,7 @@ func (p *pathRunner) start(host, port string) bool {
 		rep := pathdiag.Run(ctx, host, port, pathdiag.Defaults(), func(step string) {
 			p.mu.Lock()
 			p.v.Step = step
+			p.v.At++
 			p.mu.Unlock()
 		})
 		isp, country := "", ""

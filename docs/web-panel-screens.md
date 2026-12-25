@@ -111,7 +111,9 @@ single silent port, refusals that look like injected resets, intermittent drops,
 narrow path, rewritten DNS), each with what to do. Every verdict is worded as what the
 evidence resembles: a filter cannot be seen from outside, only its effects. The
 report can be copied as text, with the host part of every address hidden by
-default. One analysis runs at a time; admin only to start one.
+default. One analysis runs at a time; admin only to start one. The page is laid out
+like the Connection Test: the far end or the verdict on the left, one row for each
+measurement on the right, its evidence folded under it.
 
 ### Assistant — `#/assistant`
 
