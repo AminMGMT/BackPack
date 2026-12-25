@@ -83,6 +83,12 @@ Not a release yet: the version and date are set when it is tagged.
   Manage (3), Web Panel (5) and Update (8) are where they were. The Telegram
   screen stays open after an action, and screens no longer print their heading
   twice.
+- **The panel is tidier.** The sections sit under the header on every page,
+  grouped as the menu groups them. The server meters show in full on the
+  Overview and on one line elsewhere, so a page starts near the top. Manage
+  gathers Settings, Maintenance, Health check, Alerts and Support, with its own
+  tools under *Tunnels*, *Watch* and *This server*. Tunnel cards are all one
+  width, and the traffic limit has its own icon instead of a second pencil.
 
 ## v2.1.0 — 2026-12-19
 

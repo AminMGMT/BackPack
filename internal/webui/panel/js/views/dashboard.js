@@ -244,7 +244,7 @@ function card(t, idx) {
 <div class="inner">
 ${field(t, idx)}
   <div class="hd">
-    <div class="fl">${flag(t.peerCountry) || flag(t.country) || '·'}</div>
+    <div class="fl">${flag(t.peerCountry) || flag(t.country) || GLOBE}</div>
     <div class="id">
       <b>${esc(t.name)}</b>
       <!-- The address is the fallback, not a dash. A location comes from a
@@ -408,7 +408,10 @@ const ACTION_DONE = {
 /* The traffic limit, in the card's bottom band: what has been used of it, as
  * a figure and a line, and the button that changes it. On the Iran end only —
  * the one a limit is set on. With none set it says so, with the same button. */
-const PEN = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+/* Stands where the flag goes until the far end's country is known. */
+const GLOBE = '<svg class="iA" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg>';
+/* A gauge, not a second pencil: the card's own pencil edits the tunnel. */
+const LIMIT = '<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M4.5 18a9 9 0 1115 0"/></svg>';
 function quotaMeter(t) {
   const used = t.totalBytes || 0, lim = t.quotaLimit || 0;
   const pct = lim ? Math.min(100, (used / lim) * 100) : 0;
@@ -418,7 +421,7 @@ function quotaMeter(t) {
     <span class="qm-bar"><i style="--w:${pct.toFixed(2)}%"></i></span>
     ${lim ? `<span class="qm-pc">${pct >= 99.95 && !t.quotaHit ? '99.9' : pct.toFixed(pct < 10 ? 1 : 0)}%</span>` : ''}
   </span>
-  <button class="qm-ed" data-act="quota" title="${lim ? 'Change the traffic limit' : 'Set a traffic limit'}">${PEN}</button>`;
+  <button class="qm-ed" data-act="quota" title="${lim ? 'Change the traffic limit' : 'Set a traffic limit'}" aria-label="Traffic limit">${LIMIT}</button>`;
 }
 
 /* What decides a card's shape: what is there to draw, not the figures in it.

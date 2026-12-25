@@ -46,3 +46,9 @@
 
 /* Five sections now: the one label shown on a phone stays on one line. */
 .panel .dock button span{white-space:nowrap}
+
+/* The thin rules between the groups: tunnels, tools, this server. */
+.panel .dock .gap{width:1px;align-self:stretch;margin:6px 3px;background:var(--ln2)}
+@container pg (max-width:720px){ .panel .dock .gap{display:none} }
+/* The dock is the first thing under the header now. */
+.panel .dockZ{padding:14px 0 2px}

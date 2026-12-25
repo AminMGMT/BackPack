@@ -216,3 +216,15 @@ body.app .panel .inner2{padding-left:max(clamp(12px,3vw,24px),env(safe-area-inse
 body.app .toastZ{bottom:calc(26px + env(safe-area-inset-bottom))}
 body.app #boot{padding-top:env(safe-area-inset-top)}
 body.app button,body.app .dock,body.app .HH{-webkit-user-select:none;user-select:none}
+
+/* ---- the strip away from the overview -------------------------------------
+   The same six readings on one line, without their histories. */
+.panel #strip.mini{display:grid;grid-template-columns:2fr 1fr;gap:9px;margin-top:12px}
+.panel #strip.mini .sectitle,.panel #strip.mini .cols,.panel #strip.mini .s,
+.panel #strip.mini .trend{display:none}
+.panel #strip.mini .RZ{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-radius:12px}
+.panel #strip.mini .RZ.rates{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel #strip.mini .t4{padding:9px 12px}
+.panel #strip.mini .head6{flex-wrap:wrap;gap:2px 8px}
+.panel #strip.mini .RZ .v,.panel #strip.mini .RZ .head6 .num{font-size:15px}
+@container pg (max-width:760px){ .panel #strip.mini{grid-template-columns:1fr} }

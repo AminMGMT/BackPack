@@ -1,4 +1,4 @@
-/* Manage — three of the menu's Manage tools, on one page.
+/* Manage — everything about this server that is not a tunnel, on one page.
  *
  *   Auto Refresh     every tunnel restarted on a schedule, counted down to
  *   Built-in Proxy   a SOCKS5 or HTTP backend, wired to a tunnel's port
@@ -15,6 +15,7 @@ import { $, esc, copyText, flashCopied, delegate } from '../lib/dom.js';
 import { bytes, ago } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
+import * as router from '../router.js';
 import { toast, oops } from '../ui/toast.js';
 import { confirmBox } from '../ui/confirm.js';
 import { tuningBlock, highConcurrencyText } from '../lib/tuning.js';
@@ -33,6 +34,17 @@ const I = {
   term: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3"/><path d="M12.5 15H17"/></svg>',
   link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
 };
+
+/* The pages that open over this one. Each is also reached from somewhere else
+   — the overview, the header's bell — and all of them are here. */
+const DOORS = [
+  { to: '/settings', label: 'Settings', note: 'Panel, Telegram, sign-in' },
+  { to: '/maintenance', label: 'Maintenance', note: 'Updates, backups, restore points' },
+  { to: '/health', label: 'Health check', note: 'Problems and their fixes' },
+  { to: '/alerts', label: 'Alerts', note: 'What needs looking at' },
+  { to: '/support', label: 'Support', note: 'Where to ask' },
+];
+const group = title => `<div class="sectitle"><h3>${title}</h3><div class="ln"></div></div>`;
 
 /* ---- Auto Refresh -------------------------------------------------------- */
 const CHOICES = [0, 6, 12, 24, 48];
@@ -212,10 +224,12 @@ function tuneCard(t) {
     <div class="mg-h"><span class="ic">${I.dice}</span><div><b>Server tuning</b><small>Kernel and socket settings for many connections</small></div>
       <span class="tl-pill ${t?.highConcurrency ? 'ok' : ''}"><i></i>${t?.highConcurrency ? 'high concurrency' : 'default'}</span></div>
     ${block ? `<p class="tl-hint dim">${esc(block)}</p>` : ''}
-    <div class="tl-note"><b>Optimize</b> BBR and fq, socket-buffer ceilings, file limits, and your tunnels' ports kept out of the source-port pool. A reboot finishes the file limits.</div>
-    <div class="tl-actions"><button type="button" class="tl-btn" id="tuneOpt" ${dis}>Apply optimizations</button></div>
-    <div class="tl-note"><b>High concurrency</b> ${esc(highConcurrencyText(t))}. Widens the source ports; every tunnel port stays reserved and no tunnel restarts.</div>
-    <div class="tl-actions"><button type="button" class="tl-btn" id="tuneHC" ${dis}>${t?.highConcurrency ? 'Restore the original range' : 'Turn on high concurrency'}</button></div>
+    <div class="mg-two">
+    <div><div class="tl-note"><b>Optimize</b> BBR and fq, socket-buffer ceilings, file limits, and your tunnels' ports kept out of the source-port pool. A reboot finishes the file limits.</div>
+    <div class="tl-actions"><button type="button" class="tl-btn" id="tuneOpt" ${dis}>Apply optimizations</button></div></div>
+    <div><div class="tl-note"><b>High concurrency</b> ${esc(highConcurrencyText(t))}. Widens the source ports; every tunnel port stays reserved and no tunnel restarts.</div>
+    <div class="tl-actions"><button type="button" class="tl-btn" id="tuneHC" ${dis}>${t?.highConcurrency ? 'Restore the original range' : 'Turn on high concurrency'}</button></div></div>
+    </div>
     <pre class="tl-out" id="tuneOut" hidden></pre>
   </div>`;
 }
@@ -239,17 +253,25 @@ export function manageView(ctx) {
   const view = $('#view');
   view.innerHTML = `<div class="tl-page mg">
     <div class="sech2 tl-head"><h2>Manage</h2><span class="sp"></span></div>
-    <p class="tl-sub">The machine-level tools from the menu's Manage screen, each where you can see what it is doing.</p>
+    <p class="tl-sub">Everything about this server that is not a tunnel, grouped as the menu groups it.</p>
+    <div class="mg-doors">${DOORS.map(d =>
+      `<button type="button" class="mg-door" data-to="${d.to}"><b>${d.label}</b><small>${d.note}</small></button>`).join('')}</div>
+    ${group('Tunnels')}
     <div class="mg-grid" id="mgGrid"><div class="tl-card tl-loading">Reading this server…</div></div>
-    <div class="mg-grid mg-insight" id="mgInsight"></div>
+    ${group('Watch')}
+    <div class="mg-grid" id="mgInsight"></div>
+    ${group('This server')}
+    <div class="mg-grid" id="mgHost"></div>
   </div>`;
   mountInsight($('#mgInsight', view));
   const grid = $('#mgGrid', view);
+  const host = $('#mgHost', view);
   let st = null, test = null, skew = 0, tick = null, reading = false;
 
   const paint = () => {
     if (!st) return;
-    grid.innerHTML = refreshCard(st.refresh || {}) + proxyCard(st.proxy || {}, test) + tuneCard(st.tuning) + filesCard(st.files || []);
+    grid.innerHTML = refreshCard(st.refresh || {}) + proxyCard(st.proxy || {}, test);
+    host.innerHTML = tuneCard(st.tuning) + filesCard(st.files || []);
     paintClock();
   };
   const repaintProxy = () => {
@@ -332,6 +354,7 @@ export function manageView(ctx) {
 
   const offClick = delegate(view, 'click', 'button', async (ev, b) => {
     if (b.id === 'tuneOpt' || b.id === 'tuneHC') { tune(b); return; }
+    if (b.dataset.to) { router.go(b.dataset.to); return; }
     if (b.dataset.copy) {
       const ok = await copyText($(b.dataset.copy, view)?.textContent.trim() || '');
       flashCopied(b.querySelector('span') || b, ok);
