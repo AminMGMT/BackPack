@@ -28,23 +28,35 @@
 .panel .dock svg{width:16px;height:16px;flex:none}
 .panel .dock .n{font:400 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);
   font-variant-numeric:tabular-nums}
-.panel .dock .n:empty{display:none}
+.panel .dock .n:empty{display:none!important}
 
-/* Seven sections do not fit a phone with their names, so the icons carry it,
-   and the current one keeps its word: a row with nothing named is a row you
-   have to learn. */
-@container pg (max-width:720px){
-  .panel .dock{gap:2px}
-  .panel .dock button{font-size:12.5px;height:40px;padding:0 8px}
-  .panel .dock button:not(.on) span:not(.n){position:absolute;width:1px;height:1px;
-    overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .panel .dock button:not(.on) .n{display:none}
-}
-
-/* the one label shown on a phone stays on one line */
-.panel .dock button span{white-space:nowrap}
+/* Whatever the width, the font or the counts, nothing leaves the bar: a section
+   gives up room before it pushes its neighbour out. */
+.panel .dock button{min-width:0;position:relative}
+.panel .dock button span:not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The thin rules between the groups: tunnels, tools, this server. */
 .panel .dock .gap{width:1px;align-self:stretch;margin:8px 4px;background:var(--ln2)}
-@container pg (max-width:720px){ .panel .dock .gap{display:none} }
+
+/* The seven do not fit side by side with their icons much below this, so each
+   name moves under its icon, and the count sits on the icon's shoulder. */
+@container pg (max-width:920px){
+  .panel .dock{gap:2px}
+  .panel .dock .gap{display:none}
+  .panel .dock button{flex-direction:column;gap:5px;height:52px;padding:0 4px;font-size:11.5px}
+  .panel .dock button span:not(.n){max-width:100%}
+  .panel .dock .n{position:absolute;top:5px;left:calc(50% + 11px);font-size:10px}
+}
+
+/* On a phone the names do not fit either: the icons carry it, and the current
+   one keeps its word, because a row with nothing named is a row you have to
+   learn. It gets the room its word needs and the others share the rest. */
+@container pg (max-width:600px){
+  .panel .dock button{flex:1 1 0;flex-direction:row;gap:6px;height:40px;padding:0;font-size:12.5px}
+  .panel .dock button.on{flex:0 1 auto;padding:0 10px}
+  .panel .dock button:not(.on) span:not(.n){position:absolute;width:1px;height:1px;
+    overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .panel .dock .n{display:none}
+  .panel .dock button.on .n{display:inline;position:static}
+}
 .panel .dockZ{padding:12px 0 0}
