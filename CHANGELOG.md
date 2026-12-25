@@ -116,6 +116,13 @@ Not a release yet: the version and date are set when it is tagged.
   Manage (3), Web Panel (5) and Update (8) are where they were. The Telegram
   screen stays open after an action, and screens no longer print their heading
   twice.
+- **New tunnel cards.** One tunnel to a row, in three parts: what it is, how it
+  is doing now, and how the last day went. Ping, jitter, loss and resends stand
+  side by side; download and upload are drawn apart; a strip shows the last 24
+  hours with the uptime of the day and the week, the drops, and the newest thing
+  the diagnosis recorded. Today's traffic, the connection pool, the limits, the
+  tunnel process's memory and open files, and KCP's repair counts are there
+  too. On a phone the three parts stack, with nothing left out.
 - **The panel is tidier.** The sections sit under the header on every page,
   grouped as the menu groups them. The server meters show in full on the
   Overview and on one line elsewhere, so a page starts near the top. Manage

@@ -2,69 +2,25 @@ package webui
 
 import (
 	"io/fs"
-	"strconv"
 	"strings"
 	"testing"
 )
 
-// What is drawn behind and around the chart, and on what terms.
-//
-// The card carries a dotted ground under the line: a 14px grid of faint
-// circles. It was taken out once, for a reason that was real — it measures
-// nothing (the spacing is fixed pixels, so the dots line up with no value on
-// either axis), and on a dark card an unmasked field of light dots is the
-// brightest thing on it, competing with the line that is the actual reading.
-//
-// It is back because the design it belongs to reads as unfinished without it,
-// and it is back under the two conditions that answer that objection: it is
-// masked so it fades in under the chart and never reaches the text, and it is
-// faint enough to read as ground rather than as a scale. Those conditions are
-// the point of this test — the ground on its own was never the problem.
-func TestTheChartsGroundIsMaskedAndFaint(t *testing.T) {
+// The chart has a box of its own. It used to sit behind the card's text, and
+// the figures and addresses were read through it.
+func TestTheChartNeverRunsUnderTheCardsText(t *testing.T) {
 	loadPanel()
 
-	js, err := fs.ReadFile(panelRoot, "js/views/dashboard.js")
-	if err != nil {
-		t.Fatalf("dashboard.js: %v", err)
-	}
 	css, err := fs.ReadFile(panelRoot, "css/components/card.css")
 	if err != nil {
 		t.Fatalf("card.css: %v", err)
 	}
-
-	if !strings.Contains(string(js), "mgrid") {
-		t.Error("the tunnel card draws no dotted ground")
+	box := ruleOf(t, string(css), ".c7 .chart{")
+	if !strings.Contains(box, "position:relative") || strings.Contains(box, "position:absolute") {
+		t.Error("the chart's box is not in the column's flow, so it can cover what is around it")
 	}
-	for _, want := range []struct{ what, needle string }{
-		{"the state wash", "mwash"},
-		{"the chart", "mchart"},
-	} {
-		if !strings.Contains(string(js), want.needle) {
-			t.Errorf("%s is missing from the card", want.what)
-		}
-	}
-
-	rule := ruleOf(t, string(css), ".c7 .mgrid{")
-
-	// Masked, or it is decoration sitting behind the words.
-	if !strings.Contains(rule, "mask-image") {
-		t.Error("the dotted ground is not masked, so it runs under the card's text " +
-			"instead of fading in under the chart")
-	}
-
-	// Faint, or it outshines the line it sits behind.
-	op := opacityOf(t, rule)
-	if op > 0.2 {
-		t.Errorf("the dotted ground is at opacity %.2f — above 0.2 it competes with "+
-			"the line, which is the reading", op)
-	}
-
-	// Drawn as a background, not an SVG pattern. tokens.css sets svg{fill:none}
-	// for the icon set and a CSS declaration beats a presentation attribute, so
-	// a <rect fill="url(#pattern)"> would be painted with no fill at all.
-	if strings.Contains(string(js), "patternUnits") {
-		t.Error("the ground is drawn as an SVG pattern; svg{fill:none} in tokens.css " +
-			"means its rect would render empty")
+	if !strings.Contains(ruleOf(t, string(css), ".c7 .mchart{position"), "inset:0") {
+		t.Error("the chart is not held inside its box")
 	}
 }
 
@@ -109,23 +65,4 @@ func ruleOf(t *testing.T, css, head string) string {
 		t.Fatalf("the %q rule is never closed", head)
 	}
 	return rest[:j]
-}
-
-// opacityOf reads the opacity declaration out of a rule body.
-func opacityOf(t *testing.T, rule string) float64 {
-	t.Helper()
-	i := strings.Index(rule, "opacity:")
-	if i < 0 {
-		t.Fatal("the dotted ground sets no opacity, so nothing keeps it faint")
-	}
-	rest := rule[i+len("opacity:"):]
-	end := strings.IndexAny(rest, ";}\n\r\t ")
-	if end < 0 {
-		end = len(rest)
-	}
-	v, err := strconv.ParseFloat(strings.TrimSpace(rest[:end]), 64)
-	if err != nil {
-		t.Fatalf("cannot read the ground's opacity %q: %v", rest[:end], err)
-	}
-	return v
 }

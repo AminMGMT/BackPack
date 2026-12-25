@@ -150,6 +150,15 @@ type TunnelInfo struct {
 	// Rates is the recent transfer speed of this tunnel, oldest first, for the
 	// dashboard's sparkline. Derived from successive metrics snapshots.
 	Rates []RatePoint `json:"rates,omitempty"`
+
+	// Day and Last are the last day as the monitor saw it, and the newest
+	// thing the diagnosis recorded. See cardday.go.
+	Day  *Day     `json:"day,omitempty"`
+	Last *Finding `json:"last,omitempty"`
+	// HeapBytes and OpenFiles are what the tunnel's own process was holding
+	// at its last snapshot.
+	HeapBytes uint64 `json:"heapBytes,omitempty"`
+	OpenFiles int    `json:"openFiles,omitempty"`
 }
 
 // RatePoint is one sparkline sample: bytes per second at a moment in time.
@@ -228,6 +237,7 @@ func gatherTunnels(run node.Runner) []TunnelInfo {
 		}(i, t)
 	}
 	wg.Wait()
+	addDays(out, time.Now())
 	return out
 }
 
@@ -283,6 +293,7 @@ func tunnelInfo(t manage.Tunnel, h manage.Health, peersByPort map[string][]peerC
 	// cumulative and survive restarts by design.
 	if info.State == "stopped" {
 		info.Uptime = ""
+		info.HeapBytes, info.OpenFiles = 0, 0
 	}
 	// The traffic limit, on the end that can have one. See internal/quota.
 	info.QuotaSettable = manage.HoldsPorts(t)
@@ -515,6 +526,10 @@ func runRateSampler(stop <-chan struct{}) {
 	}
 }
 
+// runtimeFresh is how old a snapshot may be and still speak for the process:
+// the engines write one every thirty seconds.
+const runtimeFresh = 2 * time.Minute
+
 // fillMetrics copies traffic and link-quality numbers from the tunnel's
 // metrics snapshot. A tunnel that has never run has no snapshot; that is not
 // an error, the fields just stay empty.
@@ -527,6 +542,11 @@ func fillMetrics(info *TunnelInfo, snap metrics.Snapshot) {
 	info.TotalBytes = snap.BytesIn + snap.BytesOut
 	info.Rates = rates.sample(info.Name, snap)
 	info.Pool = snap.Pool
+	// What a process holds is a reading of now: an old snapshot's figures
+	// belong to a process that may be gone.
+	if r := snap.Runtime; r != nil && time.Since(snap.Taken) < runtimeFresh {
+		info.HeapBytes, info.OpenFiles = r.HeapBytes, r.OpenFiles
+	}
 	if snap.KCP != nil {
 		info.KCP = snap.KCP
 		info.KCPLossPercent = snap.KCP.LossPercent()
