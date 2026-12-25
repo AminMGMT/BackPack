@@ -26,6 +26,25 @@ func (f *fakeEngine) RestartTransport() error {
 	return nil
 }
 
+// serveHere runs Serve for fr-relay until stop or the end of the test, which
+// waits for it to return: it reads Dir, and the cleanup after this one puts
+// Dir back. failed carries what Serve returned.
+func serveHere(t *testing.T, h Handler) (stop context.CancelFunc, failed <-chan error) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	returned := make(chan error, 1)
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		returned <- Serve(ctx, "fr-relay", h)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-stopped
+	})
+	return cancel, returned
+}
+
 // serveTest starts a socket in a directory this test owns and returns the
 // tunnel name to dial.
 func serveTest(t *testing.T, h Handler) string {
@@ -34,11 +53,7 @@ func serveTest(t *testing.T, h Handler) string {
 	Dir = t.TempDir()
 	t.Cleanup(func() { Dir = prev })
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	ready := make(chan error, 1)
-	go func() { ready <- Serve(ctx, "fr-relay", h) }()
+	_, ready := serveHere(t, h)
 
 	// Serve blocks in Accept, so its readiness is the socket existing.
 	deadline := time.Now().Add(5 * time.Second)
@@ -178,9 +193,7 @@ func TestAStaleSocketDoesNotStopTheNextEngine(t *testing.T) {
 		t.Fatalf("planting a stale socket: %v", err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go func() { _ = Serve(ctx, "fr-relay", &fakeEngine{}) }()
+	serveHere(t, &fakeEngine{})
 
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
@@ -222,8 +235,7 @@ func TestTheSocketIsRemovedWhenTheEngineStops(t *testing.T) {
 	Dir = t.TempDir()
 	t.Cleanup(func() { Dir = prev })
 
-	ctx, cancel := context.WithCancel(context.Background())
-	go func() { _ = Serve(ctx, "fr-relay", &fakeEngine{}) }()
+	cancel, _ := serveHere(t, &fakeEngine{})
 
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
