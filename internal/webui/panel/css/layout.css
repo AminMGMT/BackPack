@@ -157,7 +157,8 @@
 #boot{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
   background:var(--bg);transition:opacity .55s ease,visibility .55s ease}
 #boot.gone{opacity:0;visibility:hidden;pointer-events:none}
-.boot-stage{display:flex;flex-direction:column;align-items:center;width:min(260px,78vw)}
+.boot-stage{display:flex;flex-direction:column;align-items:center;width:min(300px,84vw);box-sizing:border-box;
+  padding:26px 28px 24px;background:var(--s2);border:1px solid var(--ln2);border-radius:22px;box-shadow:var(--lift)}
 .boot-mark{margin-bottom:14px}
 .boot-mark .pk{width:74px;height:105px}
 .boot-title{font-size:20px;font-weight:500;}

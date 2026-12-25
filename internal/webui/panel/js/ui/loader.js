@@ -39,18 +39,24 @@ export function holdPage(view, drawn) {
     box = packing();
     box.classList.add('over-page');
     document.body.append(box);
-    view.classList.add('unread');
+    /* Seen through the veil, but not to be pressed or tabbed into yet. */
+    view.inert = true;
     since = Date.now();
   }, 150);
-  const gone = () => {
+  const gone = fade => {
     clearTimeout(late);
-    box?.remove();
-    view.classList.remove('unread');
+    view.inert = false;
+    const old = box;
+    box = null;
+    if (!old) return;
+    if (!fade) return old.remove();
+    old.classList.add('out');
+    setTimeout(() => old.remove(), 240);
   };
-  drop = () => { over = true; gone(); };
+  drop = () => { over = true; gone(false); };
   Promise.race([Promise.resolve(drawn).then(answered), wait(CAP)]).then(async () => {
     if (over) return;
     if (box) await wait(Math.max(0, 450 - (Date.now() - since)));
-    if (!over) gone();
+    if (!over) gone(true);
   });
 }

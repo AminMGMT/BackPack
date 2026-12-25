@@ -51,13 +51,29 @@ button, a, input, select, textarea, [role="button"], [role="menuitem"] {
    lands, and the cursor of its prompt blinks. See ui/loader.js. */
 .packing{display:flex;flex-direction:column;align-items:center;color:var(--ac);pointer-events:none}
 /* a card of its own behind the mark, so it never runs into what is around it */
-.pk-card{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:150px;padding:14px 30px 16px;
-  background:var(--s2);border:1px solid var(--ln2);border-radius:18px;box-shadow:var(--lift)}
+.pk-card{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:180px;padding:20px 36px 18px;
+  background:var(--s2);border:1px solid var(--ln2);border-radius:22px;box-shadow:var(--lift)}
+/* a line that keeps running under the words: still reading, not stuck */
+.pk-card::after{content:"";width:120px;height:3px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--ac),transparent) no-repeat,linear-gradient(var(--sunk),var(--sunk));
+  background-size:55% 100%,100% 100%;animation:pk-run 1.15s ease-in-out infinite}
+@keyframes pk-run{from{background-position:-125% 0,0 0}to{background-position:225% 0,0 0}}
 .packing span{font-size:12.5px;color:var(--mu)}
 .priming > .packing{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%)}
-.packing.over-page{position:fixed;inset:0;z-index:75;justify-content:center}
-#view.unread{visibility:hidden}
-.pk{width:52px;height:74px;overflow:visible;fill:currentColor;stroke:none}
+/* Over a whole page, a veil: the page is there behind it, out of focus, so
+   nothing half read can be taken for this server's figures. */
+.packing.over-page{position:fixed;inset:0;z-index:75;justify-content:center;
+  background:color-mix(in srgb,var(--bg) 36%,transparent);
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+  animation:pk-veil .18s ease both;transition:opacity .22s ease}
+.packing.over-page.out{opacity:0}
+.over-page .pk-card{animation:pk-pop .34s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes pk-veil{from{opacity:0}}
+@keyframes pk-pop{from{transform:translateY(10px) scale(.94);opacity:0}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .packing.over-page{background:var(--bg)}
+}
+.pk{width:60px;height:85px;overflow:visible;fill:currentColor;stroke:none}
 .pk .pk-handle{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round}
 .pk-drop{opacity:0;animation:pk-drop 1.35s cubic-bezier(.5,0,.9,.6) infinite}
 .pk-drop:nth-of-type(2){animation-delay:.45s}
@@ -76,6 +92,8 @@ button, a, input, select, textarea, [role="button"], [role="menuitem"] {
 @media (prefers-reduced-motion:reduce){
   .pk-drop{display:none}
   .pk-bag{animation:none}
+  .pk-card::after{display:none}
+  .over-page .pk-card{animation:none}
   .pk-cur{animation-duration:2s !important;animation-iteration-count:infinite !important}
 }
 
