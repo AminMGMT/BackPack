@@ -26,7 +26,6 @@
 .panel .tl-note{font-size:11.5px;line-height:1.55;color:var(--tx2);padding:8px 12px;border-radius:10px;
   background:var(--sunk);border:1px solid var(--ln);margin-top:12px}
 .panel .tl-note[hidden]{display:none}
-.panel #ctModeNote{margin-top:8px}
 .panel .tl-note.wr{background:color-mix(in srgb,var(--wr) 8%,transparent);border-color:color-mix(in srgb,var(--wr) 28%,transparent)}
 .panel .tl-note b{font-weight:500;color:var(--tx)}
 
@@ -96,7 +95,6 @@ body[data-accent]:not([data-accent="signal"]) .panel .tl-btn.solid{background:va
 body[data-accent]:not([data-accent="signal"]) .panel .ct-steps li.on .n{background:var(--ac);border-color:var(--ac);color:var(--ac-on)}
 .panel .ct-steps li.done .n{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
 .panel .ct-steps .tx b{display:block;font-size:12.5px;font-weight:500;white-space:nowrap}
-.panel .ct-steps .tx small{display:block;font-size:10.5px;color:var(--dim);white-space:nowrap}
 
 /* The two panes. One size: the left is what sets it — the form, the dial, the
    verdict — and the right takes that height and scrolls inside it, so a long
@@ -198,7 +196,6 @@ body[data-accent]:not([data-accent="signal"]) .panel .ct-steps li.on .n{backgrou
 .panel .ct-group{margin-top:12px}
 .panel .ct-gh{display:flex;align-items:baseline;gap:8px;margin:0 6px 4px}
 .panel .ct-gh b{font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim)}
-.panel .ct-gh small{font-size:10.5px;color:var(--faint)}
 .panel .ct-gh .ln{flex:1;height:1px;background:var(--ln)}
 /* The figures column fits "↓ 34441 max 34441 Mb/s": a GRE tunnel on a fast
    path measures five digits, and at 118px they ran left over the 60/60. */
@@ -447,7 +444,6 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 @container pg (max-width:640px){
   .panel .tl-grid{grid-template-columns:1fr}
   .panel .ct-steps{padding:10px 12px}
-  .panel .ct-steps .tx small{display:none}
   .panel .ct-steps li:not(.on):not(.bar) .tx{display:none}
   .panel .ct-cmd{flex-wrap:wrap}
   .panel .ct-cmd code{flex-basis:calc(100% - 30px)}

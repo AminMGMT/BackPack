@@ -37,8 +37,7 @@ export function groupRow(g) {
 /* The one line above the table: how much is saved. */
 export function historySummary(h) {
   const runs = (h && h.runs) || [];
-  if (!runs.length) return 'Nothing saved yet — a finished test is kept here.';
+  if (!runs.length) return 'Nothing saved yet';
   const partial = runs.filter(r => !r.complete).length;
-  return `${runs.length} saved test${runs.length === 1 ? '' : 's'}`
-    + (partial ? `, ${partial} stopped early and left out of the comparison` : '');
+  return `${runs.length} saved` + (partial ? `, ${partial} stopped early` : '');
 }

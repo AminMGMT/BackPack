@@ -73,6 +73,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **Panel: the Connection test page says far less.** The explanations are gone and the choices are single words.
 - **Connection Test: each tunnel is speed tested once.** The second pass, which
   measured tunnels again in reverse order, is gone; the test is shorter for it.
 - **Connection Test: tidier screens in the menu, with every tunnel's maximum.**
