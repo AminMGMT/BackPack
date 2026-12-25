@@ -41,9 +41,6 @@ function dress() {
 
   const logo = door ? door.querySelector('.mk') : document.querySelector('.HH .mk');
   if (logo && d.mark) logo.append(part('sn-mark', d.mark));
-  const head = door || document.querySelector('.HH');
-  if (head && d.snowcap) head.append(part('sn-cap'));
-
   const hello = part('sn-hello', '', 'span');
   hello.textContent = greeting(s);
   hello.dir = 'auto';

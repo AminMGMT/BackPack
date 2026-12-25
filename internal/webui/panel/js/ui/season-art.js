@@ -46,7 +46,7 @@ function left(ms, persian) {
 }
 
 export const DRESS = {
-  christmas: { top: () => `${lights()}<div class="sn-fly sn-sleigh">${sleigh}</div>`, mark: hat, snowcap: true },
+  christmas: { top: () => `${lights()}<div class="sn-fly sn-sleigh">${sleigh}</div>`, mark: hat },
   halloween: {
     top: () => `${web}<div class="sn-web-r">${web}</div>${spider}${ghost}<div class="sn-moon">${moon(74, '#f3d98b')}</div>
       <div class="sn-fly sn-witch">${witch}</div>${eyes()}`,

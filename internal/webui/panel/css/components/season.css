@@ -71,11 +71,6 @@
 .sn-sleigh{animation-name:sn-cross}
 .sn-witch{top:22vh;animation:sn-cross-back 22s linear infinite}
 .HH{position:relative}
-.sn-cap{position:absolute;left:12px;right:12px;top:-4px;height:14px;pointer-events:none;
-  background:linear-gradient(#eef4fb,#eef4fb) top/100% 5px no-repeat,
-    radial-gradient(ellipse 14px 7px at 50% 0,#eef4fb 98%,#0000) 0 4px/47px 8px repeat-x,
-    radial-gradient(ellipse 7px 6px at 50% 0,#eef4fb 98%,#0000) 19px 4px/31px 7px repeat-x;
-  border-radius:6px 6px 0 0}
 .sn-moon{position:absolute;left:28px;top:130px;line-height:0;opacity:.9;filter:drop-shadow(0 0 18px #f3d98b55)}
 .sn-peek{position:fixed;display:flex;gap:6px;animation:sn-peek 7s linear infinite;opacity:0}
 .sn-peek i{width:7px;height:5px;border-radius:50%;background:#ffb02e}
@@ -95,7 +90,6 @@
 .card .sn-mark{left:-13px;top:-17px}
 .sn-mark svg{width:28px;height:28px}
 .card .sn-hello{margin:12px 0 0}
-.card .sn-cap{left:14px;right:14px;top:0;border-radius:0}
 
 @media (max-width:1240px){
   .sn-moon{left:auto;right:6px;top:84px;opacity:.35;transform:scale(.6);transform-origin:top right}
