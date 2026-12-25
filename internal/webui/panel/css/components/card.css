@@ -39,14 +39,14 @@ body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
 .c7 .id{flex:1;min-width:0}
 .c7 .id b{display:block;font-size:15px;font-weight:500;letter-spacing:0;overflow:hidden;
           text-overflow:ellipsis;white-space:nowrap}
-.c7 .id small{display:block;font-size:11px;color:var(--dim);margin-top:1px;line-height:1.45;
-          overflow-wrap:anywhere}
+.c7 .id small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+          height:2.9em;font-size:11px;color:var(--dim);margin-top:1px;line-height:1.45;overflow-wrap:anywhere}
 .c7 .stt{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--mu);flex:none}
 .c7 .dot{width:7px;height:7px;border-radius:50%;flex:none;display:block;background:var(--ok);}
 .c7 .dot.wr{background:var(--wr)}
 .c7 .dot.off{background:var(--faint)}
 
-.c7 .kind{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.c7 .kind{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px;min-height:22px}
 .c7 .kind span{display:inline-flex;align-items:center;font-size:11.5px;font-weight:500;
   padding:3px 8px;border-radius:6px;background:var(--sunk);color:var(--mu)}
 /* The preset: the one chip that is a choice rather than a fact about the
@@ -59,8 +59,10 @@ body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
 
 /* The tunnel is up and its far service is not there. Said in words on the card
    because every other reading on it is green and correct — the shape of this
-   failure is that nothing else looks wrong. */
-.c7 .nosvc{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
+   failure is that nothing else looks wrong. It stands where the last event
+   does, and the figures under it give up the room. */
+.c7 .nosvc{margin-top:8px;min-height:48px;overflow:auto;box-sizing:border-box;
+  padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
   background:color-mix(in srgb, var(--wr) 12%, transparent);
   border:1px solid color-mix(in srgb, var(--wr) 34%, transparent);
   color:var(--tx2)}
@@ -96,14 +98,15 @@ body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
 .c7 .tile.none b{color:var(--faint)}
 @container pg (max-width:420px){ .c7 .tile{padding:7px 7px} .c7 .tile b{font-size:18px} }
 
-.c7 .rate{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;
+.c7 .rate{position:relative;display:flex;align-items:center;gap:4px 10px;min-height:24px;
   margin-top:10px;font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
 .c7 .rate b{font-weight:500;color:var(--tx)}
-.c7 .now{display:inline-flex;gap:10px;white-space:nowrap;margin-right:auto}
+.c7 .now{display:inline-flex;gap:10px;white-space:nowrap;margin-right:auto;min-width:0;overflow:hidden}
 .c7 .now i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;background:var(--mc)}
 .c7 .now .u i{background:var(--tx);opacity:.45}
 .c7 .under{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;
-  font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  height:16px;white-space:nowrap;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.c7 .peaks{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .c7 .under b{font-weight:500;color:var(--tx2)}
 
 /* The chart takes what height the column has left. It has its own box, so it
@@ -128,7 +131,7 @@ body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
 .c7 .mchart .upline{fill:none;stroke:var(--tx);stroke-width:1.5;opacity:.4}
 
 /* ---- how the last day went ----------------------------------------------- */
-.c7 .lbl{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:11.5px;color:var(--dim)}
+.c7 .lbl{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:11.5px;color:var(--dim)}
 .c7 .lbl .r{margin-left:auto;font-variant-numeric:tabular-nums}
 .c7 .lbl b{font-weight:500;color:var(--tx)}
 .c7 .lbl .bad b{color:var(--wr)}
@@ -140,7 +143,7 @@ body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
 @container pg (max-width:420px){ .c7 .strip{gap:1px} }
 
 .c7 .ev{display:flex;gap:8px;align-items:center;margin-top:8px;padding:7px 10px;border-radius:8px;
-  background:var(--sunk);font-size:11.5px;color:var(--mu)}
+  height:48px;box-sizing:border-box;background:var(--sunk);font-size:11.5px;color:var(--mu)}
 .c7 .ev i{width:6px;height:6px;border-radius:50%;flex:none;background:var(--faint)}
 .c7 .ev.warn i{background:var(--wr)}
 .c7 .ev.good i{background:var(--ok)}
@@ -149,16 +152,20 @@ body[data-t="light"] .c7.off{opacity:.94}   /* dimming white reads as a fault */
 .c7 .ev span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .c7 .ev b{font-weight:500;color:var(--tx2)}
 
-.c7 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin-top:10px}
-.c7 .kv:empty{display:none}
+/* Every card is the same size, whatever its tunnel has to say: the room here is
+   for the fullest card, a warning or an event and then every figure there is. */
+.c7 .slot{display:flex;flex-direction:column;height:178px}
+.c7 .evbox{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
+.c7 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:32px;gap:8px 10px;
+  align-content:start;flex:1;min-height:0;overflow:auto;margin-top:10px}
 .c7 .kv span{display:block;min-width:0}
 .c7 .kv em{display:block;font-style:normal;font-size:10.5px;color:var(--dim)}
 .c7 .kv b{display:block;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---- the limit and the actions, at the foot of the last column ----------- */
-.c7 .mfoot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;font-size:12px;color:var(--mu)}
-.c7 .mfoot:empty{padding-top:0}
+.c7 .mfoot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;font-size:12px;color:var(--mu);
+  height:40px;box-sizing:border-box;flex:none}
 
 /* The traffic limit in the band: used / limit, the line under it, and the
    pencil that changes it. The line is the tunnel's state colour until it is
@@ -233,7 +240,6 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
 /* The actions, the last thing on the card. */
 .c7 .foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;
   border-top:1px solid color-mix(in srgb,var(--tx) 7%,transparent);font-size:11.5px;color:var(--mu)}
-.c7 .mfoot:empty + .foot{margin-top:auto}
 .c7 .foot .tot{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;
   color:var(--tx2);font-weight:500}
 .c7 .foot .tot i{font-style:normal;color:var(--dim);font-weight:400}
@@ -242,6 +248,22 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
   cursor:pointer;display:grid;place-items:center;transition:background .25s ease,color .25s ease,transform .12s ease-out}
 .btn:hover{background:var(--sunk);color:var(--tx)} .btn:active{transform:scale(.9)}
 .btn .iA{width:14px;height:14px}
+
+/* Stacked, the columns add up, so each part has its own fixed height: the
+   chips keep to one line, which scrolls when there are many. */
+@container pg (max-width:980px){
+  .c7 .id small{-webkit-line-clamp:1;height:1.45em}
+  .c7 .kind{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .c7 .kind span{flex:none}
+  .c7 .kind span.q{max-width:240px}
+  .c7 .slot{height:138px}
+  .c7 .kv{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@container pg (max-width:520px){
+  .c7 .id small{-webkit-line-clamp:2;height:2.9em}
+  .c7 .slot{height:218px}
+  .c7 .kv{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 
 /* the source-mapping table */
 .map{border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:var(--s1)}
