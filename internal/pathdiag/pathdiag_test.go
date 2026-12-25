@@ -139,6 +139,18 @@ func TestDNSAnswersInPrivateSpaceAreTampering(t *testing.T) {
 	}
 }
 
+// Found running the panel on a machine without DNS: every name read "no
+// resolver answered" and the verdict still said that names resolve.
+func TestNoResolverAnsweringIsNotAHealthyDNS(t *testing.T) {
+	f := fake{pingOK: 10, dial: func(string) error { return nil }, dns: func(string, string) ([]string, error) {
+		return nil, errors.New("timeout")
+	}}
+	r := Run(context.Background(), "203.0.113.5", "443", f.probes(), nil)
+	if got := findingTitles(r); !strings.Contains(got, "Names do not resolve") || strings.Contains(got, "Nothing here") {
+		t.Errorf("findings = %s", got)
+	}
+}
+
 func TestReportMasksHostAddressesButKeepsTheNetwork(t *testing.T) {
 	if got := Mask("far end 95.216.4.7 and 2a01:4f8:1c1e::1"); got != "far end 95.216.x.x and 2a01:4f8::x" {
 		t.Errorf("mask = %q", got)

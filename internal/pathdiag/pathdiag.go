@@ -197,7 +197,7 @@ func Run(ctx context.Context, host, port string, p Probes, say func(string)) Rep
 func checkDNS(ctx context.Context, p Probes) Check {
 	c := Check{ID: "dns", Title: "Name resolution", Status: OK}
 	names := []string{"www.google.com", "github.com", "www.wikipedia.org"}
-	bad := 0
+	bad, unanswered := 0, 0
 	for _, n := range names {
 		sys, e1 := p.Resolve(ctx, "", n)
 		pub, e2 := p.Resolve(ctx, "8.8.8.8", n)
@@ -211,12 +211,15 @@ func checkDNS(ctx context.Context, p Probes) Check {
 		case e1 == nil && e2 == nil:
 			c.Evidence = append(c.Evidence, fmt.Sprintf("%s: %s (system) · %s (8.8.8.8)", n, strings.Join(first(sys, 1), ""), strings.Join(first(pub, 1), "")))
 		case e1 != nil && e2 != nil:
+			unanswered++
 			c.Evidence = append(c.Evidence, n+": no resolver answered")
 		}
 	}
 	switch {
 	case bad > 0:
 		c.Status, c.Summary = Bad, fmt.Sprintf("%d of %d names were answered wrongly or not at all by this server's resolver", bad, len(names))
+	case unanswered == len(names):
+		c.Status, c.Summary = Warn, "no resolver answered"
 	default:
 		c.Summary = "names resolve normally"
 	}
@@ -435,6 +438,11 @@ func conclude(cs []Check) []Finding {
 		out = append(out, Finding{Bad, "This server's DNS is being rewritten or blocked",
 			dns.Summary + ". Answers that are private addresses, or that fail where a public resolver succeeds, are what DNS filtering looks like.",
 			"Point the server at a resolver reached over an encrypted channel, or connect to the far end by IP address instead of by name."})
+	}
+	if dns != nil && dns.Status == Warn {
+		out = append(out, Finding{Warn, "Names do not resolve here",
+			"No resolver answered, so DNS could not be checked.",
+			"Check this server's DNS, or connect by IP address."})
 	}
 	if len(out) == 0 {
 		out = append(out, Finding{OK, "Nothing here looks like interference",
