@@ -75,6 +75,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- The browser no longer keeps the panel's pages: opening it asks for them again, and a panel that was asleep over midnight catches up as soon as it is looked at.
 - **The remaining CLI menus are grouped.** A Direct tunnel's Edit screen stands
   under the same headings as a Reverse one (its numbers changed), and a single
   tunnel's menu, the Telegram Bot screen and the fleet key entries have headings
