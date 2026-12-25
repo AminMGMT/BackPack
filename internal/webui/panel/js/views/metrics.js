@@ -36,7 +36,7 @@ function values(t) {
     'Peer': t.addr || '—',
     'Control channel': isUp(t) ? 'Held' : 'Not held',
     'Snapshot taken': last ? ago(last.t) : '—',
-    'Role': t.role === 'client' ? 'Client — dials out' : 'Server — waits to be dialled',
+    'Role': t.role === 'client' ? 'Client — dials out' : 'Server — listens',
 
     'Limits': [t.maxConnections ? `${t.maxConnections} connections` : null,
                t.bandwidthMbps ? `${t.bandwidthMbps} Mbit/s` : null]
@@ -51,7 +51,7 @@ function values(t) {
 
     'Backup addresses': t.fallbackAddrs?.length ? t.fallbackAddrs.join(', ') : null,
     'Load balancing': t.fallbackAddrs?.length
-      ? (t.loadBalance ? 'On — traffic is spread over them' : 'Off — backups are spares') : null,
+      ? (t.loadBalance ? 'On' : 'Off — backups are spares') : null,
 
     'Open now': pool ? `${pool.live} of ${pool.configured} configured` : null,
     'Grown to': pool ? `${pool.live} — target ${pool.target}` : null,
@@ -270,7 +270,7 @@ function topBlock(root, t) {
   const chart = areaChart(rows, null, 'mlive', false);
   box.outerHTML = legend()
     + (chart || nothing('Not enough samples yet',
-        'The chart appears once there are two readings.'))
+        'Needs two readings.'))
     + `<div class="mrows"></div>`;
   /* The preview's key rows named a single series and a colour this does not
      use; the legend above each chart says what is actually drawn. */
@@ -346,7 +346,7 @@ export async function metricsView(ctx) {
         setSection(root, 'Last 24 hours',
           (areaChart(rows, h.changes, 'mday') ? legend() + areaChart(rows, h.changes, 'mday') : null) ||
           nothing('Not enough samples yet',
-            'The chart appears once there are two five-minute samples.'));
+            'Needs two samples.'));
 
         /* The headline figures, under the chart at the top they come from. */
         const last = series[series.length - 1], prev = series[series.length - 2];
@@ -364,7 +364,7 @@ export async function metricsView(ctx) {
 
         setSection(root, 'Per day — ↓ down · ↑ up',
           dayChart(collecting ? [] : (h.days || [])) ||
-          nothing('No daily totals yet', 'They build up an hour at a time.'));
+          nothing('No daily totals yet', 'Builds hourly.'));
 
         const pct = v => (typeof v === 'number' && v >= 0) ? v.toFixed(1) + '%' : '—';
         setSection(root, 'Uptime', `<div class="upt">
@@ -372,7 +372,7 @@ export async function metricsView(ctx) {
           <div class="u2"><div class="k2">Last 7 days</div><div class="v2">${pct(h.uptime7d)}</div></div>
         </div>`);
       } catch (e) {
-        const why = 'The history for this tunnel could not be read.';
+        const why = 'Could not read history.';
         setSection(root, 'Last 24 hours', nothing('Unavailable', why));
         setSection(root, 'Per day — ↓ down · ↑ up', nothing('Unavailable', why));
         setSection(root, 'Uptime', nothing('Unavailable', why));
@@ -387,15 +387,15 @@ export async function metricsView(ctx) {
         const sec = setSection(root, 'Configuration history', changes.length
           ? `<div class="ch2">${changes.map(c => `<div class="row2">
                <span class="when">${esc(c.when)}</span>
-               <span class="what">${esc(c.note || 'the configuration in place before this')}</span>
+               <span class="what">${esc(c.note || 'the config before this')}</span>
                <button class="mini2" data-to="undo">Restore</button></div>`).join('')}</div>`
           : nothing('Nothing to go back to',
-              'No changes yet, so no earlier configuration is kept.'));
+              'No changes yet.'));
         const badge = sec?.querySelector('.badge2');
         if (badge) badge.textContent = changes.length ? `${changes.length} kept` : 'none kept';
       } catch (e) {
         setSection(root, 'Configuration history',
-          nothing('Unavailable', 'The change history for this tunnel could not be read.'));
+          nothing('Unavailable', 'Could not read history.'));
       }
 
       const lt = root.querySelector('.lt b');

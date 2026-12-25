@@ -41,7 +41,7 @@ export async function maintView(ctx) {
       };
       const checkRelease = () => api.updateCheck().then(showRelease).catch(() => {
         if (next) next.textContent = '—';
-        if (hint) hint.textContent = 'Could not reach the release list.';
+        if (hint) hint.textContent = 'Release list unreachable.';
       });
       checkRelease();
 
@@ -53,10 +53,10 @@ export async function maintView(ctx) {
         try {
           const ab = await api.autoBackup();
           bkNote.textContent = ab.enabled
-            ? 'Weekly backup is on. Results are filed with the alerts.'
+            ? 'Weekly backup on.'
             : 'Weekly backup is off.';
         } catch (e) {
-          bkNote.textContent = 'Whether the weekly backup is on could not be read.';
+          bkNote.textContent = 'Backup status unknown.';
         }
       }
 
@@ -89,7 +89,7 @@ export async function maintView(ctx) {
       install?.addEventListener('click', async () => {
         if (!await confirmBox({
           title: 'Install the update?',
-          body: 'A restore point is saved first, and rolled back if the tunnels don’t return.',
+          body: 'Rolls back if the tunnels don’t return.',
           go: 'Install',
         })) return;
         install.disabled = true;
@@ -99,7 +99,7 @@ export async function maintView(ctx) {
       });
 
       root.querySelector('#recheck')?.addEventListener('click', () => {
-        if (hint) hint.textContent = 'Checking for a newer release…';
+        if (hint) hint.textContent = 'Checking…';
         checkRelease();
       });
 
@@ -116,7 +116,7 @@ export async function maintView(ctx) {
         if (tab) tab.textContent = unread ? '?' : String(pts.length);
         if (!rpBox) return;
         if (unread) {
-          rpBox.innerHTML = '<div class="note6">The restore points could not be read.</div>';
+          rpBox.innerHTML = '<div class="note6">Could not read restore points.</div>';
           return;
         }
         rpBox.innerHTML = (pts.length ? pts.map(p => {
@@ -129,9 +129,8 @@ export async function maintView(ctx) {
             </div><div class="rpend"><span class="vtag">${esc(p.version)}</span>
             <button class="btn6" data-roll="${esc(p.stamp)}" data-ver="${esc(p.version)}">Roll back</button></div></div>`;
         }).join('') : `<div class="row6"><div class="t6"><b>No restore points yet</b>
-            <span>One is taken automatically before every update and every rollback.</span></div></div>`) +
-          `<div class="note6">Five are kept on disk; taking a sixth drops the oldest. Each holds the binary
-            that was running and the whole config directory. Rolling back restarts every tunnel and this panel.</div>`;
+            <span>Taken before updates and rollbacks.</span></div></div>`) +
+          `<div class="note6">Five kept. Rolling back restarts everything.</div>`;
       };
       await drawPoints();
       rpBox?.addEventListener('click', async ev => {
@@ -143,7 +142,7 @@ export async function maintView(ctx) {
           go: 'Roll back', danger: true,
         })) return;
         try { await api.rollback(b.dataset.roll); } catch (e) { return oops(e); }
-        toast('Rolling back — follow it under Update.');
+        toast('Rolling back…');
         root.querySelector('.tabs [data-t6="upd"]')?.click();
         poll = setInterval(drain, 900);
         drain();
@@ -164,11 +163,11 @@ export async function maintView(ctx) {
           try { v = await api.localUpdate(); } catch (e) { box.innerHTML = ''; return; }
           const f = v.found;
           box.innerHTML = `<div class="lfh"><b>Install from a file</b>
-              <span>No route to GitHub? Download <code>${esc(v.asset)}</code> (and its <code>SHA256SUMS</code>) on any computer and drop them here.</span></div>
+              <span>No GitHub? Drop the files here.</span></div>
             ${f ? `<div class="row6"><div class="t6"><b>${esc(f.version || 'Unknown version')} is ready</b>
-                <span>${esc(f.path)} · ${(f.size / 1048576).toFixed(1)} MB · ${f.verified ? 'checksum will be verified' : 'no SHA256SUMS — installed unverified'}</span></div>
+                <span>${esc(f.path)} · ${(f.size / 1048576).toFixed(1)} MB · ${f.verified ? 'checksum will be verified' : 'no SHA256SUMS: unverified'}</span></div>
                 <button class="btn6 solid" id="lfgo">Install it</button></div>` : ''}
-            <div class="drop6 sm" id="lfdrop"><b>${f ? 'Replace it — drop' : 'Drop'} the archive here, or choose files</b>
+            <div class="drop6 sm" id="lfdrop"><b>${f ? 'Replace it — drop' : 'Drop'} the archive, or choose</b>
               <span>${esc(v.asset)} · SHA256SUMS optional · up to 256 MB</span></div>`;
           const pick = document.createElement('input');
           pick.type = 'file'; pick.multiple = true; pick.hidden = true;
@@ -181,7 +180,7 @@ export async function maintView(ctx) {
             if (!arch) { toast(`Choose ${v.asset}.`, true); return; }
             drop.classList.add('busy');
             drop.querySelector('b').textContent = `Uploading ${arch.name}…`;
-            try { await api.uploadUpdate(arch, sums); toast('Uploaded — check the version, then install it.'); }
+            try { await api.uploadUpdate(arch, sums); toast('Uploaded — check, then install.'); }
             catch (e) { oops(e); }
             drawLocal();
           };
@@ -193,7 +192,7 @@ export async function maintView(ctx) {
           box.querySelector('#lfgo')?.addEventListener('click', async ev => {
             if (!await confirmBox({
               title: `Install ${esc(f.version || 'this archive')}?`,
-              body: 'A restore point is saved first, and rolled back if the tunnels don’t return.',
+              body: 'Rolls back if the tunnels don’t return.',
               go: 'Install',
             })) return;
             ev.target.disabled = true;
@@ -219,7 +218,7 @@ export async function maintView(ctx) {
           if (!f) return;
           if (!await confirmBox({
             title: `Restore from <q>${esc(f.name)}</q>?`,
-            body: 'Replaces current tunnels and settings; you will be signed out.',
+            body: 'Replaces tunnels and settings; signs you out.',
             go: 'Restore', danger: true,
           })) return;
           try {
@@ -227,7 +226,7 @@ export async function maintView(ctx) {
             root.querySelector('#rres').hidden = false;
             root.querySelector('#rrestxt').textContent =
               `${r.files} files written · ${(r.tunnels || []).length} tunnels re-registered · ` +
-              `${r.started} started · ${r.failed} failed. Sessions cleared; sign in again.`;
+              `${r.started} started · ${r.failed} failed. Sign in again.`;
           } catch (e) { oops(e); }
         };
         drop.addEventListener('click', () => file.click());
@@ -279,8 +278,8 @@ export async function maintView(ctx) {
                 <button class="btn6 warn" data-b="restore">Restore</button>
                 <button class="btn6 ghost6" data-b="delete" title="Delete" aria-label="Delete">${svg('trash')}</button>
                 <div class="bsout" hidden></div></div>`).join('')}</div>`
-              : '<div class="note6">None yet — the weekly backup and "Back up now" put them here.</div>'}
-            <div class="lfh"><b>Off-site copy</b><span>A command run on every new backup. <code>{}</code> is the file — e.g. <code>rclone copy {} remote:backpack/</code>.</span></div>
+              : '<div class="note6">None yet.</div>'}
+            <div class="lfh"><b>Off-site copy</b><span>Run on every new backup. <code>{}</code> is the file — e.g. <code>rclone copy {} remote:backpack/</code>.</span></div>
             <div class="osrow"><input id="oscmd" value="${esc(v.offsite || '')}" placeholder="blank — backups stay on this machine" spellcheck="false">
               <button class="btn6" id="ossave">Save</button><button class="btn6" id="ossend"${v.offsite ? '' : ' disabled'}>Send the newest</button></div>
             ${note ? `<div class="note6">${note}</div>` : ''}
@@ -307,13 +306,13 @@ export async function maintView(ctx) {
             if (b.id === 'ossend') {
               b.disabled = true;
               const r = await api.sendOffsite();
-              return drawSaved(`Sent ${esc(r.sent)} — the weekly backups go there too.`);
+              return drawSaved(`Sent ${esc(r.sent)}.`);
             }
             if (!name) return;
             if (b.dataset.b === 'test') {
               const out = row.querySelector('.bsout');
               out.hidden = false;
-              out.innerHTML = 'Checking it like a real restore — nothing is changed…';
+              out.innerHTML = 'Checking…';
               const r = await api.backupTest(name);
               const bits = [`${r.files} files`, `${(r.tunnels || []).length} tunnels${(r.tunnels || []).length ? ': ' + r.tunnels.join(', ') : ''}`];
               if (r.certificates) bits.push(`${r.certificates} certificates`);
@@ -321,13 +320,13 @@ export async function maintView(ctx) {
               if (r.telegram) bits.push('the Telegram bot');
               out.innerHTML = `<b class="${(r.warnings || []).length ? 'wr' : 'ok'}">${(r.warnings || []).length ? 'Would restore, with notes' : 'Would restore cleanly'}</b>
                 <span>${esc(bits.join(' · '))}</span>${(r.warnings || []).map(w => `<span class="w">! ${esc(w)}</span>`).join('')}
-                ${r.fleetSealed ? '<span class="w">! Managed-server passwords are sealed with this machine\'s fleet key, which is not in the archive — on another machine, restore the key from the menu first.</span>' : ''}`;
+                ${r.fleetSealed ? '<span class="w">! Server passwords need this machine’s fleet key — restore it from the menu first.</span>' : ''}`;
               return;
             }
             if (b.dataset.b === 'restore') {
               if (!await confirmBox({
                 title: `Restore <q>${esc(name)}</q>?`,
-                body: 'Replaces current tunnels and settings; you will be signed out.',
+                body: 'Replaces tunnels and settings; signs you out.',
                 go: 'Restore', danger: true,
               })) return;
               const r = await api.backupRestoreSaved(name);
@@ -336,7 +335,7 @@ export async function maintView(ctx) {
               return;
             }
             if (b.dataset.b === 'delete') {
-              if (!await confirmBox({ title: `Delete <q>${esc(name)}</q>?`, body: 'The archive is removed from this server.', go: 'Delete', danger: true })) return;
+              if (!await confirmBox({ title: `Delete <q>${esc(name)}</q>?`, body: 'Removed from this server.', go: 'Delete', danger: true })) return;
               await api.backupDelete(name);
               return drawSaved();
             }
@@ -371,7 +370,7 @@ export function undoView(ctx) {
       const tl = root.querySelector('.tl6');
       let changes = [];
       try { changes = (await api.confHistory(name)).changes || []; } catch (e) {
-        tl.textContent = 'The change history of this tunnel could not be read.';
+        tl.textContent = 'Could not read history.';
         ctx.setTeardown(close);
         return oops(e);
       }
@@ -379,15 +378,14 @@ export function undoView(ctx) {
       if (!changes.length) {
         tl.innerHTML = `<div class="ent6 now"><div class="rail"><i></i><u></u></div>
           <div class="bd6"><div class="card6"><div class="t6"><b>Nothing to go back to</b>
-          <span>Nothing has been changed on this tunnel yet, so there is no earlier
-          configuration kept.</span></div></div></div></div>`;
+          <span>No changes yet.</span></div></div></div></div>`;
         ctx.setTeardown(close);
         return;
       }
 
       tl.innerHTML = `<div class="ent6 now"><div class="rail"><i></i><u></u></div>
         <div class="bd6"><div class="card6"><div class="t6"><b>Now</b>
-        <span>the configuration the tunnel is running on</span></div></div></div></div>` +
+        <span>current config</span></div></div></div></div>` +
         changes.map((c, i) => `
         <div class="ent6" data-e="${i}" data-at="${c.at}">
           <div class="rail"><i></i><u></u></div>
@@ -398,9 +396,7 @@ export function undoView(ctx) {
             </div><button class="btn6" data-arm="${i}">Restore</button></div>
             <div class="prog6"><i></i></div>
             <div class="cf6"><div class="in6">
-              <p>Put back the configuration from <b>${esc(c.when)}</b>? The tunnel restarts on it.
-                 If it does not come up within ten seconds it is reverted, exactly like any other
-                 change.</p>
+              <p>Restore the config from <b>${esc(c.when)}</b>? Restarts; reverts if it fails.</p>
               <div class="btns6"><button class="btn6 solid" data-go="${i}">Put it back</button>
                 <button class="btn6" data-cancel="${i}">Cancel</button></div>
             </div></div>
@@ -422,8 +418,8 @@ export function undoView(ctx) {
           try {
             await api.confRestore(name, row.dataset.at);
             row.classList.add('done6');
-            row.querySelector('span').textContent = 'put back — the tunnel came up on it';
-            toast('Restored, and the tunnel came up on it.');
+            row.querySelector('span').textContent = 'restored';
+            toast('Restored.');
             store.refresh();
           } catch (e) {
             row.classList.add('fail6');

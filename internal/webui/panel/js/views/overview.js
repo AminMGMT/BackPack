@@ -60,7 +60,7 @@ async function loadDayTotals(names) {
    which is the one thing a month of traffic has to say. */
 function dayBars() {
   if (!dayTotals?.length) {
-    return `<div class="tk-empty">No per-day figures yet — they build up as the tunnels carry traffic.</div>`;
+    return `<div class="tk-empty">No daily figures yet.</div>`;
   }
   const peak = Math.max(...dayTotals.map(d => d.bytes), 1);
   return `<div class="tk-days" style="--n:${dayTotals.length}">${dayTotals.map((d, i) => {
@@ -95,14 +95,14 @@ function troubles(state, fleet, backup) {
     out.push({
       k: 'wr',
       b: offline.length === 1 ? `${offline[0].name} is not connected` : `${offline.length} servers are not connected`,
-      s: 'Their tunnels keep running; this panel can’t change them until they’re back.',
+      s: 'Their tunnels keep running.',
       act: 'Servers', to: '/servers',
     });
   }
   if (s.monitorRunning === false) {
     out.push({
       k: 'wr', b: 'The monitor service is not running',
-      s: 'Watchdog, bot and alerts live in it; a dropped tunnel won’t be restarted.',
+      s: 'Dropped tunnels won’t restart.',
       act: 'Health', to: '/health',
     });
   }
@@ -113,8 +113,8 @@ function troubles(state, fleet, backup) {
   if (s.congestionWanted && s.congestion && s.congestion !== s.congestionWanted) {
     out.push({
       k: 'wr',
-      b: `${s.congestionWanted.toUpperCase()} is not available on this kernel`,
-      s: `Congestion control is running ${s.congestion.toUpperCase()} instead.`,
+      b: `${s.congestionWanted.toUpperCase()} unavailable`,
+      s: `Running ${s.congestion.toUpperCase()} instead.`,
       act: 'Health', to: '/health',
     });
   }
@@ -123,21 +123,21 @@ function troubles(state, fleet, backup) {
   if (s.proxyEnabled && s.proxyRunning === false) {
     out.push({
       k: 'er',
-      b: 'The built-in proxy is enabled but not running',
-      s: 'Forwarded ports pointing at it are refused until it starts.',
+      b: 'Built-in proxy is not running',
+      s: 'Its ports are refused.',
       act: 'Health', to: '/health',
     });
   }
   if (backup && backup.enabled === false) {
     out.push({
       k: 'wr', b: 'Automatic backups are off',
-      s: 'A backup holds every config, token and certificate — that loss can’t be undone.',
+      s: 'Losing configs and tokens can’t be undone.',
       act: 'Backup', to: '/maintenance',
     });
   } else if (backup?.last && staleDays(backup.last) > 10) {
     out.push({
       k: 'wr', b: `The last backup was ${staleDays(backup.last)} days ago`,
-      s: 'Backups are weekly, so they are not completing.',
+      s: 'Weekly backups are failing.',
       act: 'Backup', to: '/maintenance',
     });
   }
@@ -183,13 +183,13 @@ function footer() {
  * three are screens here. */
 const ACTIONS = [
   { icon: 'pulse', label: 'Health check', to: '/health',
-    note: 'What this server would trip over' },
+    note: 'Find problems' },
   { icon: 'gear', label: 'Settings', to: '/settings',
-    note: 'The panel, alerts and backups' },
+    note: 'Panel and alerts' },
   { icon: 'life', label: 'Support', to: '/support',
-    note: 'Where to ask, and what to send' },
+    note: 'Get help' },
   { icon: 'bug', label: 'Bug reports', href: 'https://github.com/AminMGMT/BackPack/issues',
-    note: 'Report one, or read the open ones' },
+    note: 'Report or browse' },
 ];
 
 function quickActions() {
@@ -331,7 +331,7 @@ export function overview(ctx) {
           <div class="tk-head">
             <div class="tk-tot">
               <span class="tk-num" id="ovTotal">—</span>
-              <span class="tk-cap">Carried since this server was set up</span>
+              <span class="tk-cap">Since setup</span>
             </div>
             <div class="tk-chips" id="ovChips"></div>
           </div>

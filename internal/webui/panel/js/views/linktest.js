@@ -12,9 +12,9 @@ import { openScreen } from '../ui/screen.js';
 import { oops } from '../ui/toast.js';
 
 const KCP_CAVEATS = [
-  'KCP runs over UDP — if UDP is throttled it will be worse, so test first',
-  'if KCP struggles, try QUIC: it recovers losses itself and needs no tuning',
-  'if UDP is the problem, TCP + PCK carries KCP in TCP-shaped packets — Linux and root on both ends',
+  'KCP is UDP — test first',
+  'or try QUIC',
+  'UDP blocked? Try TCP + PCK',
 ];
 
 /* The same branches the server takes, so the panel never explains a different
@@ -24,33 +24,33 @@ function recommend(r, current) {
   const out = { preset: 'Turbo', why: [], caveats: [], fec: null };
   if (!usable) {
     out.label = 'WSS'; out.transport = 'wss';
-    out.why = ["the tunnel port barely answered — usually filtering, not a slow link",
-               'WSS looks like ordinary HTTPS, so it is the likeliest to get through'];
-    out.caveats = ['first check the server is running and the port is open — a stopped server looks the same'];
+    out.why = ["port barely answers: likely filtering",
+               'WSS looks like HTTPS'];
+    out.caveats = ['check the server and port first'];
   } else if (loss >= 20) {
     out.label = 'UDP + KCP + FEC'; out.transport = 'kcp'; out.preset = 'Aggressive';
-    out.why = [`${loss.toFixed(0)}% of probes never completed — this link loses a lot`,
-               'KCP repairs losses with error correction instead of retransmits'];
+    out.why = [`${loss.toFixed(0)}% of probes lost`,
+               'KCP repairs losses'];
     out.caveats = KCP_CAVEATS;
   } else if (loss >= 2) {
     out.label = 'UDP + KCP + FEC'; out.transport = 'kcp';
-    out.why = [`${loss.toFixed(0)}% packet loss — enough to keep TCP backing off`,
-               "KCP's error correction recovers it without a round trip"];
+    out.why = [`${loss.toFixed(0)}% packet loss`,
+               "KCP’s FEC recovers it"];
     out.caveats = KCP_CAVEATS;
   } else if (r.jitterMs > r.avgMs / 3) {
     out.label = 'TCP Mux'; out.transport = 'tcpmux';
-    out.why = [`latency swings (±${r.jitterMs}ms around ${r.avgMs}ms) — a congested or shaped path`,
-               'multiplexing over a few steady connections rides this out better'];
+    out.why = [`latency swings (±${r.jitterMs}ms around ${r.avgMs}ms)`,
+               'multiplexing helps'];
   } else {
     out.label = 'TCP Mux'; out.transport = 'tcpmux';
-    out.why = [`the link is clean and steady (${r.avgMs}ms, ±${r.jitterMs}ms, no loss)`,
-               'plain multiplexed TCP is the fastest and lightest on CPU'];
+    out.why = [`clean link (${r.avgMs}ms, ±${r.jitterMs}ms, no loss)`,
+               'TCP mux is fastest and lightest'];
   }
   if (out.transport === 'kcp') {
-    out.fec = loss < 1 ? ['20:5', 'light 25% parity is plenty on a clean route']
+    out.fec = loss < 1 ? ['20:5', '25% parity is enough']
             : loss < 5 ? ['10:5', '10:5 repairs bursts up to ~33%']
             : loss < 15 ? ['8:8', '8:8 repairs bursts up to ~50%']
-            : ['4:8', '4:8 trades 200% overhead for repairing up to ~67%'];
+            : ['4:8', '4:8 repairs up to ~67% loss'];
     out.fec[1] = `${loss.toFixed(0)}% loss — ${out.fec[1]}`;
   }
   if (out.transport === current) out.same = 'already what the tunnel uses';
@@ -104,11 +104,11 @@ function paint(root, res, current) {
 /* The two cases the server refuses before it probes anything. */
 function refusal(t) {
   if (t.role !== 'client') return [
-    'The link test runs on the client (kharej) side, which dials out.',
-    'A server tunnel waits to be dialled and has nothing to probe. Run it from the kharej side.'];
+    'Run this from the kharej.',
+    'Run this from the kharej side.'];
   if (['udp', 'kcp', 'quic'].includes(t.transport)) return [
-    'A UDP tunnel can’t be probed over TCP — its metrics (loss, FEC repairs) measure the link.',
-    'A TCP connect would report a working datagram tunnel as dead. Use the metrics screen.'];
+    'UDP can’t be probed — see metrics.',
+    'Use the metrics screen.'];
   return null;
 }
 
@@ -134,7 +134,7 @@ export async function linkTestView(ctx) {
         root.querySelector('#nob8').textContent = no[0];
         root.querySelector('#nos8').textContent = no[1];
         root.querySelector('#run8').disabled = true;
-        root.querySelector('#hint8').textContent = 'The panel refuses before it starts — nothing was probed';
+        root.querySelector('#hint8').textContent = 'Nothing was probed';
         ctx.setTeardown(close);
         return;
       }

@@ -32,8 +32,8 @@ export function setupLinkHTML(info) {
     ${kharej ? `
       <div class="sl-h"><b>On the kharej, as root</b><small>Backpack already installed</small></div>
       ${line(TERM, info.apply, 'the command')}
-      <details class="ct-more"><summary><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>The kharej has no Backpack yet</summary>
-        <p>Installs Backpack and sets this tunnel up in one go.</p>
+      <details class="ct-more"><summary><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>No Backpack there?</summary>
+        
         ${line(TERM, info.install, 'the install command')}</details>
       <div class="sl-h"><b>Or paste the link</b><small>${esc(info.where)}</small></div>
       ${line(LINK, info.link, 'the link')}`
@@ -42,11 +42,11 @@ export function setupLinkHTML(info) {
     ${info.needsAddress ? (info.gre
       /* A GRE link: the kharej's link names this server, and link apply
          refuses to guess it — the command above carries --host for it. */
-      ? `<div class="tl-note wr">This server's own address could not be found, so the link does not name it. Put the address the kharej reaches this server at in place of IRAN_SERVER_IP above.</div>`
-      : `<div class="tl-note wr">This server's public address could not be found, so the other side will ask for it.</div>`) : ''}
+      ? `<div class="tl-note wr">Replace IRAN_SERVER_IP with this server’s address.</div>`
+      : `<div class="tl-note wr">The other side will ask for this server’s address.</div>`) : ''}
     <div class="tl-note">${info.gre
-      ? 'Holds the GRE key and both addresses — send it only to the server it is for.'
-      : 'Holds the tunnel token — send it only to the server it is for.'}</div>
+      ? 'Secret: holds the GRE key.'
+      : 'Secret: holds the token.'}</div>
   </div>`;
 }
 
@@ -57,6 +57,6 @@ export function bindSetupLink(root) {
     if (!b || !root.contains(b)) return;
     const ok = await copyText(root.querySelector('#' + b.dataset.slCopy)?.textContent.trim() || '');
     flashCopied(b.querySelector('span') || b, ok);
-    if (!ok) toast('The browser would not copy it — select the line and copy it by hand.', true);
+    if (!ok) toast('Copy failed — copy it by hand.', true);
   });
 }

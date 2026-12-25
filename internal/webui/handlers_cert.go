@@ -143,7 +143,7 @@ func acmeValidationPath(panelPort int, port80Free bool) (string, string) {
 		return "alpn", "The panel is on 443, so it can answer the challenge itself."
 	}
 	if port80Free {
-		return "http01", "Port 80 is free — Let's Encrypt will use it to verify the domain."
+		return "http01", "Port 80 is free for Let's Encrypt."
 	}
 	return "", "Port 80 is in use and the panel is not on 443, so there is no way for " +
 		"Let's Encrypt to verify the domain. Free port 80, or move the panel to 443."

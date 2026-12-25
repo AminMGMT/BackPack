@@ -23,7 +23,7 @@ export function addView(ctx) {
   openScreen('add', {
     pick: '.dlg',
     bind: async (root, close) => {
-      dialogSubtitle(root, store.get().stats, 'this server’s end — the other is built from its setup link');
+      dialogSubtitle(root, store.get().stats, ' this server’s end');
       let opts = { families: [], presets: [] };
       try { opts = await api.tunnelOptions(); } catch (e) { oops(e); }
 
@@ -326,7 +326,7 @@ export function addView(ctx) {
          it sends one, so the panel never offers an interface the machine does
          not have or a profile the engine does not know. */
       function choicesFor(id) {
-        const auto = { value: '', label: 'Automatic — let the kernel choose the route' };
+        const auto = { value: '', label: 'Automatic' };
         const ifaces = () => [auto, ...(opts.interfaces || []).map(v => ({ value: v, label: v }))];
         switch (id) {
           case 'ft-logLevel':
@@ -343,7 +343,7 @@ export function addView(ctx) {
             return (opts.spoofProfiles || []).map(v => ({ value: v, label: v }));
           case 'sp-uplink':
           case 'sp-downlink':
-            return [{ value: '', label: 'Same as the packet profile' },
+            return [{ value: '', label: 'Same as profile' },
               ...(opts.spoofProfiles || []).map(v => ({ value: v, label: v }))];
           case 'pck-mode':
             return [{ value: '', label: 'From the preset' },
@@ -352,7 +352,7 @@ export function addView(ctx) {
             return [{ value: '', label: 'From the preset (aes)' },
               ...(directOpts?.pckBlocks || []).filter(v => v !== 'aes').map(v => ({ value: v, label: v }))];
           case 'pk-flags':
-            return [{ value: '', label: 'Default — push+ack, what a connection carrying data sends' },
+            return [{ value: '', label: 'Default (push+ack)' },
               ...(opts.pckFlags || []).map(v => ({ value: v, label: v }))];
           default:
             return id.endsWith('interface') || id.endsWith('Iface') ? ifaces() : [];
@@ -533,8 +533,8 @@ export function addView(ctx) {
            under "Reverse — the kharej server dials in to Iran". */
         const note = root.querySelector('#dirnote');
         if (note) note.textContent = direct
-          ? 'Direct — this server dials out over a layer-3 carrier. For paths where reverse is filtered.'
-          : 'Reverse — the kharej dials in to Iran. Try this first.';
+          ? 'Direct — this server dials out.'
+          : 'Reverse: the kharej dials in.';
         if (direct) suggestDirect(chosen.side);
 
         /* "server" is the Iran side, "client" the kharej side — the words the
@@ -691,7 +691,7 @@ export function addView(ctx) {
           rows[i]?.classList.remove('done', 'doing', 'failed');
         });
         if (title) title.textContent = 'Building…';
-        if (sub) sub.textContent = 'This server’s end, from what you filled in.';
+        if (sub) sub.textContent = '';
 
         const settle = (i, ok) => {
           if (!rows[i]) return;
@@ -711,11 +711,11 @@ export function addView(ctx) {
           settle(0, false);
           spin?.setAttribute('hidden', '');
           if (title) title.textContent = 'Nothing was created';
-          if (sub) sub.textContent = 'This server refused the settings.';
+          if (sub) sub.textContent = 'Settings refused.';
           if (result) {
             result.innerHTML = `<div class="doneline warn"><span class="tick">!</span><div>
-              <b>${esc(e.message || 'The panel could not build the tunnel')}</b>
-              <span>Go back and change what it names, then press Create again.</span>
+              <b>${esc(e.message || 'Could not build the tunnel')}</b>
+              <span>Fix it and press Create again.</span>
             </div></div>`;
           }
           building = false;
@@ -735,8 +735,8 @@ export function addView(ctx) {
         store.refresh();
 
         if (title) title.textContent = up ? 'Built on this server' : 'Created, not up yet';
-        if (sub) sub.textContent = up ? 'Now build the other end with the line below.'
-          : 'Config written, service not started — its log says why.';
+        if (sub) sub.textContent = up ? 'Run this on the other server.'
+          : 'Not started — check the log.';
         if (result) {
           result.innerHTML = `<div class="sl-wait">Building the setup link…</div>`;
           bindSetupLink(result);
@@ -744,7 +744,7 @@ export function addView(ctx) {
             result.innerHTML = setupLinkHTML(await api.tunnelLink(name));
           } catch (e) {
             result.innerHTML = `<div class="doneline warn"><span class="tick">!</span><div>
-              <b>${esc(e.message)}</b><span>Open the tunnel's menu → Setup link to try again.</span></div></div>`;
+              <b>${esc(e.message)}</b><span>Retry from Menu → Setup link.</span></div></div>`;
           }
         }
         building = false;
@@ -906,7 +906,7 @@ export function addView(ctx) {
           }
           const label = p[0].toUpperCase() + p.slice(1);
           box.innerHTML = `<div class="rp-sets-h"><b>What ${esc(label)} sets</b>
-              <small>${direct ? (chosen.carrier === 'pck' ? 'on PCK' : 'on this direct tunnel') : `on ${esc((chosen.transport || '').toUpperCase())}`} · change any of it under ${direct && chosen.carrier === 'pck' ? 'PCK fine-tune' : 'Optional → Fine Tune'}</small></div>
+              <small>${direct ? (chosen.carrier === 'pck' ? 'on PCK' : 'on this direct tunnel') : `on ${esc((chosen.transport || '').toUpperCase())}`} · change in ${direct && chosen.carrier === 'pck' ? 'PCK fine-tune' : 'Optional → Fine Tune'}</small></div>
             <div class="rp-sets-g">${cells.map(([k, v], i) =>
               `<div style="--d:${i * 35}ms"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('')}</div>`;
         });
@@ -989,8 +989,7 @@ export function addView(ctx) {
           } catch (e) { oops(e); }
         });
         const hint = wrap.parentElement?.querySelector('.hint');
-        if (hint) hint.textContent = 'Users connect to these ports here. A bare port goes to the same port on the kharej; '
-          + '443=8080 sends 443 to its 8080. Separate several with commas.';
+        if (hint) hint.textContent = '443 or 443=8080, comma separated.';
       });
 
       [...root.querySelectorAll('button')]
@@ -1084,8 +1083,7 @@ export function addView(ctx) {
           next.textContent = at === last - 1 ? 'Create the tunnel' : 'Continue';
           next.onclick = null;
         }
-        if (note) note.textContent = at === last - 1
-          ? 'This server’s end is written when you press this.' : '';
+        if (note) note.textContent = '';
       }
 
       /* The wizard is held back until the fleet has answered.
@@ -1119,11 +1117,11 @@ export function addView(ctx) {
          reads. */
       const PRESET_ART = {
         balance: { icon: '<svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 006 0z"/><path d="M19 7l-3 7a3.5 3.5 0 006 0z"/><path d="M8 21h8"/></svg>',
-          line: 'Light on CPU and memory', fits: 'Small or shared VPS · several tunnels on one box', load: 1 },
+          line: 'Light', fits: 'Small VPS', load: 1 },
         turbo: { icon: '<svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>',
-          line: 'The tuned default', fits: 'Most Iran → abroad links', load: 2, rec: true },
+          line: 'Default', fits: 'Most links', load: 2, rec: true },
         aggressive: { icon: '<svg viewBox="0 0 24 24"><path d="M12 22c4.4 0 7-2.9 7-6.8 0-3.6-2.4-6-4.2-8.2-.4 2.2-1.6 3.4-2.8 4C12.3 7.6 10.4 4.6 8 2c.2 3.5-3 6-3 11.2C5 18.9 7.6 22 12 22z"/><path d="M12 22c-1.7 0-3-1.3-3-3.2 0-1.8 1.4-2.9 3-4.8 1.6 1.9 3 3 3 4.8 0 1.9-1.3 3.2-3 3.2z"/></svg>',
-          line: 'Maximum headroom', fits: 'Strong servers · gaming · fast links with bursts', load: 3 },
+          line: 'Fastest', fits: 'Strong servers', load: 3 },
         throughput: { icon: '<svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1116 0"/><path d="M12 18l4.5-6"/><circle cx="12" cy="18" r="1.4"/></svg>',
           line: 'Bandwidth over steady ping', fits: 'udp + kcp + fec only', load: 3 },
       };
@@ -1177,19 +1175,18 @@ export function addView(ctx) {
         const kind = el('div', { class: 'typegrp' });
         kind.innerHTML = `<div class="here-card">
             <span class="here-flag"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></svg></span>
-            <div><b>Iran — this server</b><small>This end is built here. The kharej is set up from the one line
-              you get at the end: paste it there and the tunnel comes up.</small></div></div>
-          <div class="lede2 kindq">How do the two servers reach each other?</div>
+            <div><b>Iran — this server</b><small>Paste its one line on the kharej.</small></div></div>
+          <div class="lede2 kindq">How do they connect?</div>
           <div class="grp3 kindgrp"><div class="choices">
             <button type="button" class="ch4" data-kind="rev">
               <span class="ic4"><svg viewBox="0 0 24 24"><path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/></svg></span>
               <b>Reverse<span class="rec">Usual</span></b>
-              <i>The kharej dials in to this server. TCP, UDP, WebSocket or HTTPS — try this first.</i>
+              <i>Kharej dials in. Try this first.</i>
               <div class="diagram"><span class="route"><span>kharej</span><i class="rt"></i><span>Iran</span></span></div></button>
             <button type="button" class="ch4" data-kind="dir">
               <span class="ic4"><svg viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></span>
               <b>Direct</b>
-              <i>This server dials out to the kharej over a layer-3 carrier. For paths where reverse is filtered.</i>
+              <i>This server dials out. If reverse is filtered.</i>
               <div class="diagram"><span class="route"><span>Iran</span><i class="rt"></i><span>kharej</span></span></div></button>
           </div></div>`;
         side.append(kind);
@@ -1263,12 +1260,12 @@ export function addView(ctx) {
         i.name = 'token';
         i.removeAttribute('data-unwired');
         const hint = i.closest('.f3')?.querySelector('.hint');
-        if (hint) hint.textContent = 'Made for this tunnel — the setup link carries it to the other server. '
-          + 'If that server is already set up, paste its token here instead.';
+        if (hint) hint.textContent = 'Sent in the setup link. '
+          + 'Or paste the other server’s token.';
       });
       api.tunnelToken()
         .then(r => tokenFields.forEach(i => { if (!i.value || i.defaultValue === i.value) i.value = r.token || ''; }))
-        .catch(() => tokenFields.forEach(i => { i.value = ''; i.placeholder = 'type a long random token'; }));
+        .catch(() => tokenFields.forEach(i => { i.value = ''; i.placeholder = 'long random token'; }));
 
       /* Building the tunnel.
        *

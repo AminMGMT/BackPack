@@ -172,10 +172,9 @@ export function terminalView(ctx) {
         <div class="tm-splash" id="tmSplash">
           <div class="glyph"><span>&gt;_</span></div>
           <b>A root shell on ${esc(host)}</b>
-          <p>Everything you could do over SSH, from here. Opening one is written to the audit
-            record and sent to the alerts, so it is never a secret that a shell was opened.</p>
+          <p>A root shell. Opening one is logged and alerted.</p>
           <button class="tl-btn solid" id="tmOpen">${SVG.power}Open a shell</button>
-          <small class="fine">${SVG.shield}Browser sessions only — API tokens can never open it.</small>
+          <small class="fine">${SVG.shield}Not open to API tokens.</small>
         </div>
       </div>
       <div class="tm-keys" id="tmKeys">${KEYS.map(([l, s]) =>
@@ -218,7 +217,7 @@ export function terminalView(ctx) {
     if (b.id === 'tmFull') {
       const win = $('.tm-win', view);
       if (document.fullscreenElement) document.exitFullscreen();
-      else win?.requestFullscreen?.().catch(() => toast('This browser will not go full screen here.', true));
+      else win?.requestFullscreen?.().catch(() => toast('Full screen not supported.', true));
     }
   });
 

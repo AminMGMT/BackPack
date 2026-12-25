@@ -580,9 +580,7 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .as-rh{display:flex;align-items:center;gap:12px;margin:12px 0 6px}
 .panel .as-rh b{flex:1;font-size:12px;color:var(--mu)}
 .panel .as-step pre{margin:0;padding:12px 12px;border-radius:10px;background:var(--sunk);font-size:11px;line-height:1.6;overflow:auto;color:var(--mu);white-space:pre}
-.panel .as-tools{display:grid;gap:10px;margin-top:10px}
-.panel .as-tools div{display:flex;flex-direction:column;gap:4px}
-.panel .as-tools span{font-size:12px;color:var(--mu);line-height:1.55}
+.panel .as-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 
 /* Diagnosis and Report, on Manage */
 .panel .mg-ins .ins-list{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow:auto;margin:12px 0}

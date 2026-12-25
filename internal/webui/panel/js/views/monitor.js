@@ -31,7 +31,7 @@ export function alertsView(ctx) {
       let data;
       try { data = await api.alerts(); } catch (e) {
         const feed = root.querySelector('.evs');
-        if (feed) feed.innerHTML = '<div class="ev2 none"><span class="ms">The alerts could not be read.</span></div>';
+        if (feed) feed.innerHTML = '<div class="ev2 none"><span class="ms">Could not read alerts.</span></div>';
         return oops(e);
       }
 
@@ -95,7 +95,7 @@ export function healthView(ctx) {
 
         let checks;
         try { checks = await api.health(); } catch (e) {
-          body.innerHTML = '<div class="hcrun">The checks could not be run.</div>';
+          body.innerHTML = '<div class="hcrun">Checks failed to run.</div>';
           return oops(e);
         }
 
