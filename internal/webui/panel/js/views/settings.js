@@ -57,30 +57,31 @@ function fill(root, values, prefix = '') {
   }
 }
 
+/* Every line is written, always.
+ *
+ * This used to skip the write when it had nothing to say — `if (line && text)`
+ * — and what is underneath is not blank. It is the preview's own sample text,
+ * drawn by whoever designed the screen: "2FA on · 2 devices" on a panel with
+ * no two-factor at all, and "Connected" for a bot that was never configured.
+ * So the one case where the panel knew least was the case where it made the
+ * most confident claim, and an operator whose session list failed to load was
+ * told about two devices that do not exist.
+ *
+ * A line with no data says so. "Could not be read" is worth more than a
+ * plausible sentence. */
+function say(root, label, text) {
+  for (const b of root.querySelectorAll('b')) {
+    if (b.textContent.trim() !== label) continue;
+    const line = b.nextElementSibling;
+    if (line) line.textContent = text || 'could not be read';
+    return b;
+  }
+}
+
 /* The rail's one-line summaries and the version list were drawn with example
    values. They are rewritten from what the server reports, because a summary
    that is decoration is a summary that lies the first time something changes. */
-function summarise(root, { tg, ses, ab, upd, cert }) {
-  /* Every line is written, always.
-   *
-   * This used to skip the write when it had nothing to say — `if (line && text)`
-   * — and what is underneath is not blank. It is the preview's own sample text,
-   * drawn by whoever designed the screen: "2FA on · 2 devices" on a panel with
-   * no two-factor at all, and "Connected" for a bot that was never configured.
-   * So the one case where the panel knew least was the case where it made the
-   * most confident claim, and an operator whose session list failed to load was
-   * told about two devices that do not exist.
-   *
-   * A line with no data says so. "Could not be read" is worth more than a
-   * plausible sentence. */
-  const say = (label, text) => {
-    for (const b of root.querySelectorAll('b')) {
-      if (b.textContent.trim() !== label) continue;
-      const line = b.nextElementSibling;
-      if (line) line.textContent = text || 'could not be read';
-      return b;
-    }
-  };
+function summarise(root, { tg, ses, ab, cert }) {
   /* The port and the certificate, from the endpoint that knows both.
    *
    * It read stats.panelPort, and the stats payload has no such field — it never
@@ -90,14 +91,14 @@ function summarise(root, { tg, ses, ab, upd, cert }) {
    * browser and plain http to itself, and the port it is actually served on is
    * the one an operator needs when they are about to change it. */
   const certLabel = { acme: "Let's Encrypt", self: 'self-signed HTTPS', http: 'plain HTTP', own: 'own certificate' };
-  say('Panel access', cert
+  say(root, 'Panel access', cert
     ? [cert.port ? 'Port ' + cert.port : null, certLabel[cert.mode] || null]
       .filter(Boolean).join(' · ')
     : '');
-  say('Security', ses
+  say(root, 'Security', ses
     ? `${ses.length} signed-in device${ses.length === 1 ? '' : 's'}`
     : '');
-  say('Telegram bot', tg ? (tg.configured ? 'Connected' : 'Not configured') : '');
+  say(root, 'Telegram bot', tg ? (tg.configured ? 'Connected' : 'Not configured') : '');
   /* The rail is one short line per group; a full sentence wraps and pushes the
      rest of the list down, so the summary is the fact, not the explanation. */
   const when = t => {
@@ -107,12 +108,14 @@ function summarise(root, { tg, ses, ab, upd, cert }) {
     if (gap < 2 * day) return 'yesterday ' + d.toTimeString().slice(0, 5);
     return `${Math.floor(gap / day)} days ago`;
   };
-  say('Backup', ab ? (ab.last ? when(ab.last) : (ab.enabled ? 'weekly, none taken yet' : 'off')) : '');
-  const tag = upd?.summary?.match(/v?[\d.]+/)?.[0];
-  const u = say('Update', upd ? (upd.available && tag ? `${tag} available` : 'up to date') : '');
+  say(root, 'Backup', ab ? (ab.last ? when(ab.last) : (ab.enabled ? 'weekly, none taken yet' : 'off')) : '');
+}
+
+function summariseUpdate(root, upd) {
+  const tag = upd?.summary?.match(/v?\d+(?:\.\d+)+/)?.[0];
+  const u = say(root, 'Update', !upd || upd.error ? '' : (upd.available && tag ? `${tag} available` : 'up to date'));
   if (u) {
-    /* The dot sits inside the label itself (.flag2), and it was drawn lit on
-       every server whether or not anything was out. */
+    /* The dot sits inside the label itself (.flag2). */
     const dot = u.querySelector('.flag2') || u.parentElement?.querySelector('.dot, .badge');
     if (dot) dot.hidden = !upd?.available;
   }
@@ -124,9 +127,12 @@ export function settingsView(ctx) {
     bind: async (root, close) => {
       dialogSubtitle(root, store.get().stats,
         'changes apply as you make them');
-      const [tg, ch, ses, ab, upd, cert] = await Promise.allSettled([
+      /* Asking GitHub is the slow part, from Iran by many seconds, so nothing
+         else on the screen waits for it. */
+      const updCheck = api.updateCheck().catch(() => null);
+      const [tg, ch, ses, ab, cert] = await Promise.allSettled([
         api.telegram(), api.channel(), api.sessions(),
-        api.autoBackup(), api.updateCheck(), api.panelCertRead(),
+        api.autoBackup(), api.panelCertRead(),
       ]);
       const val = r => (r.status === 'fulfilled' ? r.value : null);
       /* The faces of the switches and menus are set from these at the end of
@@ -158,7 +164,7 @@ export function settingsView(ctx) {
       if (tg.status === 'fulfilled') fill(root, tg.value);
       if (ch.status === 'fulfilled') fill(root, ch.value);
       summarise(root, {
-        tg: val(tg), ses: val(ses), ab: val(ab), upd: val(upd), cert: val(cert),
+        tg: val(tg), ses: val(ses), ab: val(ab), cert: val(cert),
       });
 
       /* ---- Two-factor sign-in ----
@@ -372,6 +378,11 @@ export function settingsView(ctx) {
         if (note && n) {
           note.textContent = `${n} groups · changes take effect as they are saved.`;
         }
+      }
+
+      if (ses.status !== 'fulfilled') {
+        const row = root.querySelector('[data-p="security"] .arow .tx b');
+        if (row) row.textContent = 'The signed-in devices could not be read.';
       }
 
       /* Sessions are a list, not a field. The preview drew two example rows;
@@ -630,56 +641,62 @@ export function settingsView(ctx) {
       /* "Where you are": what runs now, and the versions there are restore
          points for. The preview listed three by hand. */
       /* Asked once and used by both lists below. */
-      const pr = await api.restorePoints().catch(() => []);
+      let pointsUnread = false;
+      const pr = await api.restorePoints().catch(() => { pointsUnread = true; return []; });
       const points = Array.isArray(pr) ? pr : [];
       const runningTag = store.get().stats?.version || '';
-      const next = upd.status === 'fulfilled' && upd.value?.available
-        ? upd.value?.summary?.match(/v?\d+(?:\.\d+)+/)?.[0] : '';
+      const paintUpdate = upd => {
+        const next = upd?.available ? upd.summary?.match(/v?\d+(?:\.\d+)+/)?.[0] : '';
 
-      /* The Release row said "Install 1.7.6" on every server, whatever it was
-         running and whatever was out — it was the preview's own sentence and
-         nothing ever rewrote it. It says what is true now: the version that is
-         available, or that there is none. */
-      {
-        const inst = byText(/^install$/i)[0];
-        const row = inst?.closest('.arow');
-        const b = row?.querySelector('.tx b');
-        const s = row?.querySelector('.tx span');
-        if (b && s) {
-          if (next) {
-            b.textContent = `Install ${next}`;
-            s.textContent = `On ${runningTag || 'an older version'} · restore point first · tunnels restart once`;
-            inst.hidden = false;
-          } else {
-            b.textContent = runningTag ? `${runningTag} is the latest` : 'Up to date';
-            s.textContent = upd.status === 'fulfilled' && upd.value?.error
-              ? `Could not check: ${upd.value.summary}`
-              : 'Nothing newer on this channel.';
-            inst.hidden = true;
+        /* The Release row said "Install 1.7.6" on every server, whatever it was
+           running and whatever was out — it was the preview's own sentence and
+           nothing ever rewrote it. It says what is true now: the version that is
+           available, or that there is none. */
+        {
+          const inst = byText(/^install$/i)[0];
+          const row = inst?.closest('.arow');
+          const b = row?.querySelector('.tx b');
+          const s = row?.querySelector('.tx span');
+          if (b && s) {
+            if (next) {
+              b.textContent = `Install ${next}`;
+              s.textContent = `On ${runningTag || 'an older version'} · restore point first · tunnels restart once`;
+              inst.hidden = false;
+            } else {
+              b.textContent = runningTag ? `${runningTag} is the latest` : 'Up to date';
+              s.textContent = 'Nothing newer on this channel.';
+              if (!upd || upd.error) {
+                b.textContent = 'Could not check for a newer release';
+                s.textContent = upd?.summary || 'The release list could not be reached.';
+              }
+              inst.hidden = true;
+            }
           }
         }
-      }
 
-      if (upd.status === 'fulfilled') {
-        const rows = [];
-        if (next) {
-          rows.push([next, 'available',
-            'Not installed yet. A restore point is taken before it installs.']);
+        {
+          const rows = [];
+          if (next) {
+            rows.push([next, 'available',
+              'Not installed yet. A restore point is taken before it installs.']);
+          }
+          rows.push([runningTag, 'running', 'What every tunnel here is running on.']);
+          for (const p of points.slice(0, 3)) {
+            if (p.version === runningTag) continue;
+            rows.push([p.version, '', `Restore point from ${shortDate(p.created)}`]);
+          }
+          const first = root.querySelector('.ev');
+          const list = first?.parentElement;
+          if (list) {
+            list.innerHTML = rows.map(([v, tagName, note]) => `
+              <div class="ev ${tagName === 'available' ? 'next' : tagName === 'running' ? 'now' : ''}">
+                <b>${esc(v)}${tagName ? `<span class="tag3">${esc(tagName)}</span>` : ''}</b>
+                <span>${esc(note)}</span></div>`).join('');
+          }
         }
-        rows.push([runningTag, 'running', 'What every tunnel here is running on.']);
-        for (const p of points.slice(0, 3)) {
-          if (p.version === runningTag) continue;
-          rows.push([p.version, '', `Restore point from ${shortDate(p.created)}`]);
-        }
-        const first = root.querySelector('.ev');
-        const list = first?.parentElement;
-        if (list) {
-          list.innerHTML = rows.map(([v, tagName, note]) => `
-            <div class="ev ${tagName === 'available' ? 'next' : tagName === 'running' ? 'now' : ''}">
-              <b>${esc(v)}${tagName ? `<span class="tag3">${esc(tagName)}</span>` : ''}</b>
-              <span>${esc(note)}</span></div>`).join('');
-        }
-      }
+        summariseUpdate(root, upd);
+      };
+      updCheck.then(paintUpdate);
 
       /* Restore points: the panel can list them and nothing more. RestoreSnapshot
          is reachable from the Telegram bot, not over HTTP, so a "Roll back"
@@ -695,7 +712,9 @@ export function settingsView(ctx) {
              inside this bind, everything after it was never wired and the
              preview's sample points ("Before 1.7.5", "Before 1.7.4") stayed
              on screen as if this machine had them. */
-          box.innerHTML = `<div class="gl2">Restore points</div>` + (points.length
+          box.innerHTML = pointsUnread
+            ? '<div class="gl2">Restore points</div><div class="hint">The restore points could not be read.</div>'
+            : `<div class="gl2">Restore points</div>` + (points.length
             ? points.map(x => {
                 const n = (x.tunnels || []).length;
                 return `<div class="arow"><div class="tx">
@@ -1035,7 +1054,9 @@ export function settingsView(ctx) {
       const tgState = root.querySelector('[data-p="telegram"] .state2');
       if (tgState) {
         tgState.classList.toggle('ok', !!tgNow.configured);
-        tgState.textContent = tgNow.configured
+        tgState.textContent = tg.status !== 'fulfilled'
+          ? 'The bot settings could not be read.'
+          : tgNow.configured
           ? 'Connected' + (tgNow.tokenHint ? ' — token ' + tgNow.tokenHint : '')
           : 'Not configured — add a bot token and an admin id below.';
       }
@@ -1043,7 +1064,9 @@ export function settingsView(ctx) {
       const bkState = root.querySelector('[data-p="backup"] .state2');
       if (bkState) {
         bkState.classList.toggle('ok', !!abNow.enabled);
-        bkState.textContent = abNow.enabled
+        bkState.textContent = ab.status !== 'fulfilled'
+          ? 'Whether the weekly backup is on could not be read.'
+          : abNow.enabled
           ? 'Weekly backup is on, kept on this server.'
           : 'Weekly backup is off. Download one below or turn it on.';
       }
@@ -1058,6 +1081,15 @@ export function settingsView(ctx) {
         onBeta ? 'Beta — pre-releases as they land' : 'Stable — finished releases only (recommended)');
       setSel('relayMode', tgNow.relayMode);
       setSel('lang', tgNow.lang);
+
+      if (tg.status !== 'fulfilled') {
+        byTextIn('telegram', /^(save|send test)$/i).forEach(b => { b.disabled = true; });
+      }
+      if (cert.status !== 'fulfilled') {
+        const note = root.querySelector('#uNote');
+        if (note) note.textContent = 'The certificate settings could not be read.';
+        byTextIn('access', /^(save|apply certificate)$/i).forEach(b => { b.disabled = true; });
+      }
 
       /* The search box.
        *
