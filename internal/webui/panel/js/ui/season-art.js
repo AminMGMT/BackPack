@@ -69,3 +69,20 @@ export const DRESS = {
   mehregan: { top: () => sun },
   programmer: {},
 };
+
+/* What the Appearance dots become while a season is on. The first is the
+ * season's own colour, as season.css has it; the others give the name, then the
+ * value on the dark ground and on the light one. */
+export const SHADES = {
+  christmas: [['Berry', '#d6353b'], ['Pine', '#2f9e62', '#1f7a48'], ['Gold', '#e5b84b', '#8a6508'], ['Snow', '#dfe8ef', '#4b6478']],
+  halloween: [['Pumpkin', '#f57c1f'], ['Witch', '#9b6bff', '#6d3fd4'], ['Slime', '#9be23a', '#4d7c0f'], ['Bone', '#e9e6f2', '#5b556b']],
+  nowruz: [['سبزه', '#4fbf6b'], ['ماهی', '#ff7a2f', '#c2500a'], ['فیروزه', '#2bb8b0', '#0f766e'], ['سنبل', '#8f7cf2', '#5b46c9']],
+  lunar: [['Lantern', '#d6252f'], ['Gold', '#f0b93a', '#8a6508'], ['Jade', '#2fb889', '#0f766e'], ['Blossom', '#ff7fa5', '#bd2b5e']],
+  yalda: [['انار', '#c8324a'], ['هندوانه', '#4cbb6a', '#1f7a48'], ['مهتاب', '#f2d780', '#8a6508'], ['شب', '#7d8cf5', '#3f4fbf']],
+  newyear: [['Gold', '#e8b93e'], ['Sky', '#5aa9ff', '#1d64c8'], ['Confetti', '#ff4fa3', '#bd1a73'], ['Silver', '#d9dde6', '#545b6b']],
+  birthday: [['Party', '#8b5cf6'], ['Frosting', '#ff6fae', '#bd1a73'], ['Candle', '#f2a93b', '#94600a'], ['Mint', '#3fd0a0', '#0f7a5a']],
+  freedom: [['Open sky', '#2bb3d6'], ['Green light', '#3fc97a', '#1f7a48'], ['Beacon', '#e9a93a', '#8a5a08'], ['Violet', '#9b6bff', '#6d3fd4']],
+  suri: [['آتش', '#f2651f'], ['شعله', '#ffb02e', '#94600a'], ['اخگر', '#ff4d3d', '#b8261a'], ['دود', '#b7a8a0', '#5f524c']],
+  mehregan: [['زعفران', '#e59a2f'], ['انار', '#d6455a', '#a81f36'], ['زیتون', '#9aab3f', '#5c6b12'], ['خرمالو', '#e8702a', '#a84a0c']],
+  programmer: [['Terminal', '#39d353'], ['Cyan', '#38d9e8', '#0e7490'], ['Amber', '#ffb000', '#8a5a00'], ['Paper', '#e6e6e6', '#4b4b4b']],
+};

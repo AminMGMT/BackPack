@@ -21,7 +21,8 @@
      anything else, so it reads the choice itself rather than importing it. */
   (function(){
     var t='dark', a='none';
-    try{ t=localStorage.getItem('bp_theme')||'dark'; a=localStorage.getItem('bp_accent')||'signal'; }catch(e){}
+    try{ t=localStorage.getItem('bp_theme')||'dark'; a=localStorage.getItem('bp_accent')||'orange'; }catch(e){}
+    a={signal:'orange',ember:'orange',lime:'emerald',azure:'cobalt',crimson:'magenta'}[a]||a;
     if(t!=='light') t='dark';
     document.addEventListener('DOMContentLoaded',function(){
       document.body.dataset.t=t;
@@ -51,18 +52,17 @@
     --ln:rgba(23,23,23,.09);--ln2:rgba(23,23,23,.16);--ln3:rgba(23,23,23,.32);
     --tx:#171717;--tx2:#333333;--mu:#525252;--dim:#737373;--faint:#c4c4c8;
     --sunk:rgba(23,23,23,.045);--field:#ffffff;}
-  /* The signal accent marks live readings in the panel; this page has none,
-     so it leaves the mark and the button in the ramp. */
   body{--ac:var(--tx);--ac-on:var(--bg)}
-  body[data-accent="signal"]{--ac:var(--tx);--ac-on:var(--bg)}
-  body[data-t="dark"][data-accent="crimson"]{--ac:#b3001b;--ac-on:#ffffff}
-  body[data-t="light"][data-accent="crimson"]{--ac:#4f000b;--ac-on:#ffffff}
-  body[data-t="dark"][data-accent="ember"]{--ac:#f6511d;--ac-on:#ffffff}
-  body[data-t="light"][data-accent="ember"]{--ac:#d9410f;--ac-on:#ffffff}
-  body[data-t="dark"][data-accent="lime"]{--ac:#7fb800;--ac-on:#101010}
-  body[data-t="light"][data-accent="lime"]{--ac:#5f8a00;--ac-on:#ffffff}
-  body[data-t="dark"][data-accent="azure"]{--ac:#41bbd9;--ac-on:#08222a}
-  body[data-t="light"][data-accent="azure"]{--ac:#1d87a5;--ac-on:#ffffff}
+  body[data-t="dark"][data-accent="orange"]{--ac:#ff6a2b;--ac-on:#0b0b0d}
+  body[data-t="light"][data-accent="orange"]{--ac:#c2440b;--ac-on:#ffffff}
+  body[data-t="dark"][data-accent="emerald"]{--ac:#14c98c;--ac-on:#0b0b0d}
+  body[data-t="light"][data-accent="emerald"]{--ac:#047857;--ac-on:#ffffff}
+  body[data-t="dark"][data-accent="cobalt"]{--ac:#4f7cff;--ac-on:#0b0b0d}
+  body[data-t="light"][data-accent="cobalt"]{--ac:#2d55d6;--ac-on:#ffffff}
+  body[data-t="dark"][data-accent="violet"]{--ac:#9b6bff;--ac-on:#0b0b0d}
+  body[data-t="light"][data-accent="violet"]{--ac:#6d3fd4;--ac-on:#ffffff}
+  body[data-t="dark"][data-accent="magenta"]{--ac:#ff4fa3;--ac-on:#0b0b0d}
+  body[data-t="light"][data-accent="magenta"]{--ac:#bd1a73;--ac-on:#ffffff}
 
   html,body{min-height:100%}
   body{min-height:100dvh;display:grid;place-items:center;

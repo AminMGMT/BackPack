@@ -39,7 +39,7 @@ function markAppearance() {
   const a = document.body.dataset.accent || 'none';
   document.querySelectorAll('#ap-theme button')
     .forEach(b => b.classList.toggle('on', b.dataset.theme === t));
-  document.querySelectorAll('#ap-accent button')
+  document.querySelectorAll('#ap-accent [data-a]')
     .forEach(b => b.classList.toggle('on', b.dataset.a === a));
 }
 
@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let theme = 'dark', accent = 'none';
   try {
     theme = localStorage.getItem('bp_theme') || 'dark';
-    accent = localStorage.getItem('bp_accent') || 'signal';
+    accent = localStorage.getItem('bp_accent') || 'orange';
   } catch (e) {}
   setTheme(theme);
   setAccent(accent);

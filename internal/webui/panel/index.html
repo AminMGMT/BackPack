@@ -43,7 +43,10 @@
   /* The theme is read before first paint so a dark panel never flashes white. */
   try {
     var t = localStorage.getItem('bp_theme') || 'dark';
-    var a = localStorage.getItem('bp_accent') || 'signal';
+    var a = localStorage.getItem('bp_accent') || 'orange';
+    /* the names an earlier panel stored */
+    var was = {signal:'orange',ember:'orange',lime:'emerald',azure:'cobalt',crimson:'magenta'};
+    if (was[a]) { a = was[a]; localStorage.setItem('bp_accent', a); }
     document.addEventListener('DOMContentLoaded', function () {
       document.body.dataset.t = t;
       if (a && a !== 'none') document.body.dataset.accent = a;
@@ -174,12 +177,12 @@
   </div>
   <h4>Accent</h4>
   <div class="dots" id="ap-accent">
-    <button data-a="signal"  style="--c:#4cc38a" title="Signal" aria-label="Signal accent"></button>
+    <button data-a="orange" style="--c:#ff6a2b" title="Orange" aria-label="Orange accent"></button>
+    <button data-a="emerald" style="--c:#14c98c" title="Emerald" aria-label="Emerald accent"></button>
+    <button data-a="cobalt" style="--c:#4f7cff" title="Cobalt" aria-label="Cobalt accent"></button>
+    <button data-a="violet" style="--c:#9b6bff" title="Violet" aria-label="Violet accent"></button>
+    <button data-a="magenta" style="--c:#ff4fa3" title="Magenta" aria-label="Magenta accent"></button>
     <button data-a="none" title="None" aria-label="None accent"></button>
-    <button data-a="crimson" style="--c:#4f000b" title="Crimson" aria-label="Crimson accent"></button>
-    <button data-a="ember"   style="--c:#f6511d" title="Ember" aria-label="Ember accent"></button>
-    <button data-a="lime"    style="--c:#7fb800" title="Lime" aria-label="Lime accent"></button>
-    <button data-a="azure"   style="--c:#41bbd9" title="Azure" aria-label="Azure accent"></button>
   </div>
 </div>
 
