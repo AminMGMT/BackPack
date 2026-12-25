@@ -15,6 +15,20 @@ import (
 
 const BufferSize = 16 * 1024
 
+// udpQueue is how many datagrams of one flow may wait for its tunnel
+// connection. A channel allocates its whole buffer when it is made, so the
+// plain engine's 100 000 reserved 2.3 MB for every flow the moment it was seen
+// and let a stalled one hold over a hundred megabytes. Backpack.
+const udpQueue = 1024
+
+// udpIdleTimeout is how long a flow may carry nothing, in either direction,
+// before it is closed; UDP has no close of its own. A variable for the tests.
+var udpIdleTimeout = 60 * time.Second
+
+// udpReadPause is how long the listener waits after a failed read, so an error
+// that repeats does not spin a core.
+const udpReadPause = 50 * time.Millisecond
+
 // udpTable is one forwarded UDP port's flows, by the address they come from.
 type udpTable struct {
 	mu sync.Mutex
@@ -66,6 +80,7 @@ func listenUDP(ctx context.Context, holds *core.Holds, logger *logrus.Logger, lo
 					return
 				}
 				logger.Errorf("failed to read from UDP listener: %v", err)
+				time.Sleep(udpReadPause)
 				continue
 			}
 
@@ -95,9 +110,8 @@ func listenUDP(ctx context.Context, holds *core.Holds, logger *logrus.Logger, lo
 				}
 			}
 
-			// Create a new payload channel for this connection, Buffer up to 100,0000 packets for the connection
-			// Generally affect the upload speed
-			payloadChan := make(chan []byte, 100_000)
+			// Create a new payload channel for this connection.
+			payloadChan := make(chan []byte, udpQueue)
 			payloadChan <- append([]byte(nil), buf[:n]...) // a copy of the first packet
 
 			newUDPConn := &LocalAcceptUDPConn{
@@ -209,25 +223,32 @@ func UDPConnectionHandler(ctx context.Context, udp *LocalAcceptUDPConn, tcp net.
 		rtt = 100
 	}
 
+	udp.touch()
+	// Backpack: closed when the tunnel side ends, so the flow leaves the table
+	// at once and the client's next packet starts a new one.
+	tunnelGone := make(chan struct{})
+
 	go func() {
-		udpToTCP(tcp, udp, logger, usage, remotePort, sniffer)
+		udpToTCP(tcp, udp, logger, usage, remotePort, sniffer, tunnelGone)
 		tcp.Close()
 		done <- struct{}{}
 	}()
 
 	tcpToUDP(tcp, udp, logger, usage, remotePort, sniffer, rtt)
 	tcp.Close()
+	close(tunnelGone)
 
 	<-done
 
 	udp.release()
 }
 
-func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
-	// Create a header (2 bytes) to hold the size of the data
-	header := make([]byte, 2)
-
-	inactivityTimeout := 60 * time.Second // Define a 60-second inactivity timeout
+func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool, tunnelGone <-chan struct{}) {
+	// One buffer and one timer for the flow, not one of each per packet.
+	// Backpack.
+	packet := make([]byte, 2, 2048)
+	idle := time.NewTimer(udpIdleTimeout)
+	defer idle.Stop()
 
 	for {
 		select {
@@ -244,10 +265,11 @@ func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 				continue
 			}
 
-			binary.BigEndian.PutUint16(header, uint16(packetSize)) // Store the packet size at 2 bytes
+			udp.touch()
+			binary.BigEndian.PutUint16(packet[:2], uint16(packetSize)) // Store the packet size at 2 bytes
 
 			// Prepend the header to the data
-			packet := append(header, data...)
+			packet = append(packet[:2], data...)
 
 			totalWritten := 0
 			for totalWritten < len(packet) { // Use the total packet length (header + data)
@@ -265,8 +287,17 @@ func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 				usage.AddOrUpdatePort(remotePort, uint64(totalWritten))
 			}
 
-		case <-time.After(inactivityTimeout): // Timeout after 30 seconds of inactivity
-			logger.Debugf("connection with timestamp %d and address %s idle for 60 seconds, closing", udp.timeCreated, udp.clientAddr.String())
+		case <-idle.C:
+			// Traffic from the target counts too: a flow that only receives
+			// was closed every minute. Backpack.
+			if left := udpIdleTimeout - udp.quietFor(); left > 0 {
+				idle.Reset(left)
+				continue
+			}
+			logger.Debugf("connection with timestamp %d and address %s idle for %s, closing", udp.timeCreated, udp.clientAddr.String(), udpIdleTimeout)
+			return
+
+		case <-tunnelGone:
 			return
 		}
 	}
@@ -345,6 +376,12 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 				}
 
 				totalWritten += w
+			}
+
+			// A flow that was moved off for congestion gets nothing more from
+			// the client; what still arrives for it must not keep it open.
+			if !udp.IsCongested.Load() {
+				udp.touch()
 			}
 
 			if sniffer {

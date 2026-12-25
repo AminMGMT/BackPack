@@ -6,6 +6,7 @@ import (
 	"net"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/backpack/backpack/internal/plain/core"
 	"github.com/backpack/backpack/internal/web"
@@ -81,6 +82,14 @@ type LocalAcceptUDPConn struct {
 	// IsCongested is set from the flow's reader and read by the listener;
 	// atomic for that, not a plain bool.
 	IsCongested atomic.Bool
+	// active is when the flow last carried a datagram, in Unix nanoseconds.
+	active atomic.Int64
+}
+
+func (f *LocalAcceptUDPConn) touch() { f.active.Store(time.Now().UnixNano()) }
+
+func (f *LocalAcceptUDPConn) quietFor() time.Duration {
+	return time.Duration(time.Now().UnixNano() - f.active.Load())
 }
 
 // netControl is a generation's control connection. Set by the handshake and
