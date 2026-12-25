@@ -37,7 +37,25 @@ async function refusal(r) {
   return e;
 }
 
-async function get(path) {
+/* Reads still on their way, so a screen can wait for them before it shows
+   itself, and for what those lead to. The two polled reads are not counted:
+   they are always somewhere in flight on a slow link, and what they hold is
+   already on the page. */
+const reading = new Set();
+function track(p) {
+  reading.add(p);
+  const done = () => reading.delete(p);
+  p.then(done, done);
+  return p;
+}
+export async function reads() {
+  await Promise.allSettled([...reading]);
+  await Promise.allSettled([...reading]);
+}
+
+const get = path => track(read(path));
+
+async function read(path) {
   const r = await fetch(at(path), { cache: 'no-store' });
   if (!r.ok) throw await refusal(r);
   return r.json();
@@ -57,8 +75,8 @@ async function post(path, body) {
 }
 
 /* ---- CLI: Manage → Status ------------------------------------------------ */
-export const stats   = () => get('/api/stats');
-export const tunnels = () => get('/api/tunnels');
+export const stats   = () => read('/api/stats');
+export const tunnels = () => read('/api/tunnels');
 
 /* ---- CLI: Manage → Manage Tunnels ---------------------------------------- */
 export const tunnelAction = (name, action, extra = {}) =>
@@ -172,7 +190,8 @@ export const linkTestRun = name =>
    end === 'peer' asks the managed server holding the other end. A tunnel is one
    thing in two places and its log is not: half of what went wrong is on the
    other machine, and reading it used to mean logging into it. */
-export const logs = async (name, end) => {
+export const logs = (name, end) => track(readLog(name, end));
+const readLog = async (name, end) => {
   const url = '/api/logs?name=' + encodeURIComponent(name) + (end === 'peer' ? '&end=peer' : '');
   // at(), like every other call here. It read the route directly and so asked
   // the root of the origin, which is the one address the panel does not answer

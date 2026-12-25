@@ -75,6 +75,7 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- While a page or a dialog is still reading, it shows the mark packing instead of half-filled content, and appears once its answers are in.
 - New accent colours in Appearance: orange (the mark's own, now the default), emerald, cobalt, violet, magenta, or none. A colour chosen before moves to the nearest new one.
 - The browser no longer keeps the panel's pages: opening it asks for them again, and a panel that was asleep over midnight catches up as soon as it is looked at.
 - **The remaining CLI menus are grouped.** A Direct tunnel's Edit screen stands

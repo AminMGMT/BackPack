@@ -35,9 +35,8 @@ body[data-t][data-accent] { --ac-soft: color-mix(in srgb, var(--ac) 14%, transpa
 
 /* ---- where it lands ------------------------------------------------------ */
 
-/* the mark, in the header and in the menu */
-body[data-t][data-accent] .HH .mk,
-body[data-t][data-accent] .boot-in{ background: var(--ac); color: var(--ac-on); }
+/* the mark, in the header */
+body[data-t][data-accent] .HH .mk{ background: var(--ac); color: var(--ac-on); }
 
 /* the rate line under a tunnel card, and every other spark drawn from it */
 body[data-accent] { --spark: var(--ac); }
@@ -55,9 +54,6 @@ body[data-t][data-accent] .steps .st2.on .n3 { background: var(--ac); color: var
 body[data-t][data-accent] .tr.on, body[data-t][data-accent] .rp.on,
 body[data-t][data-accent] .ch4.on, body[data-t][data-accent] .dc.on { border-color: var(--ac); }
 body[data-t][data-accent] :focus-visible { outline-color: var(--ac); }
-
-/* the ring that fills while the panel loads */
-body[data-t][data-accent] .boot-mark .arc { stroke: var(--ac); }
 
 /* the meter bars on the server strip — load, not status */
 

@@ -108,7 +108,7 @@ const samples = {
 // Exports that build an address instead of fetching one; the address is
 // checked as the GET a browser makes when it follows it.
 const addresses = { backupExportURL: [[]], savedBackupURL: [['backpack-backup-1.tar.gz']], showcaseImage: [['0123abcd']] };
-const notRoutes = new Set(['base', 'terminalURL']);
+const notRoutes = new Set(['base', 'terminalURL', 'reads']);
 
 const api = await import(new URL('../panel/js/api.js', import.meta.url));
 const missing = [];

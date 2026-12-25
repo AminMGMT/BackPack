@@ -160,14 +160,8 @@
   background:var(--bg);transition:opacity .55s ease,visibility .55s ease}
 #boot.gone{opacity:0;visibility:hidden;pointer-events:none}
 .boot-stage{display:flex;flex-direction:column;align-items:center;width:min(260px,78vw)}
-.boot-mark{position:relative;width:66px;height:66px;display:grid;place-items:center;margin-bottom:16px}
-.boot-mark .ring{position:absolute;inset:0;transform:rotate(-90deg)}
-.boot-mark .trk{stroke:var(--ln2);stroke-width:2;fill:none}
-.boot-mark .arc{stroke:var(--tx2);stroke-width:2;stroke-linecap:round;fill:none;
-  stroke-dasharray:194;stroke-dashoffset:194;transition:stroke-dashoffset .4s var(--spring)}
-.boot-in{width:46px;height:46px;border-radius:14px;background:var(--tx);color:var(--bg);
-  display:grid;place-items:center}
-.boot-in svg{width:23px;height:23px}
+.boot-mark{margin-bottom:14px}
+.boot-mark .pk{width:74px;height:105px}
 .boot-title{font-size:20px;font-weight:500;}
 .boot-sub{font-size:12.5px;color:var(--dim);margin-top:4px;min-height:18px}
 .boot-reads{width:100%;margin-top:20px;display:flex;flex-direction:column;gap:8px}
