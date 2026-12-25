@@ -187,8 +187,8 @@
 /* Narrower, the square stays beside the traffic and the actions and the facts
    each take a row of their own: under the square's fixed width, two columns
    left the actions too narrow to read. On a phone everything stacks, the
-   square straight after the traffic it sits beside on a desktop, and held to a
-   size a phone screen can take whole. */
+   square straight after the traffic it sits beside on a desktop, as wide as
+   the cards around it; past a phone's width it stops growing and centres. */
 @container pg (max-width:1000px){
   .panel .ov-srv.has-show{grid-template-columns:minmax(0,1fr) var(--sc-w);
     grid-template-areas:"tk sc" "acts acts" "facts facts"}
@@ -196,7 +196,9 @@
 @container pg (max-width:620px){
   .panel .ov-srv.has-show{grid-template-columns:1fr;
     grid-template-areas:"tk" "sc" "acts" "facts"}
-  .panel .ov-srv.has-show > #ovShow{justify-self:center;width:min(100%,320px)}
+  .panel .ov-srv.has-show > #ovShow{justify-self:center;width:min(100%,420px)}
+  .panel .sc-tag{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:11px}
+  .panel a.sc .sc-tag::after{content:'\2197\FE0E';font-size:13px;color:var(--mu)}
 }
 
 .panel .ov-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
