@@ -19,6 +19,8 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
 .H .upd svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 @keyframes flow{to{transform:translateX(14px)}}
 .dlg.logs{width:min(760px,100%);max-height:88vh}
+.dlg .bar2{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid var(--ln)}
+.dlg .bar2 .sp{flex:1}
 .dlg .live{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:580;color:var(--mu)}
 .dlg .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:block;animation:lp 2.2s ease-out infinite}
 @keyframes lp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 45%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -44,6 +46,7 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
   color:var(--dim);cursor:pointer;display:grid;place-items:center;flex:none}
 .dlg .diag .x2:hover{background:color-mix(in srgb,var(--wr) 14%,transparent);color:var(--wr)}
 .dlg .diag .x2 svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.dlg .logwrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .dlg .log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0 12px;
   scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
 .dlg .log::-webkit-scrollbar{width:9px}
@@ -74,6 +77,7 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
   box-shadow:0 14px 34px -12px rgba(0,0,0,.7);display:none;max-width:min(520px,92vw);line-height:1.5}
 .toast.on{display:block;animation:arrive .32s cubic-bezier(.32,.72,0,1)}
 .dlg.set{width:min(900px,100%);max-height:88vh}
+.dlg.set .split2{display:grid;grid-template-columns:214px 1fr;flex:1;min-height:0}
 .dlg.set .rail3{border-right:1px solid var(--ln);padding:10px 9px;overflow-y:auto;background:var(--s2)}
 .dlg.set .rail3 a{display:block;padding:10px 11px;border-radius:11px;cursor:pointer;
   transition:background .2s ease,color .2s ease}
@@ -88,6 +92,11 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
   scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
 .dlg.set .body4::-webkit-scrollbar{width:9px}
 .dlg.set .body4::-webkit-scrollbar-thumb{background:var(--ln2);border-radius:5px;border:2px solid transparent;background-clip:content-box}
+.dlg.set .pane2[hidden]{display:none}
+.dlg.set .pane2{padding:17px 19px 20px}
+.dlg.set .ph2{margin-bottom:15px}
+.dlg.set .ph2 h4{font-size:15.5px;font-weight:600;letter-spacing:0}
+.dlg.set .ph2 p{font-size:12px;color:var(--dim);margin-top:4px;line-height:1.55;max-width:66ch}
 .dlg.set .grp2{border-top:1px solid var(--ln);padding-top:15px;margin-top:16px}
 .dlg.set .grp2:first-of-type{border-top:0;padding-top:0;margin-top:0}
 .dlg.set .gl2{font-size:12px;font-weight:600;letter-spacing:0;color:var(--dim);
@@ -108,6 +117,7 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
 .dlg.set .sel svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;color:var(--dim)}
 .dlg.set .inline{display:flex;gap:9px;align-items:flex-end}
 .dlg.set .inline .f2b{flex:1;margin-bottom:0}
+.dlg.set .three2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .dlg.set .opt2{display:flex;gap:11px;padding:12px 13px;border:1px solid var(--ln);border-radius:12px;
   background:var(--field);cursor:pointer;margin-bottom:8px;transition:border-color .2s ease,background .2s ease}
 .dlg.set .opt2:hover{border-color:var(--ln2)}
@@ -155,11 +165,13 @@ body[data-t="light"] .sw{box-shadow:0 6px 18px -8px rgba(0,0,0,.3)}
 .dlg.set .state2.wr{background:color-mix(in srgb,var(--wr) 15%,transparent);color:var(--wr)}
 .dlg.set .state2 i{width:6px;height:6px;border-radius:50%;background:currentColor}
 @media (max-width:720px){
+  .dlg.set .split2{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .dlg.set .rail3{border-right:0;border-bottom:1px solid var(--ln);display:flex;gap:6px;overflow-x:auto;
     padding:9px 10px;scrollbar-width:none}
   .dlg.set .rail3::-webkit-scrollbar{display:none}
   .dlg.set .rail3 a{flex:none;white-space:nowrap;padding:8px 12px}
   .dlg.set .rail3 a small{display:none}
+  .dlg.set .three2{grid-template-columns:1fr}
 }
 body[data-t="dark"]{
   --veilC:rgba(0,0,0,.62);
@@ -168,8 +180,23 @@ body[data-t="light"]{
   --veilC:rgba(10,10,10,.34);
 }
 .scrim .veil{background:var(--veilC)}
+.dlg.glass{
+  /* A dialog is a raised surface with a hairline and a soft neutral shadow.
+     It was frosted glass with a rim light, a specular spot that followed the
+     pointer and a sheen sweeping across every 7.5 seconds. */
+  position:relative;background:var(--s1);border:1px solid var(--ln2);
+  box-shadow:0 24px 64px -24px rgba(0,0,0,.6);overflow:hidden;
+}
+.dlg.glass > *{position:relative}
+.dlg.glass .rail3{background:var(--s2)}
+.dlg.glass .pane2 .prev{background:var(--s1)}
+.dlg.glass .arow,.dlg.glass .opt2,
+.dlg.glass input,.dlg.glass textarea,.dlg.glass .sel{background:var(--field)}
 
-
+@media (prefers-contrast:more){
+  .dlg.glass{background:var(--s1);border-color:var(--tx)}
+  .dlg.glass::after{display:none}
+}
 .dlg.add{width:min(760px,100%);max-height:88vh}
 .dlg.add .steps{display:flex;align-items:center;gap:0;padding:12px 19px;border-bottom:1px solid var(--ln)}
 .dlg.add .steps .st2{display:flex;align-items:center;gap:9px;flex:none;opacity:.42;transition:opacity .3s ease}
@@ -227,10 +254,19 @@ body[data-t="light"]{
 .dlg.add .clash{display:flex;gap:9px;padding:10px 12px;border-radius:10px;margin-top:8px;
   background:color-mix(in srgb,var(--er) 9%,transparent);
   border:1px solid color-mix(in srgb,var(--er) 32%,transparent)}
+.dlg.add .clash .ic5{color:var(--er);font-size:12px;font-weight:600;line-height:1.4}
 .dlg.add .clash span{font-size:11px;color:var(--tx2);line-height:1.55}
 .dlg.add .clash b{color:var(--tx);font-weight:620}
 .dlg.add .clash[hidden]{display:none}
 .dlg.add .dr2b{border:1px solid var(--ln);border-radius:11px;margin-bottom:8px;overflow:hidden;background:var(--field)}
+.dlg.add .dr2b > .h4b{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;background:transparent;
+  border:0;font:inherit;font-size:12.5px;font-weight:580;color:var(--tx);cursor:pointer;text-align:left}
+.dlg.add .dr2b > .h4b:hover{background:var(--sunk)}
+.dlg.add .dr2b > .h4b .cv2{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+  color:var(--dim);transition:transform .28s var(--spring);flex:none}
+.dlg.add .dr2b.open > .h4b .cv2{transform:rotate(180deg)}
+.dlg.add .dr2b > .b4b{padding:0 12px 12px;display:none}
+.dlg.add .dr2b.open > .b4b{display:block}
 .dlg.add .tg3{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--ln)}
 .dlg.add .tg3:last-child{border-bottom:0}
 .dlg.add .tg3 .tx{flex:1}
@@ -250,9 +286,12 @@ body[data-t="light"]{
   background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok);font-size:14px;font-weight:600}
 .dlg.add .doneline b{display:block;font-size:13px;font-weight:640}
 .dlg.add .doneline span{display:block;font-size:11.5px;color:var(--tx2);margin-top:3px;line-height:1.5}
+.dlg.add .navrow{border-top:1px solid var(--ln);padding:13px 19px;display:flex;align-items:center;gap:10px}
+.dlg.add .navrow .note4{flex:1;font-size:11.5px;color:var(--dim);line-height:1.45}
 .dlg.add .nb{font:inherit;font-size:12.5px;font-weight:600;padding:10px 17px;border-radius:11px;cursor:pointer;
   background:transparent;border:1px solid var(--ln2);color:var(--tx)}
 .dlg.add .nb:hover{background:var(--sunk)}
+.dlg.add .nb.solid2{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .dlg.add .nb:disabled{opacity:.4;cursor:default}
 @media (max-width:640px){ .dlg.add .choices{grid-template-columns:1fr}
   .dlg.add .steps .lb4{display:none} }
