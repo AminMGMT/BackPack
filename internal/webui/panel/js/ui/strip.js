@@ -14,22 +14,50 @@ import * as store from '../store.js';
 
 /* ---- the server strip ---------------------------------------------------- */
 const COLS = 22;
-function tile(key, label, percent, sub, history) {
-  /* The last column is the reading now; anything at 85% or above is marked,
-     which is the one thing the strip has to say without colour doing the work. */
-  const bars = Array.from({ length: COLS }, (_, i) => {
-    const v = history ? history[i] : percent;
-    const cls = [i === COLS - 1 ? 'now' : '', v >= 85 ? 'over' : ''].filter(Boolean).join(' ');
-    return `<i class="${cls}" style="--h:${Math.max(4, Math.min(100, v)).toFixed(0)}%"></i>`;
-  }).join('');
-  return `<div class="t4" data-m="${key}">
+const MARKS = {
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
+  mem: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 10.5v3M12 10.5v3M17 10.5v3"/>',
+  dsk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  swp: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  dn: '<path d="M12 4v15M6 13l6 6 6-6"/>',
+  up: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+};
+
+/* The recent readings as one smooth line over its own ground, with a dot on
+   the reading now. Each step is eased flat at both ends, so the curve never
+   swings past a value that was actually read. */
+function spark(key, values, top) {
+  const at = v => 38 - Math.max(0, Math.min(1, v / top)) * 34;
+  const step = 100 / (values.length - 1);
+  let d = `M0 ${at(values[0]).toFixed(2)}`;
+  for (let i = 1; i < values.length; i++) {
+    const x = i * step, mid = (x - step / 2).toFixed(2);
+    d += ` C${mid} ${at(values[i - 1]).toFixed(2)} ${mid} ${at(values[i]).toFixed(2)} ${x.toFixed(2)} ${at(values[i]).toFixed(2)}`;
+  }
+  const now = at(values[values.length - 1]);
+  return `<div class="spark"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="sg-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset="1" class="s1"/></linearGradient></defs>
+      <path d="${d} L100 40 L0 40 Z" fill="url(#sg-${key})"/><path class="ln" d="${d}"/>
+    </svg><i style="top:${(now / 40 * 100).toFixed(1)}%"></i></div>`;
+}
+
+/* One meter: its name, the reading, the last readings, and what it is of. */
+function card(key, label, value, unit, line, sub, over = false) {
+  return `<div class="t4${over ? ' over' : ''}" data-m="${key}">
     <div class="head6">
-      <span class="v"><span class="num">${percent.toFixed(0)}</span><em>%</em></span>
-      <span class="k">${label}</span><span class="trend"></span>
+      <span class="mark"><svg viewBox="0 0 24 24">${MARKS[key]}</svg></span>
+      <span class="k">${esc(label)}</span><span class="trend"></span>
     </div>
-    <div class="cols">${bars}</div>
+    <span class="v"><span class="num">${esc(value)}</span><em>${esc(unit)}</em></span>
+    ${line}
     <div class="s">${esc(sub)}</div>
   </div>`;
+}
+
+/* Anything at 85% or above turns the card to the warning colour. */
+function tile(key, label, percent, sub, history) {
+  return card(key, label, percent.toFixed(0), '%',
+    spark(key, history || Array(COLS).fill(percent), 100), sub, percent >= 85);
 }
 
 /* One short history per meter so the columns mean something between polls. */
@@ -41,31 +69,14 @@ function push(key, v) {
   return Array.from({ length: COLS }, (_, i) => a[i] ?? v);
 }
 
-/* Under the meters: what is moving right now, and two figures that only grow.
- *
- * The rates get the same column history the CPU and memory tiles have, because
- * a number that changes every four seconds is hard to read on its own — the
- * shape next to it says whether 40 Mb/s is the usual or a spike. The columns
- * are scaled to the highest value in the window rather than to the link speed,
- * which nothing here knows, so a quiet tunnel still draws a readable line.
- */
+/* What is moving right now. The line is scaled to the highest value in the
+ * window rather than to the link speed, which nothing here knows, so a quiet
+ * tunnel still draws a readable one. */
 function rateTile(key, label, bytesPerSec) {
   const hist = push(key, Number(bytesPerSec) || 0);
   const peak = Math.max(...hist, 1);
-  const bars = hist.map((v, i) => {
-    const h = Math.max(4, (v / peak) * 100);
-    const cls = i === COLS - 1 ? 'now' : '';
-    return `<i class="${cls}" style="--h:${h.toFixed(0)}%"></i>`;
-  }).join('');
   const [n, unit = ''] = speed(bytesPerSec || 0).split(' ');
-  return `<div class="t4" data-m="${key}">
-    <div class="head6">
-      <span class="v"><span class="num">${esc(n)}</span><em>${esc(unit)}</em></span>
-      <span class="k">${esc(label)}</span><span class="trend"></span>
-    </div>
-    <div class="cols">${bars}</div>
-    <div class="s">peak ${esc(speed(peak))} in the last ${COLS} readings</div>
-  </div>`;
+  return card(key, label, n, unit, spark(key, hist, peak), `peak ${speed(peak)} in the last ${COLS} readings`);
 }
 
 function totalsRow(s) {

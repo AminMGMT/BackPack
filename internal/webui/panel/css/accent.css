@@ -66,7 +66,6 @@ body[data-accent]:not([data-accent="signal"]) :focus-visible { outline-color: va
 body[data-accent]:not([data-accent="signal"]) .boot-mark .arc { stroke: var(--ac); }
 
 /* the meter bars on the server strip — load, not status */
-body[data-accent] .RZ .cols i.now { background: var(--ac); opacity: 1; }
 
 /* the rule under a section title */
 body[data-accent] .sectitle .ln { background: var(--ln); }

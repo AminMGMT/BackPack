@@ -1,36 +1,28 @@
-/* CPU, memory, disk and swap.
- * Ported verbatim from the approved preview — the design that was signed
- * off, not a re-drawing of it. Class names are kept so the markup matches.
- */
-
-/* ============================================================
-   R4, worked on. The history stops being a decoration under the
-   number and becomes the tile itself — the same move the tunnel
-   card makes with its rate chart, so the two read as one family.
-   ============================================================ */
-
-
-/* V3 — heartbeat columns */
-.RZ{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);}
-.RZ .t4{background:var(--glass);padding:14px 15px 13px;display:flex;flex-direction:column;gap:9px}
-.RZ .head6{display:flex;align-items:baseline;gap:9px}
-.RZ .k{font-size:12px;color:var(--mu);font-weight:560}
-.RZ .v{font-size:28px;font-weight:600;letter-spacing:-.036em;font-variant-numeric:tabular-nums;line-height:1}
-.RZ .v em{font-style:normal;font-size:12px;color:var(--mu);font-weight:560;margin-left:2px}
-.RZ .trend{margin-left:auto;font-size:10.5px;font-weight:620;padding:2px 7px;border-radius:6px;
+/* CPU, memory, disk, swap and the two rates: one card each. */
+.RZ{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.RZ .t4{background:var(--glass);border:1px solid var(--ln);border-top-color:var(--glass-edge);
+  border-radius:var(--r-card);box-shadow:var(--glass-lift);padding:16px 18px 14px;
+  display:flex;flex-direction:column;gap:11px;min-width:0}
+.RZ .head6{display:flex;align-items:center;gap:9px}
+.RZ .mark{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;flex:none;
+  color:var(--sc,var(--ac));background:color-mix(in srgb,var(--sc,var(--ac)) 13%,transparent)}
+.RZ .mark svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.RZ .k{font-size:12.5px;color:var(--mu);font-weight:560}
+.RZ .v{font-size:40px;font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1}
+.RZ .v em{font-style:normal;font-size:14px;letter-spacing:0;color:var(--mu);font-weight:560;margin-left:3px}
+.RZ .trend{margin-left:auto;font-size:10.5px;font-weight:620;padding:2px 8px;border-radius:999px;
   background:var(--sunk);color:var(--mu)}
 .RZ .trend:empty{display:none}
 .RZ .trend.up{color:var(--wr);background:color-mix(in srgb,var(--wr) 13%,transparent)}
-.RZ .cols{display:flex;align-items:flex-end;gap:2px;height:40px;position:relative}
-.RZ .cols::before{content:"";position:absolute;left:0;right:0;bottom:32px;height:1px;
-  background:repeating-linear-gradient(90deg,var(--ln2) 0 3px,transparent 3px 7px)}
-.RZ .cols i{flex:1;background:linear-gradient(180deg,var(--ac),color-mix(in srgb,var(--ac) 45%,transparent));
-  opacity:.38;border-radius:3px;display:block;min-height:2px;
-  transition:height .45s var(--spring)}
-.RZ .cols i.now{opacity:1}
-.RZ .cols i.over{background:var(--wr);opacity:.6}
-.RZ .cols i.now.over{opacity:1}
-.RZ .s{font-size:11px;color:var(--dim)}
+.RZ .spark{position:relative;height:44px;margin-right:4px}
+.RZ .spark svg{display:block;width:100%;height:100%;overflow:visible}
+.RZ .spark path{stroke:none}   /* the ground under the line has no edge of its own */
+.RZ .spark path.ln{fill:none;stroke:var(--sc,var(--ac));stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.RZ .spark .s0{stop-color:var(--sc,var(--ac));stop-opacity:.3}
+.RZ .spark .s1{stop-color:var(--sc,var(--ac));stop-opacity:0}
+.RZ .spark i{position:absolute;right:-4px;width:8px;height:8px;margin-top:-4px;border-radius:50%;
+  background:var(--sc,var(--ac));box-shadow:0 0 0 4px color-mix(in srgb,var(--sc,var(--ac)) 22%,transparent)}
+.RZ .t4.over{--sc:var(--wr)}
+.RZ .s{font-size:11.5px;color:var(--dim)}
 
-@container pg (max-width:900px){ .RZ{grid-template-columns:repeat(2,1fr)} }
-@container pg (max-width:520px){ .RZ{grid-template-columns:1fr} }
+@container pg (max-width:900px){ .RZ{grid-template-columns:repeat(2,minmax(0,1fr))} }

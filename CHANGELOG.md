@@ -94,6 +94,11 @@ Not a release yet: the version and date are set when it is tagged.
   themes, larger figures, meters in the accent colour and a header the page
   blurs under. Opening Logs, Statistics or Edit no longer changes the colours
   of the page behind.
+- **A redesign of the panel's surface.** The header and the section menu are as
+  wide as the cards under them, with a pill that slides to the section you
+  pick. Each meter is a card of its own with a smooth line of its recent
+  readings, controls are round, the page has a soft light over a fine grid of
+  dots, and a card lights where the pointer is. The sign-in page matches.
 - **Add tunnel, every transport and carrier.** AmneziaWG and the kernel methods
   showed an empty form for about twenty seconds on a server without a public
   address of its own, then put "-" in the address field; they open at once now.

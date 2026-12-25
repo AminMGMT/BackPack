@@ -1,0 +1,25 @@
+/* The finish: round controls, and a light that follows the pointer over a card
+ * (js/ui/glow.js says where it is). Colour and shape only — layout stays with
+ * each component. */
+.panel .sech2 .sb,.panel .sech2 .cnt,.panel .tl-btn,.panel .dock .n,
+.dlg .bt,.dlg.add .nb,.dlg .btn6{border-radius:999px}
+.panel .c7 .kind span,.panel .c7 .relay{border-radius:999px}
+.panel .c7 .kind span{padding:3px 10px}
+.panel .c7 .fl{border-radius:12px}
+.panel .c7 .btn,.panel .c7 .qm-ed{border-radius:999px}
+.panel .sech2 h2{font-size:26px;letter-spacing:-.035em}
+.panel .sech2 .sb{padding:10px 18px}
+.dlg{border-radius:26px}
+.panel .tk-num{font-size:48px}
+
+@media (hover:hover) and (pointer:fine){
+  .panel .c7:hover,.panel .RZ .t4:hover,.panel .tl-card:hover,.panel .tk:hover{
+    background:radial-gradient(320px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--tx) 7%,transparent),transparent 70%),var(--glass);
+    border-color:var(--ln2)}
+  .panel #strip.mini .RZ .t4:hover{background:var(--sunk)}
+}
+
+/* A tunnel that is up has a lit top edge. */
+.panel .c7.st-online{border-top-color:color-mix(in srgb,var(--ok) 60%,transparent)}
+.panel .c7.st-online::before{content:"";position:absolute;left:12%;right:12%;top:0;height:60px;pointer-events:none;
+  background:radial-gradient(60% 100% at 50% 0,color-mix(in srgb,var(--ok) 14%,transparent),transparent)}

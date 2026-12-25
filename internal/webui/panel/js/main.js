@@ -9,6 +9,7 @@ import { dashboard } from './views/dashboard.js';
 import { overview } from './views/overview.js';
 import { closeScreen } from './ui/screen.js';
 import { mountStrip } from './ui/strip.js';
+import { mountGlow } from './ui/glow.js';
 import { startPWA } from './ui/pwa.js';
 import * as api from './api.js';
 
@@ -287,6 +288,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const b = ev.target.closest('[data-dock]');
     if (b) router.go(b.dataset.dock);
   });
+  /* The pill behind the current section. It is measured from the button, so it
+     is placed again whenever the dock changes size. */
+  const placePill = () => {
+    const dock = $('#dock'), on = dock?.querySelector('button.on');
+    if (!dock) return;
+    let pill = dock.querySelector('.pill');
+    if (!pill) {
+      pill = document.createElement('i');
+      pill.className = 'pill';
+      pill.setAttribute('aria-hidden', 'true');
+      dock.prepend(pill);
+      new ResizeObserver(placePill).observe(dock);
+    }
+    pill.style.width = (on ? on.offsetWidth : 0) + 'px';
+    pill.style.transform = `translateX(${on ? on.offsetLeft - pill.offsetLeft : 0}px)`;
+    // no slide on the first placing, only between sections
+    if (on?.offsetWidth) requestAnimationFrame(() => dock.classList.add('ready'));
+  };
+
   const paintDock = path => {
     /* A dialog opened over a section leaves that section marked, because it is
        still where you are. Settings is one of those dialogs now: the overview
@@ -302,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', String(on));
     });
+    placePill();
   };
   store.subscribe(state => {
     const n = $('#dock-t');
@@ -324,6 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .catch(() => {});
 
   mountStrip();
+  mountGlow();
   router.start(path => {
     /* A page you can come back to is remembered; a dialog is not, or closing
        one would try to return to the one before it. */

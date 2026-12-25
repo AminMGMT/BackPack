@@ -104,18 +104,17 @@
    queries measuring a width the content no longer has. */
 .panel{max-width:1100px;margin:0 auto}
 .panel .stickH{position:sticky;top:0;z-index:40;margin:0 calc(-1*clamp(12px,3vw,24px));
-  padding:0 clamp(12px,3vw,24px);background:color-mix(in srgb,var(--bg) 72%,transparent);
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-.panel .stickH .HH{background:transparent}
+  padding:12px clamp(12px,3vw,24px) 0}
+.panel .stickH .HH{background:color-mix(in srgb,var(--s1) 72%,transparent);
+  border:1px solid var(--ln);border-top-color:var(--glass-edge);border-radius:var(--r-card);
+  box-shadow:var(--glass-lift);padding:11px 14px;
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
 .panel .sectitle{display:flex;align-items:center;gap:9px;margin:22px 0 11px}
 .panel .sectitle h3{font-size:12.5px;font-weight:620;letter-spacing:0;color:var(--mu)}
 .panel .sectitle .ln{flex:1;height:1px;background:var(--ln)}
 
-/* resources — V3 */
-.panel .RZ{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);
-  border:1px solid var(--ln);border-top-color:var(--glass-edge);border-radius:var(--r-card);overflow:hidden;
-  box-shadow:var(--glass-lift)}
-@container pg (max-width:1000px){ .panel .RZ{grid-template-columns:repeat(2,1fr)} }
+/* resources */
+@container pg (max-width:1000px){ .panel .RZ{grid-template-columns:repeat(2,minmax(0,1fr))} }
 /* Two across, never one.
  *
  * Below 520px these used to stack into a single column: four tiles one under
@@ -124,11 +123,13 @@
  * Memory and Disk beside Swap — the pairs anyone reads together — and keeps the
  * strip short enough to be a strip. */
 @container pg (max-width:520px){
-  .panel .RZ{grid-template-columns:repeat(2,1fr)}
-  .panel .RZ .t4{padding:11px 12px 10px}
-  .panel .RZ .head6 .num{font-size:17px}
+  .panel .RZ{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .panel .RZ .t4{padding:13px 13px 12px;gap:9px}
+  .panel .RZ .v{font-size:30px}
+  .panel .RZ .mark{width:24px;height:24px;border-radius:8px}
+  .panel .RZ .spark{height:30px}
 }
-@container pg (max-width:430px){ .panel .RZ .trend{display:none} .panel .RZ .t4{padding:12px 12px 11px} }
+@container pg (max-width:430px){ .panel .RZ .trend{display:none} }
 /* A grid item's min-width is auto, so a long figure can widen its own track. */
 .panel .RZ .t4{min-width:0}
 .panel .RZ .t4 .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -194,7 +195,7 @@
 .HH .pal2:hover{background:var(--sunk);color:var(--tx)}
 
 /* The two rates get the strip treatment, side by side. */
-.panel .RZ.rates { margin-top: 9px; grid-template-columns: repeat(2, 1fr); }
+.panel .RZ.rates { margin-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* The two rates stay side by side too, for the same reason. */
 
 /* Everything under them that is only text. */
@@ -214,7 +215,7 @@
    page stops rubber-banding and flashing a grey box on every tap, which is
    what gives a web page away inside an app frame. */
 body.app{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
-body.app .panel .stickH{padding-top:env(safe-area-inset-top)}
+body.app .panel .stickH{padding-top:calc(8px + env(safe-area-inset-top))}
 body.app .panel .inner2{padding-left:max(clamp(12px,3vw,24px),env(safe-area-inset-left));
   padding-right:max(clamp(12px,3vw,24px),env(safe-area-inset-right));
   padding-bottom:calc(26px + env(safe-area-inset-bottom))}
@@ -223,13 +224,25 @@ body.app #boot{padding-top:env(safe-area-inset-top)}
 body.app button,body.app .dock,body.app .HH{-webkit-user-select:none;user-select:none}
 
 /* ---- the strip away from the overview -------------------------------------
-   The same six readings on one line, without their histories. */
-.panel #strip.mini{display:grid;grid-template-columns:2fr 1fr;gap:9px;margin-top:12px}
-.panel #strip.mini .sectitle,.panel #strip.mini .cols,.panel #strip.mini .s,
+   The same six readings on one line, without their histories: two bars, each
+   one card with its readings side by side. */
+.panel #strip.mini{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px}
+.panel #strip.mini .sectitle,.panel #strip.mini .spark,.panel #strip.mini .s,
 .panel #strip.mini .trend{display:none}
-.panel #strip.mini .RZ{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-radius:12px}
+.panel #strip.mini .RZ{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;overflow:hidden;
+  background:var(--glass);border:1px solid var(--ln);border-top-color:var(--glass-edge);
+  border-radius:18px;box-shadow:var(--glass-lift)}
 .panel #strip.mini .RZ.rates{grid-template-columns:repeat(2,minmax(0,1fr))}
-.panel #strip.mini .t4{padding:9px 12px}
-.panel #strip.mini .head6{flex-wrap:wrap;gap:2px 8px}
-.panel #strip.mini .RZ .v,.panel #strip.mini .RZ .head6 .num{font-size:15px}
-@container pg (max-width:760px){ .panel #strip.mini{grid-template-columns:1fr} }
+.panel #strip.mini .t4{background:none;border:0;border-radius:0;box-shadow:none;padding:10px 14px;gap:5px}
+.panel #strip.mini .t4+.t4{border-left:1px solid var(--ln)}
+.panel #strip.mini .head6{gap:7px}
+.panel #strip.mini .mark{width:auto;height:auto;background:none}
+.panel #strip.mini .mark svg{width:13px;height:13px}
+.panel #strip.mini .RZ .k{font-size:11.5px}
+.panel #strip.mini .RZ .v{font-size:17px;letter-spacing:-.02em}
+.panel #strip.mini .RZ .v em{font-size:11px}
+@container pg (max-width:760px){ .panel #strip.mini{grid-template-columns:1fr;gap:9px} }
+@container pg (max-width:520px){
+  .panel #strip.mini .mark{display:none}
+  .panel #strip.mini .t4{padding:9px 11px}
+}

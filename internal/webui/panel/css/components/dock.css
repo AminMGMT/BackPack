@@ -13,44 +13,45 @@
  * start of the content rather than as navigation for all of it.
  */
 
-.panel .dockZ{display:flex;justify-content:center;padding:18px 0 6px}
-.panel .dock{display:inline-flex;gap:3px;padding:4px;border-radius:15px;
+/* As wide as the cards under it, the sections sharing the width. */
+.panel .dock{position:relative;display:flex;width:100%;gap:3px;padding:5px;border-radius:999px;
   border:1px solid var(--ln);border-top-color:var(--glass-edge);background:var(--glass);
   box-shadow:var(--glass-lift)}
 
-.panel .dock button{font:inherit;display:inline-flex;align-items:center;gap:8px;
-  font-size:12.5px;font-weight:590;letter-spacing:0;
-  padding:8px 14px;border-radius:10px;border:0;background:transparent;color:var(--mu);
-  cursor:pointer;transition:background .2s ease,color .2s ease}
-.panel .dock button:hover{color:var(--tx2)}
-.panel .dock button.on{background:var(--tx);color:var(--bg);
-  box-shadow:0 8px 18px -10px color-mix(in srgb,var(--tx) 70%,transparent)}
+.panel .dock button{position:relative;z-index:1;flex:1 1 auto;font:inherit;display:inline-flex;
+  align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:590;letter-spacing:0;
+  height:40px;padding:0 12px;border-radius:999px;border:0;background:transparent;color:var(--mu);
+  cursor:pointer;transition:color .25s ease,background .2s ease}
+.panel .dock button:hover{color:var(--tx);background:var(--sunk)}
+.panel .dock button.on{color:var(--bg);background:transparent}
+
+/* The mark of where you are slides to the section you picked. */
+.panel .dock .pill{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;
+  background:var(--tx);box-shadow:0 10px 22px -12px color-mix(in srgb,var(--tx) 75%,transparent)}
+.panel .dock.ready .pill{transition:transform .42s var(--spring),width .42s var(--spring)}
 
 .panel .dock svg{width:15px;height:15px;flex:none}
-.panel .dock .n{font-size:10.5px;font-weight:620;padding:1px 7px;border-radius:7px;
+.panel .dock .n{font-size:10.5px;font-weight:620;padding:1px 7px;border-radius:999px;
   background:var(--sunk);color:var(--mu);font-variant-numeric:tabular-nums}
 .panel .dock button.on .n{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
 .panel .dock .n:empty{display:none}
 
-/* On a narrow screen the two fill the width rather than huddling on the left:
-   a segmented control that reaches both edges is one you can hit with a thumb. */
-/* Four segments do not fit a phone at this size, so the labels go and the
-   icons carry it — with the current one keeping its word, because an icon row
-   with nothing named is a row you have to learn. */
+/* Seven sections do not fit a phone with their names, so the icons carry it,
+   and the current one keeps its word: a row with nothing named is a row you
+   have to learn. */
 @container pg (max-width:720px){
-  .panel .dockZ{padding:14px 0 4px}
-  .panel .dock{display:flex;width:100%}
-  .panel .dock button{flex:1;justify-content:center;padding:8px 7px}
+  .panel .dock{padding:4px;gap:2px}
+  .panel .dock .pill{top:4px;bottom:4px}
+  .panel .dock button{font-size:12.5px;height:38px;padding:0 7px}
   .panel .dock button:not(.on) span:not(.n){position:absolute;width:1px;height:1px;
     overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .panel .dock button:not(.on) .n{display:none}
 }
 
-/* Five sections now: the one label shown on a phone stays on one line. */
+/* the one label shown on a phone stays on one line */
 .panel .dock button span{white-space:nowrap}
 
 /* The thin rules between the groups: tunnels, tools, this server. */
-.panel .dock .gap{width:1px;align-self:stretch;margin:6px 3px;background:var(--ln2)}
+.panel .dock .gap{width:1px;align-self:stretch;margin:9px 3px;background:var(--ln2)}
 @container pg (max-width:720px){ .panel .dock .gap{display:none} }
-/* The dock is the first thing under the header now. */
-.panel .dockZ{padding:14px 0 2px}
+.panel .dockZ{padding:12px 0 2px}

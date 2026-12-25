@@ -269,7 +269,6 @@ body[data-accent="signal"] .c7 .kind span.pr{background:color-mix(in srgb,var(--
 .c7 .card-more button.danger span{color:var(--er)}
 
 /* the columns the server tiles draw */
-.RZ .cols i{height:var(--h,20%)}
 
 .emptybox{grid-column:1/-1;border:1px dashed var(--ln2);border-radius:18px;background:var(--s1);
   padding:44px 24px;text-align:center}
