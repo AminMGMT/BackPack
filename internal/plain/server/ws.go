@@ -185,13 +185,13 @@ func (s *WsTransport) channelHandler(g *wsGen) {
 				return
 
 			default:
-				_, msg, err := control.ReadMessage()
+				msg, err := control.ReadSignal()
 				if err != nil {
 					s.logger.Error("failed to read from channel connection. ", err)
 					go s.Restart()
 					return
 				}
-				messageChan <- msg[0]
+				messageChan <- msg
 			}
 		}
 	}()

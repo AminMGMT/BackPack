@@ -237,7 +237,7 @@ func wsChannelHandler(g *clientGen, logger *logrus.Logger, restart func(), dial 
 				return
 
 			default:
-				_, msg, err := control.ReadMessage()
+				msg, err := control.ReadSignal()
 				if err != nil {
 					logger.Error("failed to read from channel connection. ", err)
 					go restart()
@@ -245,8 +245,8 @@ func wsChannelHandler(g *clientGen, logger *logrus.Logger, restart func(), dial 
 				}
 
 				// Backpack: a channel gone silent is given up on.
-				_ = control.SetReadDeadline(watch.Deadline(msg[0], time.Now()))
-				msgChan <- msg[0]
+				_ = control.SetReadDeadline(watch.Deadline(msg, time.Now()))
+				msgChan <- msg
 			}
 		}
 	}()

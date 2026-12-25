@@ -13,6 +13,8 @@ Not a release yet: the version and date are set when it is tagged.
   four seconds each: four minutes, or twenty in gaming mode, before any speed
   test started. It is now given up on once it has cost as long again as the
   whole check.
+- **ws, wss, wsmux, wssmux: an empty control channel message crashed the whole
+  process.** It now restarts the tunnel like any other read error.
 - **Connection Test: an Iran server without the helpers and without GitHub**
   tried the same download once for each HTTPS transport before showing the
   link. It now tries each helper once.
