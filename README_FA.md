@@ -24,8 +24,7 @@
 مدیریت کنی.
 
 تونل را به دو شکل می‌برد: **معکوس** (خارج به ایران وصل می‌شود) و **مستقیم**
-(ایران به خارج وصل می‌شود و یک تونل کامل IP می‌سازد؛ حامل‌هایش xDi، PCK،
-IP Spoofing، SNI Spoofing و GRE هستند).
+(ایران به خارج وصل می‌شود و یک تونل کامل IP می‌سازد).
 
 </div>
 
@@ -69,6 +68,45 @@ bash <(curl -fsSL https://raw.githubusercontent.com/AminMGMT/BackPack/main/insta
   <a href="https://cloudsnap.cloud/"><img src="img/banner.gif" alt="Cloud Snap" width="100%"></a>
 </p>
 
+## چه چیزهایی داخلش هست
+
+### ترنسپورت‌ها
+
+| خانواده | ترنسپورت‌ها | آموزش |
+|---|---|---|
+| TCP | TCP · TCP Mux · TCP + Stealth · TCP + PCK | [TCP](tutorial/tcp.md) · [Mux](tutorial/tcp-mux.md) · [Stealth](tutorial/tcp-stealth.md) · [PCK](tutorial/tcp-pck.md) |
+| UDP | UDP · UDP + KCP + FEC · UDP + QUIC | [UDP](tutorial/udp.md) · [KCP](tutorial/udp-kcp-fec.md) · [QUIC](tutorial/udp-quic.md) |
+| WebSocket | WS · WS Mux · WSS · WSS Mux | [WS](tutorial/websocket.md) · [WSS](tutorial/websocket-tls.md) |
+| HTTPS | Native · XHTTP · Vision | [HTTPS](tutorial/https.md) · [Vision](docs/vision-setup.md) |
+| ICMP | xDiRvs | [xDi](tutorial/xdi-icmp.md) |
+| آزمایشی | Sudoku · Ledger · Tide · Chameleon | [آزمایشی‌ها](tutorial/experimental.md) |
+| مستقیم | xDi · PCK · IP Spoofing · SNI Spoofing · GRE | [تونل مستقیم](docs/l3-direct-tunnel.md) · [Direct PCK](tutorial/direct-pck.md) · [Spoofing](tutorial/ip-spoofing.md) |
+| مستقیم روی HTTP/3 | MASQUE | [MASQUE](tutorial/masque.md) |
+| مستقیم با پروتکل خودش | AmneziaWG | [AmneziaWG](tutorial/amneziawg.md) |
+| مستقیم با کرنل | FOU-GRE · GUE-IPIP · IPIP · SIT · xGRE (بدون رمزنگاری) | [تونل‌های کرنلی](tutorial/kernel-tunnels.md) |
+
+IP Spoofing و SNI Spoofing فقط از منو ساخته می‌شوند. روی ترنسپورت‌های TCP و
+WebSocket می‌توانی [رمزنگاری](docs/encryption.md) (Stealth و Stealth+؛ و Scrap
+روی TCP) اضافه کنی، و روی TCP و TCP Mux [Stripe](docs/speed.md) را.
+
+### امکانات
+
+| | |
+|---|---|
+| **[پنل وب](docs/web-panel.md)** | کارت زندهٔ تونل‌ها، ساخت و ویرایش، ترمینال؛ روی دسکتاپ و موبایل |
+| **[Connection Test](docs/connection-test.md)** | همهٔ ترنسپورت‌ها را بین دو سرور امتحان و مقایسه می‌کند |
+| **[عیب‌یابی هوشمند](docs/diagnostics.md)** | چرا مسیر مشکل دارد، چه اتفاقی افتاده، و گزارش برای فرستادن |
+| **[Setup Link](docs/setup-links.md)** | سرور دوم با یک خط ساخته می‌شود |
+| **[پروکسی داخلی](docs/built-in-proxy.md)** | SOCKS5 یا HTTP در خروجی تونل، بدون نصب چیز دیگر |
+| **[دستیار](docs/assistant.md)** | هوش مصنوعیِ خودت وضعیت تونل‌ها را می‌خواند (MCP، فقط خواندن) |
+| **[ربات تلگرام](docs/telegram-bot.md) و [هشدارها](docs/alerts.md)** | وقتی چیزی خراب شد خبر می‌دهند |
+| **[Failover](docs/failover-load-balancing.md) و [fallback](docs/transport-fallback.md)** | وقتی آدرس یا ترنسپورتی بلاک شد، بعدی |
+| **[بکاپ](docs/backup-restore.md) و [آپدیت](docs/updates.md)** | آپدیت تأییدشده با امکان برگشت |
+| **[سرورهای مدیریت‌شده](docs/managed-servers.md)** | هر دو سر تونل از یک صفحه |
+| **[خط فرمان](docs/command-line.md)** | همین کارها بدون منو |
+
+---
+
 ## شروع سریع
 
 **اول نقش‌ها را درست بگیر** — تنها جایی که همه اشتباه می‌کنند همین است:
@@ -93,6 +131,10 @@ sudo backpack   →  1. Setup Iran
 sudo backpack   →  2. Setup Kharej
 #   Reverse → همان ترنسپورت → Setup Link → لینک را پیست کن → نام → تمام
 #   (یا Manual: آی‌پی ایران + همان پورت تونل → نام → همان توکن → همان پریست)
+#   یا بدون منو:  sudo backpack addtunnel '<setup link>'
+
+# پنل وب روی سرور ایران
+sudo backpack   →  5. Web Panel
 ```
 
 <div dir="rtl">
@@ -124,6 +166,8 @@ sudo backpack   →  2. Setup Kharej
 | | |
 |---|---|
 | [ترنسپورت‌ها](docs/transports.md) · [کدام را بردارم](docs/choosing-a-transport.md) | مقایسهٔ ترنسپورت‌ها، و چطور تصمیم بگیری |
+| [Direct PCK](docs/direct-pck.md) · [MASQUE](docs/masque-carrier.md) · [تونل‌های کرنلی](docs/kernel-tunnels.md) · [AmneziaWG](docs/amneziawg.md) | حامل‌های دیگرِ تونل مستقیم |
+| [رمزنگاری](docs/encryption.md) · [Stripe](docs/speed.md) · [Vision](docs/vision-setup.md) · [مسیر خیلی فیلتر](docs/filtered-paths.md) | لایه‌های روی ترنسپورت، و وقتی مسیر سخت است |
 | [تونل مستقیم](docs/l3-direct-tunnel.md) · [تونل لایه‌۴ (حذف‌شده)](docs/direct-tunnel.md) | تونل کامل IP با حامل‌های xDi، PCK، IP Spoofing، SNI Spoofing و GRE؛ و تونل قدیمی `[direct]` که در v2.0.0 حذف شد |
 | [نگاشت پورت‌ها](docs/port-mappings.md) · [UDP روی تونل](docs/forwarded-udp.md) | هر شکلی که `ports = [...]` قبول می‌کند؛ و اگر UDP رد نشد |
 | [fallback ترنسپورت](docs/transport-fallback.md) · [failover](docs/failover-load-balancing.md) | وقتی حامل بلاک است، و وقتی آدرس بلاک است |
@@ -134,6 +178,8 @@ sudo backpack   →  2. Setup Kharej
 
 | | |
 |---|---|
+| [Connection Test](docs/connection-test.md) · [عیب‌یابی مسیر](docs/diagnostics.md) · [Setup Link](docs/setup-links.md) | انتخاب ترنسپورت، پیدا کردن علت، و ساخت طرف دوم |
+| [پروکسی داخلی](docs/built-in-proxy.md) · [دستیار](docs/assistant.md) · [خط فرمان](docs/command-line.md) | پروکسی خروجی، MCP، و دستورهای بدون منو |
 | [نصب](docs/install.md) · [آپدیت](docs/updates.md) · [بکاپ و ریستور](docs/backup-restore.md) | نصبش، به‌روز نگه‌داشتنش، و برگرداندنش |
 | [پنل وب](docs/web-panel.md) · [صفحه‌به‌صفحه](docs/web-panel-screens.md) · [کنترل دسترسی](docs/access-control.md) | داشبورد، هر صفحه‌ای که دارد، و اینکه چه کسی چه کاری می‌تواند بکند |
 | [سرورهای مدیریت‌شده](docs/managed-servers.md) · [سرویس مانیتور](docs/monitor-service.md) | ناوگان از یک صفحه، و سرویسی که مراقبش است |

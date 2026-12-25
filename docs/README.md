@@ -10,6 +10,9 @@ Reference pages: what each part of Backpack **is**, and every setting it has.
 - [The CLI menu — complete reference](cli-menu.md) — every option in every menu,
   including the advanced Fine Tune settings
 - [Server layout (file locations)](server-layout.md)
+- [Installation](install.md)
+- [The command line](command-line.md) — the commands that run without the menu
+- [Setup links](setup-links.md) — setting up the other server in one line
 
 ### Tunnel direction
 - [Direct tunnel (stream engine) — removed in v2.0.0](direct-tunnel.md) — the old `[direct]` engine, removed in v2.0.0: what happens to an existing file and how to rebuild it
@@ -22,6 +25,8 @@ Reference pages: what each part of Backpack **is**, and every setting it has.
 - [TCP + PCK](tcp-pck.md) — TCP without the kernel's TCP stack (the reverse transport)
 - [Direct PCK](direct-pck.md) — port forwarding over KCP in crafted TCP packets, on paqet (the direct carrier)
 - [The MASQUE carrier](masque-carrier.md) — `carrier = "masque"`: the tunnel inside HTTP/3 CONNECT-UDP, verified TLS, no CAP_NET_RAW
+- [AmneziaWG](amneziawg.md) — the experimental point-to-point engine, `backpack awg` and `[awg]`
+- [Setting up Vision](vision-setup.md) — the HTTPS carrier that shows a real site's TLS
 - [Kernel tunnels](kernel-tunnels.md) — `[kernel]`: fou-gre, gue-ipip, ipip and sit, the kernel's own tunnel devices
 - [IP Spoofing](ip-spoofing.md) — the forged-source carrier, setting by setting
 - [Encryption on the stream transports](encryption.md) — stealth, stealth+, scrap and splash on TCP, TCP Mux and the WebSocket ones
@@ -47,6 +52,12 @@ Reference pages: what each part of Backpack **is**, and every setting it has.
 - [Real client IP (PROXY protocol)](real-client-ip.md)
 - [Per-tunnel limits](limits.md)
 - [TCP MSS clamp](mss-clamp.md)
+
+### Features
+- [Connection Test](connection-test.md) — every transport, tried for real between your servers
+- [Diagnostics](diagnostics.md) — Path analysis, Diagnosis and Report
+- [Built-in proxy](built-in-proxy.md) — SOCKS5 or HTTP at the tunnel's exit
+- [Assistant](assistant.md) — an AI reads your tunnels over MCP
 
 ### Monitoring
 - [Web panel](web-panel.md)

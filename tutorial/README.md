@@ -37,6 +37,11 @@ blocked one way — turn it round.
 | **[WSS / WSS Mux](websocket-tls.md)** | you want the tunnel to look like an ordinary HTTPS site | domain (for a real cert) |
 | **[xDi (ICMP)](xdi-icmp.md)** | TCP and UDP are both filtered but ping works | Linux, root |
 | **[IP Spoofing](ip-spoofing.md)** | the path blocks or counts by source address | Linux, root |
+| **[HTTPS: Native, XHTTP, Vision](https.md)** | only real HTTPS gets through | Linux, same build both ends |
+| **[Experimental: Sudoku, Ledger, Tide, Chameleon](experimental.md)** | the usual shapes are recognised and cut | same build both ends |
+| **[MASQUE](masque.md)** | you want a direct tunnel that looks like HTTP/3 | UDP, domain on Iran |
+| **[AmneziaWG](amneziawg.md)** | you want a private WireGuard-like link | Linux, root, UDP |
+| **[Kernel tunnels](kernel-tunnels.md)** | you want the kernel's speed and need no encryption | Linux, root |
 
 ## Also worth reading
 

@@ -127,6 +127,10 @@ Not a release yet: the version and date are set when it is tagged.
 - **Panel: cards and dialogs keep their size.** Manage, Connection test, Path
   analysis, the Assistant and every dialog that reads or lists something no
   longer grow or shrink as answers arrive or choices change; the inside scrolls.
+- **Documentation for what had none.** The READMEs list every transport and
+  feature, with new tutorials for HTTPS, the experimental transports, MASQUE,
+  kernel tunnels and AmneziaWG, and new pages for setup links, the Connection
+  Test, diagnostics, the Assistant, the built-in proxy and the command line.
 - **The panel is tidier.** The sections sit under the header on every page,
   grouped as the menu groups them. The server meters show in full on the
   Overview and on one line elsewhere, so a page starts near the top. Manage

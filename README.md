@@ -43,6 +43,49 @@
 
 ---
 
+# What's inside
+
+One binary, a terminal menu **and** a web panel. It tunnels in two directions:
+**reverse** (the kharej dials Iran) and **direct** (Iran dials the kharej and
+builds a private IP tunnel).
+
+## Transports
+
+| Family | Transports | Guide |
+|---|---|---|
+| TCP | TCP · TCP Mux · TCP + Stealth · TCP + PCK | [TCP](tutorial/tcp.md) · [Mux](tutorial/tcp-mux.md) · [Stealth](tutorial/tcp-stealth.md) · [PCK](tutorial/tcp-pck.md) |
+| UDP | UDP · UDP + KCP + FEC · UDP + QUIC | [UDP](tutorial/udp.md) · [KCP](tutorial/udp-kcp-fec.md) · [QUIC](tutorial/udp-quic.md) |
+| WebSocket | WS · WS Mux · WSS · WSS Mux | [WS](tutorial/websocket.md) · [WSS](tutorial/websocket-tls.md) |
+| HTTPS | Native · XHTTP · Vision | [HTTPS](tutorial/https.md) · [Vision](docs/vision-setup.md) |
+| ICMP | xDiRvs | [xDi](tutorial/xdi-icmp.md) |
+| Experimental | Sudoku · Ledger · Tide · Chameleon | [Experimental](tutorial/experimental.md) |
+| Direct | xDi · PCK · IP Spoofing · SNI Spoofing · GRE | [Direct tunnel](docs/l3-direct-tunnel.md) · [Direct PCK](tutorial/direct-pck.md) · [Spoofing](tutorial/ip-spoofing.md) |
+| Direct, over HTTP/3 | MASQUE | [MASQUE](tutorial/masque.md) |
+| Direct, native | AmneziaWG | [AmneziaWG](tutorial/amneziawg.md) |
+| Direct, kernel | FOU-GRE · GUE-IPIP · IPIP · SIT · xGRE (not encrypted) | [Kernel tunnels](tutorial/kernel-tunnels.md) |
+
+IP Spoofing and SNI Spoofing are set up from the menu only. On top, the TCP and
+WebSocket transports take [encryption](docs/encryption.md) (Stealth, Stealth+;
+Scrap on TCP), and TCP and TCP Mux take [Stripe](docs/speed.md).
+
+## Features
+
+| | |
+|---|---|
+| **[Web panel](docs/web-panel.md)** | live tunnel cards, add and edit, a terminal, on desktop and phone |
+| **[Connection Test](docs/connection-test.md)** | tries every transport between your two servers and ranks them |
+| **[Diagnostics](docs/diagnostics.md)** | why a route fails, what happened, and a report to send |
+| **[Setup links](docs/setup-links.md)** | set up the other server with one line |
+| **[Built-in proxy](docs/built-in-proxy.md)** | SOCKS5 or HTTP at the tunnel's exit, nothing else to install |
+| **[Assistant](docs/assistant.md)** | your AI reads the tunnels (MCP, read-only) |
+| **[Telegram bot](docs/telegram-bot.md) and [alerts](docs/alerts.md)** | know when something breaks |
+| **[Failover](docs/failover-load-balancing.md) and [fallback](docs/transport-fallback.md)** | another address or transport when one is blocked |
+| **[Backup](docs/backup-restore.md) and [updates](docs/updates.md)** | verified updates with rollback |
+| **[Managed servers](docs/managed-servers.md)** | both ends of a tunnel from one screen |
+| **[Command line](docs/command-line.md)** | the same jobs without the menu |
+
+---
+
 # Quick Start
 
 ## 1. Install
@@ -124,6 +167,12 @@ Then:
 
 **Manual** is there too: Iran IP, the same tunnel port, a name, the same token, the same preset.
 
+Or skip the menu, in one line:
+
+```bash
+sudo backpack addtunnel '<setup link>'
+```
+
 ---
 
 ## 4. Check the tunnel
@@ -148,7 +197,19 @@ Manage → Link Test
 
 Link Test measures the route over TCP, including latency, jitter and packet loss, and recommends a suitable transport.
 
-See [Choosing a transport](docs/choosing-a-transport.md).
+See [Choosing a transport](docs/choosing-a-transport.md), or run the [Connection Test](docs/connection-test.md) to try them all for real.
+
+---
+
+## 5. Open the web panel
+
+On the Iran server:
+
+```text
+sudo backpack → 5. Web Panel
+```
+
+See [Web Panel](docs/web-panel.md).
 
 ---
 
@@ -176,6 +237,15 @@ The `tutorial/` directory explains how to actually build a tunnel, step by step,
 * [WS / WS Mux](tutorial/websocket.md)
 * [WSS / WSS Mux](tutorial/websocket-tls.md)
 * [xDi / ICMP](tutorial/xdi-icmp.md)
+* [HTTPS: Native, XHTTP, Vision](tutorial/https.md)
+* [Experimental: Sudoku, Ledger, Tide, Chameleon](tutorial/experimental.md)
+
+### Direct tunnels
+
+* [Direct PCK](tutorial/direct-pck.md)
+* [MASQUE](tutorial/masque.md)
+* [AmneziaWG](tutorial/amneziawg.md)
+* [Kernel tunnels](tutorial/kernel-tunnels.md)
 
 ### Special deployments
 
@@ -203,6 +273,14 @@ The `tutorial/` directory explains how to actually build a tunnel, step by step,
 * [Direct layer-3 tunnel](docs/l3-direct-tunnel.md)
 * [Direct stream tunnel — removed in v2.0.0](docs/direct-tunnel.md)
 * [TCP + PCK](docs/tcp-pck.md)
+* [Direct PCK](docs/direct-pck.md)
+* [MASQUE carrier](docs/masque-carrier.md)
+* [Kernel tunnels](docs/kernel-tunnels.md)
+* [AmneziaWG](docs/amneziawg.md)
+* [Encryption](docs/encryption.md)
+* [Speed: Stripe](docs/speed.md)
+* [Vision setup](docs/vision-setup.md)
+* [Checking a heavily filtered path](docs/filtered-paths.md)
 * [IP Spoofing](docs/ip-spoofing.md)
 * [Port mappings](docs/port-mappings.md)
 * [Forwarded UDP](docs/forwarded-udp.md)
@@ -214,6 +292,12 @@ The `tutorial/` directory explains how to actually build a tunnel, step by step,
 
 * [Installation](docs/install.md)
 * [CLI menu](docs/cli-menu.md)
+* [Command line](docs/command-line.md)
+* [Setup links](docs/setup-links.md)
+* [Connection Test](docs/connection-test.md)
+* [Diagnostics](docs/diagnostics.md)
+* [Built-in proxy](docs/built-in-proxy.md)
+* [Assistant (MCP)](docs/assistant.md)
 * [Server layout](docs/server-layout.md)
 * [Web Panel](docs/web-panel.md)
 * [Web Panel screens](docs/web-panel-screens.md)

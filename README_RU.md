@@ -43,6 +43,49 @@
 
 ---
 
+# Что внутри
+
+Один бинарный файл, меню в терминале **и** веб-панель. Туннель строится в двух
+направлениях: **reverse** (зарубежный сервер подключается к иранскому) и
+**direct** (иранский подключается к зарубежному и создаёт частный IP-туннель).
+
+## Транспорты
+
+| Семейство | Транспорты | Руководство |
+|---|---|---|
+| TCP | TCP · TCP Mux · TCP + Stealth · TCP + PCK | [TCP](tutorial/tcp.md) · [Mux](tutorial/tcp-mux.md) · [Stealth](tutorial/tcp-stealth.md) · [PCK](tutorial/tcp-pck.md) |
+| UDP | UDP · UDP + KCP + FEC · UDP + QUIC | [UDP](tutorial/udp.md) · [KCP](tutorial/udp-kcp-fec.md) · [QUIC](tutorial/udp-quic.md) |
+| WebSocket | WS · WS Mux · WSS · WSS Mux | [WS](tutorial/websocket.md) · [WSS](tutorial/websocket-tls.md) |
+| HTTPS | Native · XHTTP · Vision | [HTTPS](tutorial/https.md) · [Vision](docs/vision-setup.md) |
+| ICMP | xDiRvs | [xDi](tutorial/xdi-icmp.md) |
+| Экспериментальные | Sudoku · Ledger · Tide · Chameleon | [Experimental](tutorial/experimental.md) |
+| Direct | xDi · PCK · IP Spoofing · SNI Spoofing · GRE | [Direct tunnel](docs/l3-direct-tunnel.md) · [Direct PCK](tutorial/direct-pck.md) · [Spoofing](tutorial/ip-spoofing.md) |
+| Direct поверх HTTP/3 | MASQUE | [MASQUE](tutorial/masque.md) |
+| Direct, собственный протокол | AmneziaWG | [AmneziaWG](tutorial/amneziawg.md) |
+| Direct, средствами ядра | FOU-GRE · GUE-IPIP · IPIP · SIT · xGRE (без шифрования) | [Kernel tunnels](tutorial/kernel-tunnels.md) |
+
+IP Spoofing и SNI Spoofing настраиваются только из меню. Для транспортов TCP и
+WebSocket можно добавить [шифрование](docs/encryption.md) (Stealth, Stealth+;
+Scrap — для TCP), а для TCP и TCP Mux — [Stripe](docs/speed.md).
+
+## Возможности
+
+| | |
+|---|---|
+| **[Веб-панель](docs/web-panel.md)** | карточки туннелей в реальном времени, создание и изменение, терминал; на компьютере и телефоне |
+| **[Connection Test](docs/connection-test.md)** | проверяет все транспорты между вашими серверами и сравнивает их |
+| **[Диагностика](docs/diagnostics.md)** | почему маршрут не работает, что происходило, и отчёт для отправки |
+| **[Setup Link](docs/setup-links.md)** | второй сервер настраивается одной строкой |
+| **[Встроенный прокси](docs/built-in-proxy.md)** | SOCKS5 или HTTP на выходе туннеля, без дополнительных программ |
+| **[Ассистент](docs/assistant.md)** | ваш ИИ читает состояние туннелей (MCP, только чтение) |
+| **[Telegram-бот](docs/telegram-bot.md) и [оповещения](docs/alerts.md)** | сообщают, когда что-то сломалось |
+| **[Failover](docs/failover-load-balancing.md) и [fallback](docs/transport-fallback.md)** | другой адрес или транспорт, если один заблокирован |
+| **[Резервные копии](docs/backup-restore.md) и [обновления](docs/updates.md)** | проверяемые обновления с откатом |
+| **[Управляемые серверы](docs/managed-servers.md)** | оба конца туннеля с одного экрана |
+| **[Командная строка](docs/command-line.md)** | те же задачи без меню |
+
+---
+
 # Быстрый старт
 
 ## 1. Установка
@@ -124,6 +167,12 @@ sudo backpack
 
 Есть и вариант **Manual**: IP иранского сервера, тот же порт туннеля, имя, тот же токен и тот же пресет.
 
+Или без меню, одной строкой:
+
+```bash
+sudo backpack addtunnel '<setup link>'
+```
+
 ---
 
 ## 4. Проверка туннеля
@@ -148,7 +197,19 @@ Manage → Link Test
 
 Link Test измеряет маршрут по TCP, включая задержку, джиттер и потерю пакетов, и рекомендует подходящий транспорт.
 
-Подробнее: [Choosing a transport](docs/choosing-a-transport.md).
+Подробнее: [Choosing a transport](docs/choosing-a-transport.md). Чтобы проверить все транспорты на деле, запустите [Connection Test](docs/connection-test.md).
+
+---
+
+## 5. Веб-панель
+
+На иранском сервере:
+
+```text
+sudo backpack → 5. Web Panel
+```
+
+Подробнее: [Web Panel](docs/web-panel.md).
 
 ---
 
@@ -178,6 +239,15 @@ BackPack намеренно разделяет **руководства по н�
 * [WS / WS Mux](tutorial/websocket.md)
 * [WSS / WSS Mux](tutorial/websocket-tls.md)
 * [xDi / ICMP](tutorial/xdi-icmp.md)
+* [HTTPS: Native, XHTTP, Vision](tutorial/https.md)
+* [Экспериментальные: Sudoku, Ledger, Tide, Chameleon](tutorial/experimental.md)
+
+### Direct-туннели
+
+* [Direct PCK](tutorial/direct-pck.md)
+* [MASQUE](tutorial/masque.md)
+* [AmneziaWG](tutorial/amneziawg.md)
+* [Kernel tunnels](tutorial/kernel-tunnels.md) — туннели ядра Linux
 
 ### Особые сценарии
 
@@ -205,6 +275,14 @@ BackPack намеренно разделяет **руководства по н�
 * [Direct layer-3 tunnel](docs/l3-direct-tunnel.md) — прямой туннель третьего уровня
 * [Direct stream tunnel — removed in v2.0.0](docs/direct-tunnel.md) — прямой потоковый туннель, удалён в v2.0.0
 * [TCP + PCK](docs/tcp-pck.md)
+* [Direct PCK](docs/direct-pck.md)
+* [MASQUE carrier](docs/masque-carrier.md) — носитель MASQUE
+* [Kernel tunnels](docs/kernel-tunnels.md) — туннели ядра
+* [AmneziaWG](docs/amneziawg.md)
+* [Encryption](docs/encryption.md) — шифрование
+* [Speed: Stripe](docs/speed.md) — скорость
+* [Vision setup](docs/vision-setup.md) — настройка Vision
+* [Checking a heavily filtered path](docs/filtered-paths.md) — сильно фильтруемый маршрут
 * [IP Spoofing](docs/ip-spoofing.md)
 * [Port mappings](docs/port-mappings.md) — сопоставление портов
 * [Forwarded UDP](docs/forwarded-udp.md)
@@ -216,6 +294,12 @@ BackPack намеренно разделяет **руководства по н�
 
 * [Installation](docs/install.md) — установка
 * [CLI menu](docs/cli-menu.md) — меню CLI
+* [Command line](docs/command-line.md) — командная строка
+* [Setup links](docs/setup-links.md) — ссылки настройки
+* [Connection Test](docs/connection-test.md) — проверка соединения
+* [Diagnostics](docs/diagnostics.md) — диагностика
+* [Built-in proxy](docs/built-in-proxy.md) — встроенный прокси
+* [Assistant (MCP)](docs/assistant.md) — ассистент
 * [Server layout](docs/server-layout.md) — расположение файлов на сервере
 * [Web Panel](docs/web-panel.md) — веб-панель
 * [Web Panel screens](docs/web-panel-screens.md) — экраны веб-панели
