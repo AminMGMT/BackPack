@@ -5,7 +5,7 @@
 /* ================= toast ================= */
 .toastZ{position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);z-index:140;
   display:flex;align-items:center;gap:10px;max-width:min(440px,calc(100vw - 32px));
-  padding:11px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--ln2);
+  padding:12px 12px;border-radius:14px;background:var(--s1);border:1px solid var(--ln2);
   box-shadow:var(--lift);opacity:0;pointer-events:none;
   transition:opacity .26s ease,transform .32s var(--spring)}
 .toastZ.on{opacity:1;transform:translate(-50%,0)}
@@ -30,26 +30,26 @@
 .cfZ.on .veilZ{opacity:1}
 body[data-t="light"] .cfZ .veilZ{background:rgba(10,10,10,.34)}
 .boxZ{position:relative;width:min(392px,100%);background:var(--s1);border:1px solid var(--ln2);
-  border-radius:19px;box-shadow:var(--lift);padding:20px 20px 16px;text-align:center;
+  border-radius:18px;box-shadow:var(--lift);padding:20px 20px 16px;text-align:center;
   transform:scale(.95);opacity:0;transition:transform .32s var(--spring),opacity .24s ease}
 .cfZ.on .boxZ{transform:none;opacity:1}
-.boxZ .icZ{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin:0 auto 14px;
+.boxZ .icZ{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;
   border:1px solid var(--ln2);color:var(--tx2)}
 .boxZ .icZ svg{width:21px;height:21px}
 .boxZ.danger .icZ{border-color:color-mix(in srgb,var(--er) 45%,transparent);color:var(--er);
   background:color-mix(in srgb,var(--er) 8%,transparent)}
-.boxZ h2{font-size:15.5px;font-weight:600;letter-spacing:0;line-height:1.4}
+.boxZ h2{font-size:15.5px;font-weight:500;letter-spacing:0;line-height:1.4}
 .boxZ h2 q{quotes:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
-.boxZ p{font-size:12px;color:var(--mu);line-height:1.65;margin:9px auto 0;max-width:38ch}
-.boxZ .listZ{margin:14px 0 0;text-align:left;border:1px solid var(--ln);border-radius:12px;
+.boxZ p{font-size:12px;color:var(--mu);line-height:1.65;margin:8px auto 0;max-width:38ch}
+.boxZ .listZ{margin:12px 0 0;text-align:left;border:1px solid var(--ln);border-radius:12px;
   background:var(--s2);overflow:hidden}
-.boxZ .listZ div{display:flex;align-items:center;gap:9px;padding:9px 12px;font-size:11.5px;color:var(--tx2);
+.boxZ .listZ div{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:11.5px;color:var(--tx2);
   border-bottom:1px solid var(--ln)}
 .boxZ .listZ div:last-child{border-bottom:0}
-.boxZ .listZ svg{width:13px;height:13px;color:var(--dim);flex:none}
+.boxZ .listZ svg{width:16px;height:16px;color:var(--dim);flex:none}
 .boxZ .listZ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
-.boxZ .actZ{display:flex;gap:8px;margin-top:17px}
-.boxZ .actZ button{flex:1;font:inherit;font-size:12.5px;font-weight:640;padding:11px 0;border-radius:12px;
+.boxZ .actZ{display:flex;gap:8px;margin-top:16px}
+.boxZ .actZ button{flex:1;font:inherit;font-size:12.5px;font-weight:500;padding:12px 0;border-radius:12px;
   cursor:pointer;border:1px solid var(--ln2);background:transparent;color:var(--tx);
   transition:background .2s ease,opacity .2s ease}
 .boxZ .actZ button:hover{background:var(--sunk)}
@@ -58,15 +58,15 @@ body[data-t="light"] .cfZ .veilZ{background:rgba(10,10,10,.34)}
 .boxZ.danger .actZ button.go{background:var(--er);color:#ffffff}
 .boxZ .escZ{margin-top:12px;font-size:10.5px;color:var(--faint)}
 /* The field of askBox: one line, with what is wrong with it said under it. */
-.boxZ .inpZ{margin-top:15px;text-align:left}
-.boxZ .inpZ label{display:block;font-size:11.5px;color:var(--mu);margin-bottom:6px;font-weight:550}
+.boxZ .inpZ{margin-top:16px;text-align:left}
+.boxZ .inpZ label{display:block;font-size:11.5px;color:var(--mu);margin-bottom:6px;font-weight:500}
 .boxZ .inZ{width:100%;box-sizing:border-box;background:var(--field);border:1px solid var(--ln);border-radius:10px;
   padding:10px 12px;font:inherit;font-size:13px;color:var(--tx);outline:0;transition:border-color .22s ease;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .boxZ .inZ:hover{border-color:var(--ln2)}
 .boxZ .inZ:focus{border-color:var(--ln3)}
 .boxZ .erZ{min-height:16px;margin-top:6px;font-size:11px;color:var(--er);line-height:1.5}
-.boxZ .escZ kbd{font:inherit;font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--sunk);
+.boxZ .escZ kbd{font:inherit;font-size:9.5px;padding:1px 4px;border-radius:4px;background:var(--sunk);
   border:1px solid var(--ln2);color:var(--mu)}
 
 @media (prefers-reduced-motion:reduce){.toastZ.run .life i{animation-duration:.01s}}
@@ -76,8 +76,8 @@ body[data-t="light"] .cfZ .veilZ{background:rgba(10,10,10,.34)}
  * Both measurements a tunnel can have refuse when the panel does not know which
  * server holds its other end, and the remedy is two screens away — so the
  * refusal carries it. One button, and the toast stays long enough to decide. */
-.tact{flex:none;margin-left:2px;height:26px;padding:0 11px;border-radius:8px;cursor:pointer;
-  font:inherit;font-size:11.5px;font-weight:640;letter-spacing:0;
+.tact{flex:none;margin-left:2px;height:26px;padding:0 12px;border-radius:8px;cursor:pointer;
+  font:inherit;font-size:11.5px;font-weight:500;letter-spacing:0;
   border:1px solid color-mix(in srgb,var(--tx) 26%,transparent);
   background:color-mix(in srgb,var(--tx) 12%,transparent);color:var(--tx);
   transition:background .18s ease,border-color .18s ease}

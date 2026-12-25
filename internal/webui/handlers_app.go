@@ -52,8 +52,8 @@ var manifestJSON = []byte(`{
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#08090b",
-  "theme_color": "#08090b",
+  "background_color": "#141415",
+  "theme_color": "#141415",
   "categories": ["utilities", "productivity"],
   "icons": [
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -83,7 +83,7 @@ var serviceWorkerJS []byte
 // iconSVG is the header's backpack mark on the panel's dark ground, as a file.
 var iconSVG = []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#08090b"/>
+    <stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#141415"/>
   </linearGradient></defs>
   <rect width="128" height="128" rx="30" fill="url(#g)"/>
   <g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">

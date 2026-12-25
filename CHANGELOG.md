@@ -89,16 +89,15 @@ Not a release yet: the version and date are set when it is tagged.
   gathers Settings, Maintenance, Health check, Alerts and Support, with its own
   tools under *Tunnels*, *Watch* and *This server*. Tunnel cards are all one
   width, and the traffic limit has its own icon instead of a second pencil.
-- **The panel looks fresher, in the same style.** One corner radius for every
-  card, cards lit from above with a soft shadow, brighter secondary text in both
-  themes, larger figures, meters in the accent colour and a header the page
-  blurs under. Opening Logs, Statistics or Edit no longer changes the colours
-  of the page behind.
-- **A redesign of the panel's surface.** The header and the section menu are as
-  wide as the cards under them, with a pill that slides to the section you
-  pick. Each meter is a card of its own with a smooth line of its recent
-  readings, controls are round, the page has a soft light over a fine grid of
-  dots, and a card lights where the pointer is. The sign-in page matches.
+- **A quieter, sharper panel.** One graphite ramp in the dark theme and a plain
+  one in the light, with no washes, glows or coloured shadows; two weights of
+  type, corners sized to what they are on, and spacing on one scale. The header
+  and the section menu are as wide as the cards under them. The four server
+  readings are plain figures, and download and upload share one mirrored chart,
+  drawn on one scale. A tunnel card joins its Iran and kharej addresses with a
+  line that is whole while the tunnel is up. Labels are in sentence case, and
+  the sign-in pages match. Worked through with the
+  [unslop](https://github.com/heydamir/unslop) guide.
 - **Add tunnel, every transport and carrier.** AmneziaWG and the kernel methods
   showed an empty form for about twenty seconds on a server without a public
   address of its own, then put "-" in the address field; they open at once now.

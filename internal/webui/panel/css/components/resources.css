@@ -1,28 +1,32 @@
-/* CPU, memory, disk, swap and the two rates: one card each. */
+/* This server: four numbers, and one chart of what is moving through it. */
 .RZ{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.RZ .t4{background:var(--glass);border:1px solid var(--ln);border-top-color:var(--glass-edge);
-  border-radius:var(--r-card);box-shadow:var(--glass-lift);padding:16px 18px 14px;
-  display:flex;flex-direction:column;gap:11px;min-width:0}
-.RZ .head6{display:flex;align-items:center;gap:9px}
-.RZ .mark{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;flex:none;
-  color:var(--sc,var(--ac));background:color-mix(in srgb,var(--sc,var(--ac)) 13%,transparent)}
-.RZ .mark svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.RZ .k{font-size:12.5px;color:var(--mu);font-weight:560}
-.RZ .v{font-size:40px;font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1}
-.RZ .v em{font-style:normal;font-size:14px;letter-spacing:0;color:var(--mu);font-weight:560;margin-left:3px}
-.RZ .trend{margin-left:auto;font-size:10.5px;font-weight:620;padding:2px 8px;border-radius:999px;
-  background:var(--sunk);color:var(--mu)}
-.RZ .trend:empty{display:none}
-.RZ .trend.up{color:var(--wr);background:color-mix(in srgb,var(--wr) 13%,transparent)}
-.RZ .spark{position:relative;height:44px;margin-right:4px}
-.RZ .spark svg{display:block;width:100%;height:100%;overflow:visible}
-.RZ .spark path{stroke:none}   /* the ground under the line has no edge of its own */
-.RZ .spark path.ln{fill:none;stroke:var(--sc,var(--ac));stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.RZ .spark .s0{stop-color:var(--sc,var(--ac));stop-opacity:.3}
-.RZ .spark .s1{stop-color:var(--sc,var(--ac));stop-opacity:0}
-.RZ .spark i{position:absolute;right:-4px;width:8px;height:8px;margin-top:-4px;border-radius:50%;
-  background:var(--sc,var(--ac));box-shadow:0 0 0 4px color-mix(in srgb,var(--sc,var(--ac)) 22%,transparent)}
-.RZ .t4.over{--sc:var(--wr)}
-.RZ .s{font-size:11.5px;color:var(--dim)}
+.RZ .t4{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-card);box-shadow:var(--glass-lift);
+  padding:16px 20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.RZ .k{font-size:13px;color:var(--mu)}
+.RZ .v{font-size:32px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+.RZ .v em{font-style:normal;font-size:14px;color:var(--mu);margin-left:2px}
+.RZ .s{font-size:12px;color:var(--dim)}
+.RZ .t4.over .v,.RZ .t4.over .v em{color:var(--wr)}
+
+/* The one bright thing on the overview: download above the line, upload below
+   it, both on one scale, so which way the server is busy is read at a glance. */
+.traffic{margin-top:12px;background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-card);
+  box-shadow:var(--glass-lift);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.traffic .tf-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 24px}
+.traffic .tf-title{font-size:13px;color:var(--mu);margin-right:auto}
+.traffic .tf-side{display:inline-flex;align-items:baseline;gap:8px;font-size:12px;color:var(--mu)}
+.traffic .tf-side i{width:8px;height:8px;border-radius:2px;background:var(--ac);align-self:center}
+.traffic .tf-side.up i{background:var(--mu)}
+.traffic .tf-side b{font-size:28px;font-weight:500;color:var(--tx);font-variant-numeric:tabular-nums;line-height:1}
+.traffic .tf-side em{font-style:normal;font-size:13px;color:var(--mu);margin-left:2px}
+.traffic .tf-plot{height:176px}
+.traffic svg{display:block;width:100%;height:100%;overflow:visible}
+.traffic path{stroke:none}
+.traffic path.grid{stroke:var(--ln);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
+.traffic path.zero{stroke:var(--ln2)}
+.traffic path.line{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.traffic .dn.line{stroke:var(--ac)}  .traffic .dn.area{fill:var(--ac);fill-opacity:.14}
+.traffic .up.line{stroke:var(--mu)}  .traffic .up.area{fill:var(--mu);fill-opacity:.12}
+.traffic .s{font-size:12px;color:var(--dim)}
 
 @container pg (max-width:900px){ .RZ{grid-template-columns:repeat(2,minmax(0,1fr))} }

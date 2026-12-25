@@ -14,9 +14,9 @@
    content and read as the alerts panel the header already has. They are pills
    now: the same information, one line, and the page starts with what it is for.
 */
-.panel .ov-bar{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 16px}
-.panel .ov-pill{font:inherit;display:inline-flex;align-items:center;gap:7px;
-  font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:10px;
+.panel .ov-bar{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px}
+.panel .ov-pill{font:inherit;display:inline-flex;align-items:center;gap:8px;
+  font-size:11.5px;font-weight:500;padding:8px 12px;border-radius:10px;
   border:1px solid var(--ln);background:var(--s2);color:var(--tx2);cursor:pointer;
   animation:ov-in .38s var(--spring) both;animation-delay:calc(var(--i,0) * 40ms);
   transition:background .18s ease,border-color .18s ease}
@@ -35,18 +35,18 @@
 .panel .tk{border:1px solid var(--ln);border-top-color:var(--glass-edge);
   border-radius:var(--r-card);background:var(--glass);
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
-  padding:18px 18px 14px;position:relative;overflow:hidden;
+  padding:16px 16px 12px;position:relative;overflow:hidden;
   animation:ov-in .5s var(--spring) both}
 .panel .tk>*{position:relative}
 
 .panel .tk-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .panel .tk-tot{min-width:0}
-.panel .tk-num{display:block;font-size:38px;font-weight:600;letter-spacing:-.045em;
+.panel .tk-num{display:block;font-size:38px;font-weight:500;
   line-height:1;font-variant-numeric:tabular-nums}
-.panel .tk-cap{display:block;font-size:11.5px;color:var(--dim);margin-top:7px}
+.panel .tk-cap{display:block;font-size:11.5px;color:var(--dim);margin-top:8px}
 .panel .tk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.panel .tk-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;
-  padding:5px 10px;border-radius:9px;border:1px solid var(--ln);background:var(--s2);color:var(--tx2)}
+.panel .tk-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;
+  padding:4px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--s2);color:var(--tx2)}
 .panel .tk-chip.ghost{color:var(--mu);background:transparent}
 .panel .tk-chip i{width:6px;height:6px;border-radius:2px;flex:none}
 .panel .tk-chip i.up{background:var(--spark)}
@@ -54,14 +54,14 @@
 
 /* Sent against received, as one bar. Two numbers side by side are two numbers;
    one bar is the ratio, which is the thing being asked. */
-.panel .tk-split{display:flex;gap:3px;height:5px;margin:15px 0 16px}
+.panel .tk-split{display:flex;gap:4px;height:5px;margin:16px 0 16px}
 .panel .tk-split i{border-radius:3px;width:var(--w);animation:tk-grow .7s var(--spring) both .12s}
 .panel .tk-split i.up{background:var(--spark)}
 .panel .tk-split i.dn{background:var(--ln2)}
 @keyframes tk-grow{from{width:0}to{width:var(--w)}}
 
 /* A month, one column a day, filling left to right in the order they happened. */
-.panel .tk-days{display:flex;align-items:flex-end;gap:3px;height:64px}
+.panel .tk-days{display:flex;align-items:flex-end;gap:4px;height:64px}
 .panel .tk-days i{flex:1;min-width:2px;border-radius:2px 2px 1px 1px;height:var(--h);
   background:var(--spark);
   opacity:.55;transform-origin:bottom;
@@ -74,8 +74,8 @@
 
 .panel .tk-axis{display:flex;margin-top:8px;font-size:10.5px;color:var(--dim)}
 .panel .tk-axis .sp{flex:1}
-.panel .tk-empty{font-size:11.5px;color:var(--dim);line-height:1.6;padding:14px 0 4px}
-.panel .tk-empty b{color:var(--tx2);font-weight:600}
+.panel .tk-empty{font-size:11.5px;color:var(--dim);line-height:1.6;padding:12px 0 4px}
+.panel .tk-empty b{color:var(--tx2);font-weight:500}
 
 /* ---- the traffic pair ----------------------------------------------------
    One figure and its breakdown are one thought. They used to be a page apart,
@@ -84,13 +84,13 @@
 
 /* ---- who wrote it -------------------------------------------------------- */
 .panel .ov-foot{display:flex;flex-direction:column;align-items:center;gap:8px;
-  margin:26px 0 6px;opacity:.75}
-.panel .ov-links{display:flex;gap:14px}
-.panel .ov-links a{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;
+  margin:24px 0 6px;opacity:.75}
+.panel .ov-links{display:flex;gap:12px}
+.panel .ov-links a{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;
   color:var(--dim);border:1px solid var(--ln);transition:color .18s ease,border-color .18s ease}
 .panel .ov-links a:hover{color:var(--tx);border-color:var(--ln2)}
-.panel .ov-links svg{width:15px;height:15px;fill:none;stroke:currentColor;
-  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.panel .ov-links svg{width:16px;height:16px;fill:none;stroke:currentColor;
+  stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .panel .ov-by{font-size:10.5px;color:var(--dim);text-decoration:none}
 .panel .ov-by:hover{color:var(--tx2);text-decoration:underline}
 
@@ -119,7 +119,7 @@
  * absent), and a height that fits today's list is a height that is wrong the
  * first time one changes. */
 .panel .ov-srv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:14px;align-items:stretch}
+  gap:12px;align-items:stretch}
 /* The traffic has the row to itself: the figure is the largest thing on the
    page and the month of bars under it is the widest, and squeezing both into a
    column made each of them worse. The pair below take half the width each, so
@@ -145,16 +145,16 @@
 /* Centred, not top-aligned: the cell is as tall as the facts beside it now, and
    content pinned to the top of it reads as a button that failed to fill. */
 .panel .qa{display:flex;gap:10px;align-items:center;text-align:left;background:var(--glass);
-  border:0;padding:12px 13px;min-width:0;cursor:pointer;color:inherit;font:inherit;
+  border:0;padding:12px 12px;min-width:0;cursor:pointer;color:inherit;font:inherit;
   text-decoration:none;transition:background .15s}
 .panel .qa:hover{background:var(--s2)}
 .panel .qa:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
 .panel .qa-ic{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;
-  border-radius:9px;background:var(--s2);color:var(--tx2)}
+  border-radius:8px;background:var(--s2);color:var(--tx2)}
 .panel .qa:hover .qa-ic{background:var(--s3,var(--s1));color:var(--tx)}
 .panel .qa-ic .ic{width:15px;height:15px}
 .panel .qa-tx{min-width:0}
-.panel .qa-tx b{display:block;font-size:12.5px;font-weight:640;
+.panel .qa-tx b{display:block;font-size:12.5px;font-weight:500;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel .qa-tx span{display:block;font-size:10.5px;color:var(--dim);margin-top:2px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -185,7 +185,7 @@
 .panel a.sc:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .panel .sc img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;
   background:var(--s2)}
-.panel .sc-tag{margin-top:auto;padding:7px 11px;font-size:10px;font-weight:600;
+.panel .sc-tag{margin-top:auto;padding:8px 12px;font-size:10px;font-weight:500;
   color:var(--dim);border-top:1px solid var(--ln)}
 
 /* Narrower, the square stays beside the traffic and the actions and the facts
@@ -212,12 +212,12 @@
 .panel .ov-srv .ov-facts>:last-child:nth-child(odd){grid-column:1/-1}
 @container pg (max-width:1000px){ .panel .ov-facts{grid-template-columns:repeat(2,1fr)} }
 @container pg (max-width:430px){ .panel .ov-facts{grid-template-columns:1fr} }
-.panel .ov-fact{background:var(--glass);padding:12px 15px;min-width:0}
-.panel .ov-fact span{display:block;font-size:12px;font-weight:620;letter-spacing:0;color:var(--dim);
+.panel .ov-fact{background:var(--glass);padding:12px 16px;min-width:0}
+.panel .ov-fact span{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim);
   /* One line, like the value under it: a label that wrapped at one width made
      its row, and so the whole block, taller there than at the next. */
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.panel .ov-fact b{display:block;font-size:12.5px;font-weight:600;margin-top:4px;
+.panel .ov-fact b{display:block;font-size:12.5px;font-weight:500;margin-top:4px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Once the page has settled, a repaint is a value changing — not the page

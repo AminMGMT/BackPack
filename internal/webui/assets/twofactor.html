@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#08090b">
+<meta name="theme-color" content="#141415">
 <link rel="manifest" href="__BASE_PATH__/manifest.json">
 <link rel="icon" href="__BASE_PATH__/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="__BASE_PATH__/icons/apple-touch-icon.png">
@@ -27,7 +27,7 @@
       document.body.dataset.t=t;
       if(a && a!=='none') document.body.dataset.accent=a;
       var m=document.querySelector('meta[name="theme-color"]');
-      if(m) m.setAttribute('content', t==='light' ? '#f3f4f7' : '#08090b');
+      if(m) m.setAttribute('content', t==='light' ? '#fafafa' : '#141415');
     });
   })();
 </script>
@@ -36,21 +36,21 @@
      (panel/css/tokens.css, accent.css, screens/monitor.css). */
   *{box-sizing:border-box;margin:0;padding:0}
   button,input{font:inherit;color:inherit}
-  svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   [hidden]{display:none!important}
   :root{--ok:#22c55e;--wr:#f59e0b;--er:#ef4444;--spring:cubic-bezier(.22,1,.36,1)}
   body[data-t="dark"]{--ok:#4cc38a;--wr:#e5a33d;--er:#e5484d}
   body[data-t="light"]{--ok:#16a34a;--wr:#b45309;--er:#dc2626}
   body[data-t="dark"]{
-    --bg:#08090b;--s1:#111216;--s2:#17191e;--s3:#20222a;
+    --bg:#141415;--s1:#19191b;--s2:#1e1e20;--s3:#262628;
     --ln:rgba(255,255,255,.075);--ln2:rgba(255,255,255,.14);--ln3:rgba(255,255,255,.3);
-    --tx:#f6f7f9;--tx2:#d9dbe1;--mu:#a0a3ad;--dim:#7b7e88;--faint:#464952;
-    --sunk:rgba(255,255,255,.055);--field:#0b0c0f;}
+    --tx:#ededed;--tx2:#d4d4d6;--mu:#a1a1a6;--dim:#85858b;--faint:#4a4a4f;
+    --sunk:rgba(255,255,255,.055);--field:#0f0f10;}
   body[data-t="light"]{
-    --bg:#f3f4f7;--s1:#ffffff;--s2:#fafbfc;--s3:#f1f2f5;
-    --ln:rgba(16,20,40,.09);--ln2:rgba(16,20,40,.16);--ln3:rgba(16,20,40,.32);
-    --tx:#0d0e12;--tx2:#2c2f37;--mu:#585c66;--dim:#747884;--faint:#bfc2ca;
-    --sunk:rgba(16,20,40,.045);--field:#ffffff;}
+    --bg:#fafafa;--s1:#ffffff;--s2:#fafafa;--s3:#f4f4f5;
+    --ln:rgba(23,23,23,.09);--ln2:rgba(23,23,23,.16);--ln3:rgba(23,23,23,.32);
+    --tx:#171717;--tx2:#333333;--mu:#525252;--dim:#737373;--faint:#c4c4c8;
+    --sunk:rgba(23,23,23,.045);--field:#ffffff;}
   /* The signal accent marks live readings in the panel; this page has none,
      so it leaves the mark and the button in the ramp. */
   body{--ac:var(--tx);--ac-on:var(--bg)}
@@ -75,56 +75,56 @@
 
 
   /* The card: a raised surface with a hairline, as the panel's dialogs are. */
-  .card{position:relative;z-index:1;width:min(360px,100%);border-radius:20px;overflow:hidden;
+  .card{position:relative;z-index:1;width:min(360px,100%);border-radius:16px;overflow:hidden;
     background:var(--s1);border:1px solid var(--ln2);
-    box-shadow:0 24px 64px -24px rgba(0,0,0,.6);
+    box-shadow:none;
     animation:rise .55s var(--spring) both}
-  body[data-t="light"] .card{box-shadow:0 8px 24px rgba(0,0,0,.06)}
+  body[data-t="light"] .card{box-shadow:none}
   @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
 
-  .top{display:flex;flex-direction:column;align-items:center;padding:30px 24px 20px;text-align:center}
-  .mk{width:46px;height:46px;border-radius:15px;background:var(--ac);color:var(--ac-on);
-    display:grid;place-items:center;margin-bottom:14px}
-  .mk svg{width:22px;height:22px;stroke-width:1.6}
-  h1{font-size:20px;font-weight:600}
+  .top{display:flex;flex-direction:column;align-items:center;padding:32px 24px 20px;text-align:center}
+  .mk{width:46px;height:46px;border-radius:14px;background:var(--ac);color:var(--ac-on);
+    display:grid;place-items:center;margin-bottom:12px}
+  .mk svg{width:22px;height:22px;stroke-width:1.5}
+  h1{font-size:20px;font-weight:500}
   .sub{font-size:12.5px;color:var(--dim);margin-top:4px;line-height:1.5}
 
-  form{display:flex;flex-direction:column;gap:10px;padding:0 24px 22px}
-  label.lb{font-size:12px;color:var(--mu);font-weight:550}
+  form{display:flex;flex-direction:column;gap:10px;padding:0 24px 24px}
+  label.lb{font-size:12px;color:var(--mu);font-weight:500}
   .field{position:relative;display:flex;align-items:center}
-  input{width:100%;height:44px;padding:0 44px 0 13px;font-size:14px;color:var(--tx);
-    background:var(--field);border:1px solid var(--ln);border-radius:11px;outline:0;
+  input{width:100%;height:44px;padding:0 44px 0 12px;font-size:14px;color:var(--tx);
+    background:var(--field);border:1px solid var(--ln);border-radius:10px;outline:0;
     transition:border-color .22s ease,box-shadow .22s ease}
   input::placeholder{color:var(--faint)}
   input:hover{border-color:var(--ln2)}
-  input:focus{border-color:var(--ln3);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 16%,transparent)}
+  input:focus{border-color:var(--ln3);box-shadow:none}
   input:focus-visible{outline:0}
-  .toggle{position:absolute;right:5px;width:34px;height:34px;border-radius:9px;border:0;cursor:pointer;
+  .toggle{position:absolute;right:5px;width:34px;height:34px;border-radius:8px;border:0;cursor:pointer;
     background:transparent;color:var(--mu);display:grid;place-items:center;transition:background .22s ease,color .22s ease}
   .toggle:hover{background:var(--sunk);color:var(--tx)}
   .toggle svg{width:16px;height:16px}
-  input.code{padding:0 13px;text-align:center;font-size:20px;letter-spacing:.32em;font-variant-numeric:tabular-nums}
-  input.code::placeholder{letter-spacing:.32em}
+  input.code{padding:0 12px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+  input.code::placeholder{}
   .hint{font-size:11.5px;color:var(--dim);text-align:center;line-height:1.5;margin-top:2px}
   .err{display:none;align-items:center;gap:8px;font-size:12px;color:var(--er);line-height:1.45}
-  .err svg{width:14px;height:14px;flex:none}
+  .err svg{width:16px;height:16px;flex:none}
   html[data-state="wrong"] .err{display:flex}
   html[data-state="wrong"] input{border-color:color-mix(in srgb,var(--er) 55%,transparent)}
-  .go{height:44px;margin-top:4px;border-radius:11px;border:1px solid transparent;cursor:pointer;
-    background:var(--ac);color:var(--ac-on);font-size:13.5px;font-weight:600;
+  .go{height:44px;margin-top:4px;border-radius:10px;border:1px solid transparent;cursor:pointer;
+    background:var(--ac);color:var(--ac-on);font-size:13.5px;font-weight:500;
     display:flex;align-items:center;justify-content:center;gap:8px;
     transition:opacity .2s ease,transform .2s var(--spring)}
   .go:hover{opacity:.9}
   .go:active{transform:scale(.985)}
-  .go svg{width:15px;height:15px}
+  .go svg{width:16px;height:16px}
 
-  .foot{border-top:1px solid var(--ln);padding:13px 24px 15px;text-align:center;
+  .foot{border-top:1px solid var(--ln);padding:12px 24px 16px;text-align:center;
     background:var(--s2);font-size:11px;color:var(--dim);line-height:1.6}
-  .foot b{color:var(--tx2);font-weight:600}
+  .foot b{color:var(--tx2);font-weight:500}
   .foot a{color:inherit}
 
   html[dir="rtl"] .toggle{right:auto;left:5px}
-  html[dir="rtl"] input{padding:0 13px 0 44px}
+  html[dir="rtl"] input{padding:0 12px 0 44px}
   html[dir="rtl"] .go svg{transform:scaleX(-1)}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>

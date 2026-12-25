@@ -261,7 +261,7 @@ export function addView(ctx) {
         if (!carriers.length) return;
         carrierList = carriers;
         grid.innerHTML = carriers.map((c, i) => {
-          const needsRoot = c.needsRoot ? '<span class="root2">needs root</span>' : '';
+          const needsRoot = c.needsRoot ? '<span class="root2">Needs root</span>' : '';
           return `<button class="dc${i === 0 ? ' on' : ''}" data-car="${esc(c.value)}"${c.native ? ' data-native="1"' : ''}
             data-fn="setCar" data-args="'${esc(c.value)}'" title="${esc(c.desc || '')}">
             <span class="tn2"><b>${esc(c.label)}</b>
@@ -283,7 +283,7 @@ export function addView(ctx) {
         const fam = opts.families?.[chosen.family ?? 0];
         if (!list || !fam) return;
         list.innerHTML = fam.entries.map((e, i) => {
-          const root2 = /needs root/i.test(e.desc || '') ? '<span class="root2">needs root</span>' : '';
+          const root2 = /needs root/i.test(e.desc || '') ? '<span class="root2">Needs root</span>' : '';
           return `<button class="tr${i === 0 ? ' on' : ''}" data-fn="setTr" data-args="'${e.value}'">
             <span class="tn2"><b>${esc(e.label)}</b>
             <span class="key2">${esc(e.value)}</span>${root2}</span></button>`;
@@ -1136,7 +1136,7 @@ export function addView(ctx) {
           const label = v[0].toUpperCase() + v.slice(1);
           b.classList.add('rp2');
           b.innerHTML = `<span class="rp-ic">${a.icon}</span>
-            <span class="rp-tx"><b>${label}${a.rec ? '<em>recommended</em>' : ''}</b>
+            <span class="rp-tx"><b>${label}${a.rec ? '<em>Recommended</em>' : ''}</b>
               <span class="rp-line">${a.line}</span><small>${a.fits}</small></span>
             <span class="rp-load" title="CPU and memory it takes">${[1, 2, 3].map(i => `<i class="${i <= a.load ? 'on' : ''}"></i>`).join('')}</span>
             <span class="key2" hidden>${v}</span>`;
@@ -1183,7 +1183,7 @@ export function addView(ctx) {
           <div class="grp3 kindgrp"><div class="choices">
             <button type="button" class="ch4" data-kind="rev">
               <span class="ic4"><svg viewBox="0 0 24 24"><path d="M20 12H4"/><path d="M10 6l-6 6 6 6"/></svg></span>
-              <b>Reverse<span class="rec">usual</span></b>
+              <b>Reverse<span class="rec">Usual</span></b>
               <i>The kharej dials in to this server. TCP, UDP, WebSocket or HTTPS — try this first.</i>
               <div class="diagram"><span class="route"><span>kharej</span><i class="rt"></i><span>Iran</span></span></div></button>
             <button type="button" class="ch4" data-kind="dir">

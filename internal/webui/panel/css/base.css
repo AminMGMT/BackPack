@@ -5,7 +5,7 @@
 
   
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(336px,1fr));gap:16px}
-  .mono{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .mono{font-variant-numeric:tabular-nums;}
   .k{display:block;width:100%}
   .iA{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
   .sparkpath{stroke-dasharray:700;stroke-dashoffset:700;animation:draw 1.6s var(--spring) forwards}
@@ -45,7 +45,7 @@ button, a, input, select, textarea, [role="button"], [role="menuitem"] {
    the preview's sample content does not. See openScreen. */
 
 .scrim .dlg > *{transition:opacity .28s ease}
-.priming::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;
+.priming::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-12px 0 0 -12px;
   border-radius:50%;border:2px solid var(--ln2);border-top-color:var(--tx);animation:priming-spin .8s linear infinite}
 @keyframes priming-spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){ .priming::after{animation-duration:2.4s} }

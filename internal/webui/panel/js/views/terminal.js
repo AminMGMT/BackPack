@@ -166,7 +166,7 @@ export function terminalView(ctx) {
       </div></div>
     <div class="tm-win">
       <div class="tm-bar"><span class="lights"><i></i><i></i><i></i></span>
-        <span class="ttl"><b>root@${esc(host)}</b><small>login shell</small></span>
+        <span class="ttl"><b>root@${esc(host)}</b><small>Login shell</small></span>
         <span class="led" title="Connection"></span></div>
       <div class="tm-body" id="tmBody">
         <div class="tm-splash" id="tmSplash">

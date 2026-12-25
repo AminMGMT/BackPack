@@ -73,13 +73,13 @@ function refreshCard(r) {
   const every = h <= 0 ? '' : h < 24 ? `every ${h} h` : h === 24 ? 'daily' : `every ${h / 24} days`;
   return `<div class="tl-card mg-tool mg-sq" id="mgRefresh">
     <div class="mg-h"><span class="ic">${I.clock}</span><div><b>Auto Refresh</b><small>Restart every tunnel on a schedule</small></div>
-      <span class="tl-pill ${h ? 'ok' : ''}"><i></i>${h ? every : 'off'}</span></div>
+      <span class="tl-pill ${h ? 'ok' : ''}"><i></i>${h ? every : 'Off'}</span></div>
     <div class="ar-hero ${h ? 'on' : 'off'}">
       ${dayRing(h)}
       <div class="ar-read">
-        ${h ? `<small>next restart in</small><b id="arLeft">--:--:--</b>
+        ${h ? `<small>Next restart in</small><b id="arLeft">--:--:--</b>
           <span class="ar-at">${esc(serverTime(r))}</span>`
-          : `<b class="off">Off</b><small>tunnels restart only when you do it</small>`}
+          : `<b class="off">Off</b><small>Tunnels restart only when you do it</small>`}
       </div>
     </div>
     <div class="ar-pick">
@@ -130,13 +130,13 @@ function proxyCard(p, test) {
   const where = proxyWhere || (tunnels.length ? 'tunnel' : 'here');
   const on = p.enabled && p.running;
   const state = on ? ['ok', `${p.type === 'http' ? 'HTTP' : 'SOCKS5'} on :${p.port}`]
-    : p.enabled ? ['er', 'enabled, not running'] : ['', 'off here'];
+    : p.enabled ? ['er', 'Enabled, not running'] : ['', 'Off here'];
   const seg = `<div class="tl-seg px-where" id="pxWhere">
-      <button type="button" data-w="tunnel" class="${where === 'tunnel' ? 'on' : ''}">Through a tunnel<small>proxy on the kharej</small></button>
+      <button type="button" data-w="tunnel" class="${where === 'tunnel' ? 'on' : ''}">Through a tunnel<small>Proxy on the kharej</small></button>
       <button type="button" data-w="here" class="${where === 'here' ? 'on' : ''}">On this server<small>127.0.0.1 here</small></button></div>`;
   const typeSeg = `<div class="tl-seg" id="pxType">
       <button type="button" data-t="socks5" class="${type === 'socks5' ? 'on' : ''}">SOCKS5<small>most apps, UDP too</small></button>
-      <button type="button" data-t="http" class="${type === 'http' ? 'on' : ''}">HTTP<small>browsers</small></button></div>`;
+      <button type="button" data-t="http" class="${type === 'http' ? 'on' : ''}">HTTP<small>Browsers</small></button></div>`;
   const auth = `<label class="tl-f"><span>Username <em>optional</em></span><input id="pxUser" type="text" value="${esc(where === 'here' ? p.username || '' : '')}" autocomplete="off" spellcheck="false"></label>
       <label class="tl-f"><span>Password</span><input id="pxPass" type="password" placeholder="${where === 'here' && p.hasPassword ? 'unchanged' : 'with a username'}" autocomplete="new-password"></label>`;
 
@@ -205,7 +205,7 @@ function fileRows(files) {
       ${list.map((f, i) => `<div class="fl-row ${f.exists ? '' : 'gone'}">
         <span class="ic">${f.dir ? I.folder : I.file}</span>
         <span class="nm"><b>${esc(f.label)}</b><code id="fp-${g}-${i}">${esc(f.path)}</code></span>
-        <span class="meta">${!f.exists ? '<em>not present</em>'
+        <span class="meta">${!f.exists ? '<em>Not present</em>'
           : `${f.dir ? `${f.items} item${f.items === 1 ? '' : 's'}` : esc(bytes(f.size || 0))}${f.modified ? `<small>${esc(ago(f.modified))}</small>` : ''}`}</span>
         <button class="tl-btn ghost sm" data-copy="#fp-${g}-${i}" title="Copy the path">${I.copy}</button>
       </div>`).join('')}</div>`;

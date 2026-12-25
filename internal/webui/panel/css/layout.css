@@ -4,7 +4,7 @@
  */
 
 /* ===================== dashboard shell ===================== */
-.page{max-width:1300px;margin:0 auto;padding:0 clamp(14px,3vw,26px) 70px}
+.page{max-width:1300px;margin:0 auto;padding:0 clamp(12px,3vw,24px) 70px}
 
 /* header */
 
@@ -17,18 +17,18 @@
 
 
 /* banner for the states that look fine but are not */
-.warnbar{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border-radius:14px;margin-bottom:12px;
+.warnbar{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:14px;margin-bottom:12px;
   border:1px solid color-mix(in srgb,var(--wr) 32%,transparent);
   background:color-mix(in srgb,var(--wr) 8%,transparent)}
 .warnbar.bad{border-color:color-mix(in srgb,var(--er) 32%,transparent);
   background:color-mix(in srgb,var(--er) 8%,transparent)}
 .warnbar .ic{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:13px;
-  font-weight:600;background:color-mix(in srgb,var(--wr) 20%,transparent);color:var(--wr)}
+  font-weight:500;background:color-mix(in srgb,var(--wr) 20%,transparent);color:var(--wr)}
 .warnbar.bad .ic{background:color-mix(in srgb,var(--er) 18%,transparent);color:var(--er)}
 .warnbar .tx{flex:1;min-width:0}
-.warnbar .tx b{display:block;font-size:12.5px;font-weight:640;margin-bottom:3px}
+.warnbar .tx b{display:block;font-size:12.5px;font-weight:500;margin-bottom:4px}
 .warnbar .tx span{display:block;font-size:11.5px;color:var(--tx2);line-height:1.55}
-.warnbar .act{flex:none;font:inherit;font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:10px;
+.warnbar .act{flex:none;font:inherit;font-size:11.5px;font-weight:500;padding:8px 12px;border-radius:10px;
   cursor:pointer;background:var(--sunk);border:1px solid var(--ln2);color:var(--tx)}
 .warnbar .act:hover{background:var(--ln)}
 
@@ -52,13 +52,13 @@
 
 /* empty state */
 .empty{grid-column:1/-1;border:1px dashed var(--ln2);border-radius:18px;padding:44px 20px;text-align:center}
-.empty b{display:block;font-size:14.5px;font-weight:620;letter-spacing:0;margin-bottom:6px}
+.empty b{display:block;font-size:14.5px;font-weight:500;letter-spacing:0;margin-bottom:6px}
 .empty span{display:block;font-size:12.5px;color:var(--dim);line-height:1.6;max-width:52ch;margin:0 auto 16px}
 
 /* ---------- the whole page reacts, not just the header ---------- */
 
-.stick{position:sticky;top:0;z-index:40;margin:0 calc(-1 * clamp(12px,3vw,26px));
-  padding:0 clamp(12px,3vw,26px);
+.stick{position:sticky;top:0;z-index:40;margin:0 calc(-1 * clamp(12px,3vw,24px));
+  padding:0 clamp(12px,3vw,24px);
   background:var(--bg)}
 
 
@@ -78,7 +78,7 @@
   .warnbar .act{width:100%;margin-top:4px}
 }
 .warnbar .tx code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;
-  background:var(--sunk);padding:1px 5px;border-radius:4px}
+  background:var(--sunk);padding:1px 4px;border-radius:4px}
 [data-state="empty"] #grid{display:none}
 [data-state="normal"] .emptybox{display:none}
 [data-state="warn"] .emptybox{display:none}
@@ -92,7 +92,7 @@
 .panel{container-type:inline-size;container-name:pg;background:transparent;color:var(--tx);
   position:relative;z-index:1}
 
-.panel .inner2{padding:0 clamp(12px,3vw,24px) 26px}
+.panel .inner2{padding:0 clamp(12px,3vw,24px) 24px}
 /* One width on every desktop. A laptop and an ultrawide monitor draw the same
    page at the same size, centred, with the rest of the window left clear —
    stretched across 3440 pixels the cards were long thin strips. Below that
@@ -104,48 +104,36 @@
    queries measuring a width the content no longer has. */
 .panel{max-width:1100px;margin:0 auto}
 .panel .stickH{position:sticky;top:0;z-index:40;margin:0 calc(-1*clamp(12px,3vw,24px));
-  padding:12px clamp(12px,3vw,24px) 0}
-.panel .stickH .HH{background:color-mix(in srgb,var(--s1) 72%,transparent);
-  border:1px solid var(--ln);border-top-color:var(--glass-edge);border-radius:var(--r-card);
-  box-shadow:var(--glass-lift);padding:11px 14px;
-  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
-.panel .sectitle{display:flex;align-items:center;gap:9px;margin:22px 0 11px}
-.panel .sectitle h3{font-size:12.5px;font-weight:620;letter-spacing:0;color:var(--mu)}
+  padding:12px clamp(12px,3vw,24px) 0;background:var(--bg)}
+.panel .stickH .HH{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-card);
+  box-shadow:var(--glass-lift);padding:12px 16px}
+.panel .sectitle{display:flex;align-items:center;gap:8px;margin:24px 0 12px}
+.panel .sectitle h3{font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--mu)}
 .panel .sectitle .ln{flex:1;height:1px;background:var(--ln)}
 
 /* resources */
-@container pg (max-width:1000px){ .panel .RZ{grid-template-columns:repeat(2,minmax(0,1fr))} }
-/* Two across, never one.
- *
- * Below 520px these used to stack into a single column: four tiles one under
- * another, then two more for the rates, and the whole strip pushed the page it
- * is meant to sit above off the screen. Two and two keeps Processor beside
- * Memory and Disk beside Swap — the pairs anyone reads together — and keeps the
- * strip short enough to be a strip. */
+/* A phone keeps two numbers to a row. */
 @container pg (max-width:520px){
-  .panel .RZ{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .panel .RZ .t4{padding:13px 13px 12px;gap:9px}
-  .panel .RZ .v{font-size:30px}
-  .panel .RZ .mark{width:24px;height:24px;border-radius:8px}
-  .panel .RZ .spark{height:30px}
+  .panel .RZ{gap:8px}
+  .panel .RZ .t4{padding:12px;gap:8px}
+  .panel .RZ .v{font-size:28px}
+  .panel .traffic{margin-top:8px;padding:12px}
+  .panel .traffic .tf-title{flex:0 0 100%}
+  .panel .traffic .tf-side b{font-size:20px}
+  .panel .traffic .tf-plot{height:120px}
 }
-@container pg (max-width:430px){ .panel .RZ .trend{display:none} }
-/* A grid item's min-width is auto, so a long figure can widen its own track. */
-.panel .RZ .t4{min-width:0}
-.panel .RZ .t4 .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@container pg (max-width:430px){ .panel .RZ .t4 .s{white-space:normal} }   /* a phone: two lines, not "…" */
 
 /* tunnels */
-.panel .sech2{display:flex;align-items:center;gap:11px;margin:22px 0 12px}
-.panel .sech2 h2{font-size:21px;font-weight:600;letter-spacing:-.028em}
-.panel .sech2 .cnt{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:9px;background:var(--sunk);color:var(--mu)}
+.panel .sech2{display:flex;align-items:center;gap:12px;margin:24px 0 12px}
+.panel .sech2 h2{font-size:28px;font-weight:500}
+.panel .sech2 .cnt{font:400 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
 .panel .sech2 .sp{flex:1}
-.panel .sech2 .sb{font:inherit;font-size:12.5px;font-weight:590;padding:9px 15px;border-radius:11px;cursor:pointer;
+.panel .sech2 .sb{font:inherit;font-size:12.5px;font-weight:500;padding:8px 16px;border-radius:10px;cursor:pointer;
   background:var(--s1);border:1px solid var(--ln);color:var(--tx)}
 .panel .sech2 .sb:hover{border-color:var(--ln3)}
 .panel .sech2 .sb.primary{background:var(--tx);color:var(--bg);border-color:var(--tx);
-  box-shadow:0 10px 22px -12px color-mix(in srgb,var(--tx) 55%,transparent)}
-.panel .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(322px,1fr));gap:14px}
+  box-shadow:none}
+.panel .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(322px,1fr));gap:12px}
 @container pg (max-width:700px){ .panel .grid3{grid-template-columns:1fr} }
 @container pg (max-width:520px){
   .panel .sech2{flex-wrap:wrap}
@@ -160,7 +148,7 @@
 @container pg (max-width:360px){ .panel .c7 .foot .upt{display:none} }
 
 /* warning */
-.panel .warnbar{margin-top:14px}
+.panel .warnbar{margin-top:12px}
 @container pg (max-width:520px){
   .panel .warnbar{flex-wrap:wrap}
   .panel .warnbar .act{width:100%;margin-top:4px}
@@ -177,13 +165,13 @@
 .boot-mark .trk{stroke:var(--ln2);stroke-width:2;fill:none}
 .boot-mark .arc{stroke:var(--tx2);stroke-width:2;stroke-linecap:round;fill:none;
   stroke-dasharray:194;stroke-dashoffset:194;transition:stroke-dashoffset .4s var(--spring)}
-.boot-in{width:46px;height:46px;border-radius:15px;background:var(--tx);color:var(--bg);
+.boot-in{width:46px;height:46px;border-radius:14px;background:var(--tx);color:var(--bg);
   display:grid;place-items:center}
 .boot-in svg{width:23px;height:23px}
-.boot-title{font-size:20px;font-weight:600;letter-spacing:-.03em}
-.boot-sub{font-size:12.5px;color:var(--dim);margin-top:3px;min-height:18px}
-.boot-reads{width:100%;margin-top:20px;display:flex;flex-direction:column;gap:7px}
-.boot-read{display:flex;align-items:center;gap:9px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+.boot-title{font-size:20px;font-weight:500;}
+.boot-sub{font-size:12.5px;color:var(--dim);margin-top:4px;min-height:18px}
+.boot-reads{width:100%;margin-top:20px;display:flex;flex-direction:column;gap:8px}
+.boot-read{display:flex;align-items:center;gap:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:11px;color:var(--faint)}
 .boot-read .ln{flex:1;height:2px;border-radius:1px;background:var(--sunk);overflow:hidden}
 .boot-read .ln i{display:block;height:100%;width:0;background:var(--ln3);transition:width .3s var(--spring)}
@@ -194,9 +182,6 @@
 .HH .pal2{border:1px solid var(--ln);background:var(--s1);color:var(--mu);cursor:pointer}
 .HH .pal2:hover{background:var(--sunk);color:var(--tx)}
 
-/* The two rates get the strip treatment, side by side. */
-.panel .RZ.rates { margin-top: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* The two rates stay side by side too, for the same reason. */
 
 /* Everything under them that is only text. */
 .panel .factline {
@@ -204,7 +189,7 @@
   margin-top: 10px; padding: 0 2px;
   font-size: 11.5px; color: var(--dim);
 }
-.panel .factline b { font-weight: 620; color: var(--tx2); font-variant-numeric: tabular-nums; }
+.panel .factline b { font-weight: 500; color: var(--tx2); font-variant-numeric: tabular-nums; }
 .panel .factline .cap { color: var(--faint); }
 .panel .factline .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
 
@@ -218,31 +203,29 @@ body.app{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
 body.app .panel .stickH{padding-top:calc(8px + env(safe-area-inset-top))}
 body.app .panel .inner2{padding-left:max(clamp(12px,3vw,24px),env(safe-area-inset-left));
   padding-right:max(clamp(12px,3vw,24px),env(safe-area-inset-right));
-  padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+  padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 body.app .toastZ{bottom:calc(26px + env(safe-area-inset-bottom))}
 body.app #boot{padding-top:env(safe-area-inset-top)}
 body.app button,body.app .dock,body.app .HH{-webkit-user-select:none;user-select:none}
 
 /* ---- the strip away from the overview -------------------------------------
-   The same six readings on one line, without their histories: two bars, each
-   one card with its readings side by side. */
+   The same six readings on one line, without the chart: two bars, each one
+   surface with its readings side by side. */
 .panel #strip.mini{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px}
-.panel #strip.mini .sectitle,.panel #strip.mini .spark,.panel #strip.mini .s,
-.panel #strip.mini .trend{display:none}
-.panel #strip.mini .RZ{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;overflow:hidden;
-  background:var(--glass);border:1px solid var(--ln);border-top-color:var(--glass-edge);
-  border-radius:18px;box-shadow:var(--glass-lift)}
-.panel #strip.mini .RZ.rates{grid-template-columns:repeat(2,minmax(0,1fr))}
-.panel #strip.mini .t4{background:none;border:0;border-radius:0;box-shadow:none;padding:10px 14px;gap:5px}
+.panel #strip.mini .sectitle,.panel #strip.mini .s,.panel #strip.mini .tf-title,
+.panel #strip.mini .tf-plot{display:none}
+.panel #strip.mini .RZ,.panel #strip.mini .traffic{margin:0;background:var(--s1);border:1px solid var(--ln);
+  border-radius:var(--r-card);box-shadow:var(--glass-lift);overflow:hidden}
+.panel #strip.mini .RZ{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.panel #strip.mini .t4{background:none;border:0;border-radius:0;box-shadow:none;padding:8px 16px;gap:4px}
 .panel #strip.mini .t4+.t4{border-left:1px solid var(--ln)}
-.panel #strip.mini .head6{gap:7px}
-.panel #strip.mini .mark{width:auto;height:auto;background:none}
-.panel #strip.mini .mark svg{width:13px;height:13px}
-.panel #strip.mini .RZ .k{font-size:11.5px}
-.panel #strip.mini .RZ .v{font-size:17px;letter-spacing:-.02em}
-.panel #strip.mini .RZ .v em{font-size:11px}
-@container pg (max-width:760px){ .panel #strip.mini{grid-template-columns:1fr;gap:9px} }
-@container pg (max-width:520px){
-  .panel #strip.mini .mark{display:none}
-  .panel #strip.mini .t4{padding:9px 11px}
-}
+.panel #strip.mini .RZ .k,.panel #strip.mini .tf-side{font-size:12px}
+.panel #strip.mini .RZ .v,.panel #strip.mini .traffic .tf-side b{font-size:16px}
+.panel #strip.mini .RZ .v em,.panel #strip.mini .tf-side em{font-size:12px}
+.panel #strip.mini .traffic{padding:0;gap:0}
+.panel #strip.mini .tf-head{display:grid;grid-template-columns:1fr 1fr;height:100%;gap:0}
+.panel #strip.mini .tf-side{display:grid;grid-template-columns:auto 1fr;align-content:center;gap:4px 8px;padding:8px 16px}
+.panel #strip.mini .tf-side+.tf-side{border-left:1px solid var(--ln)}
+.panel #strip.mini .tf-side b{grid-column:1/-1}
+@container pg (max-width:760px){ .panel #strip.mini{grid-template-columns:1fr;gap:8px} }
+@container pg (max-width:520px){ .panel #strip.mini .t4,.panel #strip.mini .tf-side{padding:8px 12px} }

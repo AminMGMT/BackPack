@@ -15,7 +15,7 @@
 .np7 .in7:focus{border-color:var(--ln3)}
 .np7 .in7::placeholder{color:var(--faint)}
 
-.np7 .btn7{font:inherit;font-size:11.5px;font-weight:620;padding:8px 13px;border-radius:10px;flex:none;
+.np7 .btn7{font:inherit;font-size:11.5px;font-weight:500;padding:8px 12px;border-radius:10px;flex:none;
   border:1px solid var(--ln2);background:transparent;color:var(--tx);cursor:pointer;
   transition:background .22s ease,border-color .22s ease,opacity .2s ease}
 .np7 .btn7:hover{background:var(--sunk)}
@@ -32,8 +32,8 @@
 
 @keyframes pulse7{0%,100%{opacity:.35}50%{opacity:1}}
 
-.np7 .hd7{font-size:12px;font-weight:620;letter-spacing:0;
-  color:var(--dim);margin:15px 2px 8px}
+.np7 .hd7{font-size:12px;font-weight:500;letter-spacing:0;
+  color:var(--dim);margin:16px 2px 8px}
 
 /* One server, as a card.
  *
@@ -51,9 +51,9 @@
 
 
 
-.np7 .empty7{display:grid;place-items:center;gap:7px;text-align:center;padding:34px 24px}
+.np7 .empty7{display:grid;place-items:center;gap:8px;text-align:center;padding:32px 24px}
 .np7 .empty7 svg{width:22px;height:22px;color:var(--faint)}
-.np7 .empty7 b{font-size:13px;font-weight:640}
+.np7 .empty7 b{font-size:13px;font-weight:500}
 .np7 .empty7 span{font-size:11.5px;color:var(--dim);line-height:1.6;max-width:42ch}
 
 
@@ -86,7 +86,7 @@
   background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);
   backdrop-filter:var(--glass-blur);
   border:1px solid var(--ln);border-top-color:var(--glass-edge);
-  border-radius:28px;margin:0 0 14px;box-shadow:var(--glass-lift)}
+  border-radius:28px;margin:0 0 12px;box-shadow:var(--glass-lift)}
 
 /* The map, quieter than on a card: this one is a promise, not a place yet. */
 .panel .asv-map{position:absolute;top:50%;left:50%;width:680px;height:340px;
@@ -100,15 +100,15 @@
   background:linear-gradient(to bottom,color-mix(in srgb,var(--s1) 30%,transparent),
     var(--glass-solid) 62%)}
 
-.panel .asv-body{position:relative;z-index:1;display:grid;gap:14px;padding:19px 22px 17px}
+.panel .asv-body{position:relative;z-index:1;display:grid;gap:12px;padding:20px 24px 16px}
 
-.panel .asv-h{display:flex;align-items:flex-start;gap:11px}
-.panel .asv-ic{width:30px;height:30px;border-radius:9px;background:var(--s3);
+.panel .asv-h{display:flex;align-items:flex-start;gap:12px}
+.panel .asv-ic{width:30px;height:30px;border-radius:8px;background:var(--s3);
   border:1px solid var(--ln);display:grid;place-items:center;flex:none}
-.panel .asv-ic svg{width:15px;height:15px;fill:none;stroke:var(--ok);stroke-width:1.6;
+.panel .asv-ic svg{width:16px;height:16px;fill:none;stroke:var(--ok);stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
-.panel .asv-h b{display:block;font-size:14.5px;font-weight:640;letter-spacing:0}
-.panel .asv-h span{display:block;font-size:11.5px;color:var(--mu);margin-top:3px;
+.panel .asv-h b{display:block;font-size:14.5px;font-weight:500;letter-spacing:0}
+.panel .asv-h span{display:block;font-size:11.5px;color:var(--mu);margin-top:4px;
   line-height:1.5;max-width:52ch}
 
 /* Address and password get the room; the port and the username are usually
@@ -125,15 +125,15 @@
 }
 
 .panel .asv-g label{display:block;min-width:0}
-.panel .asv-g label > span{display:block;font-size:12px;font-weight:620;letter-spacing:0;color:var(--dim)}
-.panel .asv-g input{display:block;width:100%;margin-top:5px;box-sizing:border-box;
-  background:var(--sunk);border:1px solid var(--ln);border-radius:11px;
+.panel .asv-g label > span{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim)}
+.panel .asv-g input{display:block;width:100%;margin-top:4px;box-sizing:border-box;
+  background:var(--sunk);border:1px solid var(--ln);border-radius:10px;
   padding:10px 12px;font:inherit;font-size:12.5px;color:var(--tx);
   transition:border-color .2s ease,background .2s ease}
 .panel .asv-g input::placeholder{color:var(--faint)}
 .panel .asv-g input:focus{outline:none;border-color:var(--ac);background:var(--s2)}
 
-.panel .asv-f{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.panel .asv-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .panel .asv-note{font-size:10.5px;color:var(--dim);flex:1 1 220px;min-width:0}
 .panel .asv-f .sp{flex:1}
 
@@ -239,9 +239,8 @@
 /* The processor figure, in the middle of the ring that draws it. */
 .panel .mp-gauge{position:absolute;left:0;right:0;top:174px;z-index:1;
   transform:translateY(-50%);text-align:center;pointer-events:none}
-.panel .mp-gauge b{display:block;font-size:46px;font-weight:580;line-height:1;
-  letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--tx)}
-.panel .mp-gauge span{display:block;margin-top:7px;font-size:12px;font-weight:640;
+.panel .mp-gauge b{display:block;font-size:46px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;color:var(--tx)}
+.panel .mp-gauge span{display:block;margin-top:8px;font-size:12px;font-weight:500;
   letter-spacing:0;color:var(--dim)}
 .panel .mp7:hover{border-color:var(--ln2)}
 .panel .mp7:not(.live){opacity:.86}
@@ -252,26 +251,26 @@
 
 /* ---- what it says ---- */
 .panel .mp-in{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;
-  padding:19px 22px 0;pointer-events:none}
+  padding:20px 24px 0;pointer-events:none}
 .panel .mp-top{display:flex;align-items:center;gap:10px}
 /* The tile a card opens with, and the flag in it — the same 30px square, the
    same 9px corner and the same ground a tunnel card uses. The two pages are
    the two halves of one panel, so they open the same way. */
-.panel .mp-fl{width:30px;height:30px;border-radius:9px;background:var(--s3);
+.panel .mp-fl{width:30px;height:30px;border-radius:8px;background:var(--s3);
   border:1px solid var(--ln);display:grid;place-items:center;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);flex:none}
 .panel .mp-id{flex:1;min-width:0}
-.panel .mp-id b{display:block;font-size:14.5px;font-weight:640;letter-spacing:0;
+.panel .mp-id b{display:block;font-size:14.5px;font-weight:500;letter-spacing:0;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.panel .mp-id small{display:block;font-size:11px;color:var(--dim);font-weight:520;margin-top:1px;
+.panel .mp-id small{display:block;font-size:11px;color:var(--dim);font-weight:500;margin-top:1px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Status: a dot and a word, mirroring .c7 .stt rather than inventing a second
    shape for the same idea. Scoped under .mp7 because the originals are scoped
    under .c7 — the same way .mp-foot already mirrors .foot. */
 .panel .mp7 .stt{display:inline-flex;align-items:center;gap:6px;font-size:11px;
-  font-weight:600;color:var(--mu);flex:none}
+  font-weight:500;color:var(--mu);flex:none}
 .panel .mp7 .dot{width:7px;height:7px;border-radius:50%;flex:none;display:block;
-  background:var(--ok);animation:bp 2.6s ease-out infinite}
+  background:var(--ok);}
 /* Unreachable, and not-yet-asked, both stand still. A pulse is the card saying
    it is hearing from the server, which is the one thing neither can claim. */
 .panel .mp7 .dot.off{background:var(--faint);animation:none}
@@ -284,7 +283,7 @@
    states its address and port, with the same drawn separator. Fixed height for
    the same reason that card fixes its rows: a grid whose cells set their own
    height reads as a pile. */
-.panel .mp-lines{display:flex;align-items:center;gap:7px;height:18px;margin-top:10px;
+.panel .mp-lines{display:flex;align-items:center;gap:8px;height:18px;margin-top:10px;
   font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums;overflow:hidden}
 .panel .mp-lines span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel .mp-lines .sep{width:3px;height:3px;border-radius:50%;background:var(--faint);flex:none}
@@ -293,12 +292,12 @@
 .panel .mp-in .sp{flex:1;min-height:10px}
 /* The path from this panel to that server: loss first, because loss is what a
    filtered or congested route does before it does anything else. */
-.panel .mp-net{margin:10px 0 11px;font-size:11px;color:var(--mu);font-weight:520;
+.panel .mp-net{margin:10px 0 12px;font-size:11px;color:var(--mu);font-weight:500;
   font-variant-numeric:tabular-nums;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The bottom band, flush with the edge, like a tunnel card's. */
-.panel .mp-foot{position:relative;z-index:1;display:flex;align-items:center;gap:7px;
-  min-height:52px;padding:0 18px 0 22px;background:var(--glass-solid);
+.panel .mp-foot{position:relative;z-index:1;display:flex;align-items:center;gap:8px;
+  min-height:52px;padding:0 16px 0 24px;background:var(--glass-solid);
   font-size:11.5px;color:var(--mu)}
 .panel .mp-foot .sp{flex:1}
 
@@ -308,7 +307,7 @@
  * they went with it — and a sheet with no position is a block in the flex
  * column, which is why the card stood 47px taller than a tunnel's. */
 .panel .mp7 .cf7{display:none;position:absolute;inset:0;z-index:3;border-radius:27px;
-  background:var(--s1);flex-direction:column;justify-content:center;gap:12px;padding:22px}
+  background:var(--s1);flex-direction:column;justify-content:center;gap:12px;padding:24px}
 .panel .mp7.arm7 .cf7{display:flex}
 .panel .mp7 .cf7 p{font-size:12px;line-height:1.6;color:var(--tx2)}
 .panel .mp7 .cf7 button{align-self:flex-start}
@@ -326,15 +325,15 @@
  * Backpack and how long up — facts that hold all week — and nothing about load,
  * so a node at 95% looked exactly like an idle one. */
 .panel .mp-load{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.panel .mp-m{--mm:var(--ok);display:flex;flex-direction:column;gap:5px;min-width:0}
+.panel .mp-m{--mm:var(--ok);display:flex;flex-direction:column;gap:4px;min-width:0}
 .panel .mp-m.warm{--mm:var(--wr)}
 .panel .mp-m.hot{--mm:var(--er)}
 /* No reading to draw. The meter keeps its place so the card does not change
    shape when an answer arrives, and says nothing rather than saying zero. */
-.panel .mp-m.unk .mp-mh b{color:var(--dim);font-weight:560}
+.panel .mp-m.unk .mp-mh b{color:var(--dim);font-weight:500}
 .panel .mp-mh{display:flex;align-items:baseline;gap:6px}
-.panel .mp-mh span{font-size:12px;font-weight:640;letter-spacing:0;color:var(--dim)}
-.panel .mp-mh b{margin-left:auto;font-size:12px;font-weight:600;
+.panel .mp-mh span{font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim)}
+.panel .mp-mh b{margin-left:auto;font-size:12px;font-weight:500;
   font-variant-numeric:tabular-nums;color:var(--tx)}
 .panel .mp-bar{height:4px;border-radius:3px;background:var(--sunk);overflow:hidden}
 .panel .mp-bar i{display:block;height:100%;border-radius:3px;background:var(--mm);
@@ -351,15 +350,15 @@
  * server's own context away from the thing being changed, and appeared again
  * on every press of Edit. */
 .panel .mp7 .ed-l{display:none;position:absolute;inset:0;z-index:4;border-radius:27px;
-  background:var(--s1);flex-direction:column;gap:12px;padding:20px 22px;overflow-y:auto}
+  background:var(--s1);flex-direction:column;gap:12px;padding:20px 24px;overflow-y:auto}
 .panel .mp7.ed7 .ed-l{display:flex}
-.panel .mp7 .ed-h b{display:block;font-size:13px;font-weight:640;letter-spacing:0}
-.panel .mp7 .ed-h span{display:block;margin-top:3px;font-size:11px;color:var(--dim)}
-.panel .mp7 .ed-g{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.panel .mp7 .ed-h b{display:block;font-size:13px;font-weight:500;letter-spacing:0}
+.panel .mp7 .ed-h span{display:block;margin-top:4px;font-size:11px;color:var(--dim)}
+.panel .mp7 .ed-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .panel .mp7 .ed-g .wide{grid-column:1/-1}
-.panel .mp7 .ed-g label{display:flex;flex-direction:column;gap:5px;min-width:0;
-  font-size:12px;font-weight:640;letter-spacing:0;color:var(--dim)}
-.panel .mp7 .ed-g input{height:34px;padding:0 11px;border-radius:9px;min-width:0;
+.panel .mp7 .ed-g label{display:flex;flex-direction:column;gap:4px;min-width:0;
+  font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim)}
+.panel .mp7 .ed-g input{height:34px;padding:0 12px;border-radius:8px;min-width:0;
   border:1px solid var(--ln);background:var(--sunk);color:var(--tx);
   font:inherit;font-size:12.5px;letter-spacing:normal;text-transform:none;
   transition:border-color .18s ease,background .18s ease}
@@ -373,14 +372,14 @@
  * Monospace and preserved line breaks on purpose: it is a numbered list of
  * which server goes when, and reflowing it into a paragraph would lose the
  * one thing an operator is reading it for. */
-.np7 .rollout7{margin:10px 0 14px;padding:12px 14px;border:1px solid var(--ln);
+.np7 .rollout7{margin:10px 0 12px;padding:12px 12px;border:1px solid var(--ln);
   border-radius:12px;background:var(--s2);font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;
   white-space:pre-wrap;color:var(--tx2);overflow-x:auto}
 
 /* A server held back from rollouts on purpose. It has to be legible at a
    glance next to one that is merely behind, which is the whole reason the
    reason is stored. */
-.np7 .pin7{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+.np7 .pin7{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:10px;
   font-size:11px;background:color-mix(in srgb,var(--wr) 14%,transparent);color:var(--wr);
   border:1px solid color-mix(in srgb,var(--wr) 34%,transparent)}
 

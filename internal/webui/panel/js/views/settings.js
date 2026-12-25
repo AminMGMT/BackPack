@@ -285,8 +285,8 @@ export function settingsView(ctx) {
              from a dead one and so nobody ever pruned them. */
           list.innerHTML = rows.map(t => {
             const state = t.expired
-              ? '<span class="gone">expired</span>'
-              : (t.unused ? '<span class="idle">never used</span>'
+              ? '<span class="gone">Expired</span>'
+              : (t.unused ? '<span class="idle">Never used</span>'
                           : `last used ${when(t.lastUsed)}`);
             return `<div class="arow"><div class="tx"><b>${esc(t.name)}</b>
               <span>${esc(t.scope)} · expires ${when(t.expires)} · ${state}</span></div>
@@ -347,7 +347,7 @@ export function settingsView(ctx) {
               sealEl.hidden = !(a.intact === false || a.head);
               sealEl.className = 'audseal ' + (a.intact === false ? 'bad' : 'ok');
               sealEl.innerHTML = a.intact === false
-                ? `<i></i><span><b>This record has been altered.</b> Entry ${a.brokenAt + 1} from the top does not follow from the one before it.</span>`
+                ? `<i></i><span><b>This record has been altered</b> Entry ${a.brokenAt + 1} from the top does not follow from the one before it.</span>`
                 : `<i></i><span><b>Record intact</b> · head <code>#${esc(a.head || '')}</code> — compare with the number on the latest Telegram notice.</span>`;
             }
             if (!log) return;
@@ -483,14 +483,14 @@ export function settingsView(ctx) {
         if (note) {
           note.innerHTML = certMode === 'own'
             ? (snap.mode === 'own' && snap.names
-                ? `<b>Your certificate.</b> For ${esc(snap.names.join(', '))}`
+                ? `<b>Your certificate</b> For ${esc(snap.names.join(', '))}`
                   + (snap.expires ? ` — until ${esc(snap.expires)}.` : '.')
-                : '<b>Your certificate.</b> Trusted if it was issued for the name you open the panel by.')
+                : '<b>Your certificate</b> Trusted if it was issued for the name you open the panel by.')
             : certMode === 'acme'
-            ? `<b>Trusted by every browser.</b> ${esc(snap.acmeNote || '')}`
+            ? `<b>Trusted by every browser</b> ${esc(snap.acmeNote || '')}`
             : certMode === 'self'
-              ? '<b>The browser warns once.</b> Works on a bare IP; installing as an app needs a trusted certificate.'
-              : '<b>No certificate.</b> The page travels in the clear and can’t be installed as an app.';
+              ? '<b>The browser warns once</b> Works on a bare IP; installing as an app needs a trusted certificate.'
+              : '<b>No certificate</b> The page travels in the clear and can’t be installed as an app.';
         }
         /* An option that cannot work here says so rather than failing after the
            restart, which is when the panel is already unreachable. */
@@ -547,7 +547,7 @@ export function settingsView(ctx) {
               <input name="basePath" type="text" placeholder="e.g. my-panel-2026" autocomplete="off" spellcheck="false"></div>
               <button class="btn2" data-ps="custom">Use it</button>
               <button class="btn2 dgr" data-ps="none">No path</button></div>
-            <div class="gl2" style="margin-top:18px">Login code and restart</div>
+            <div class="gl2" style="margin-top:16px">Login code and restart</div>
             <div class="arow"><div class="tx"><b>New login code</b>
               <span>A fresh random 8-digit password. Every device is signed out, this one too.</span></div>
               <button class="btn2" data-ps="code">Generate</button></div>
@@ -589,7 +589,7 @@ export function settingsView(ctx) {
               const r = await api.panelNewCode();
               /* Shown once, big, with a copy — the old password is already gone. */
               out.innerHTML = `<div class="caution" style="margin-top:12px"><span class="ic3">!</span><span>
-                New login code: <b style="font-size:15px;letter-spacing:.12em"><code id="pscode">${esc(r.code)}</code></b>
+                New login code: <b style="font-size:15px;"><code id="pscode">${esc(r.code)}</code></b>
                 <button class="btn2" id="pscopy" style="margin-left:8px">Copy</button><br>
                 Write it down now — you will be signed out when the panel restarts.</span></div>`;
               out.querySelector('#pscopy')?.addEventListener('click', async e2 =>
