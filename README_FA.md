@@ -169,4 +169,16 @@ sudo backpack   →  2. Setup Kharej
   یک fork به نام خودش نیاز دارد. گفتن این حقیقت که کارت بر پایهٔ BackPack است یا
   با آن سازگار است همیشه آزاد است. [TRADEMARK.md](TRADEMARK.md) را ببین.
 
+---
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=aminmgmt%2Fbackpack&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=aminmgmt/backpack&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=aminmgmt/backpack&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=aminmgmt/backpack&type=date&legend=top-left" />
+ </picture>
+</a>
+
 </div>
