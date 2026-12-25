@@ -13,7 +13,7 @@
  * theme changes.
  */
 
-import { $, esc } from '../lib/dom.js';
+import { $, esc, delegate } from '../lib/dom.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
 import { toast } from '../ui/toast.js';
@@ -203,9 +203,7 @@ export function terminalView(ctx) {
     connect();
   };
 
-  view.addEventListener('click', ev => {
-    const b = ev.target.closest('button');
-    if (!b || !view.contains(b)) return;
+  const offClick = delegate(view, 'click', 'button', (ev, b) => {
     if (b.id === 'tmOpen' || b.id === 'tmAgain') { open(); return; }
     if (!sess) return;
     if (b.dataset.k !== undefined) { send(b.dataset.k); sess.term.focus(); return; }
@@ -231,6 +229,7 @@ export function terminalView(ctx) {
   mo.observe(document.body, { attributes: true, attributeFilter: ['data-t', 'data-accent'] });
 
   ctx.setTeardown(() => {
+    offClick();
     ro.disconnect();
     mo.disconnect();
     /* The shell stays open; only its window is taken off the page. */

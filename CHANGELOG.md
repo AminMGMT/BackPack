@@ -8,6 +8,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A panel button could act several times.** The Overview, Connection Test,
+  Terminal and Manage pages left their click handlers behind when you left them,
+  so after a few visits one click ran two or three times: on Manage, *File
+  Locations* did nothing at all, and *Wire it up* could edit a tunnel twice.
 - **Forwarded UDP on tcp, tcpmux, ws, wss, wsmux and wssmux used far too much
   memory.** Every UDP flow reserved 2.3 MB the moment its first packet arrived;
   a few hundred users meant most of a gigabyte. It is now about 24 KB.
