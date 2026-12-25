@@ -15,6 +15,20 @@ import (
 
 const BufferSize = 16 * 1024
 
+// udpQueue is how many datagrams of one flow may wait for its tunnel
+// connection. A channel allocates its whole buffer when it is made, so the
+// plain engine's 100 000 reserved 2.3 MB for every flow the moment it was seen
+// and let a stalled one hold over a hundred megabytes. Backpack.
+const udpQueue = 1024
+
+// udpIdleTimeout is how long a flow may carry nothing, in either direction,
+// before it is closed; UDP has no close of its own. A variable for the tests.
+var udpIdleTimeout = 60 * time.Second
+
+// udpReadPause is how long the listener waits after a failed read, so an error
+// that repeats does not spin a core.
+const udpReadPause = 50 * time.Millisecond
+
 // udpTable is one forwarded UDP port's flows, by the address they come from.
 type udpTable struct {
 	mu sync.Mutex
@@ -66,6 +80,7 @@ func listenUDP(ctx context.Context, holds *core.Holds, logger *logrus.Logger, lo
 					return
 				}
 				logger.Errorf("failed to read from UDP listener: %v", err)
+				time.Sleep(udpReadPause)
 				continue
 			}
 
@@ -95,9 +110,8 @@ func listenUDP(ctx context.Context, holds *core.Holds, logger *logrus.Logger, lo
 				}
 			}
 
-			// Create a new payload channel for this connection, Buffer up to 100,0000 packets for the connection
-			// Generally affect the upload speed
-			payloadChan := make(chan []byte, 100_000)
+			// Create a new payload channel for this connection.
+			payloadChan := make(chan []byte, udpQueue)
 			payloadChan <- append([]byte(nil), buf[:n]...) // a copy of the first packet
 
 			newUDPConn := &LocalAcceptUDPConn{
@@ -209,25 +223,32 @@ func UDPConnectionHandler(ctx context.Context, udp *LocalAcceptUDPConn, tcp net.
 		rtt = 100
 	}
 
+	udp.touch()
+	// Backpack: closed when the tunnel side ends, so the flow leaves the table
+	// at once and the client's next packet starts a new one.
+	tunnelGone := make(chan struct{})
+
 	go func() {
-		udpToTCP(tcp, udp, logger, usage, remotePort, sniffer)
+		udpToTCP(tcp, udp, logger, usage, remotePort, sniffer, tunnelGone)
 		tcp.Close()
 		done <- struct{}{}
 	}()
 
 	tcpToUDP(tcp, udp, logger, usage, remotePort, sniffer, rtt)
 	tcp.Close()
+	close(tunnelGone)
 
 	<-done
 
 	udp.release()
 }
 
-func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
-	// Create a header (2 bytes) to hold the size of the data
-	header := make([]byte, 2)
-
-	inactivityTimeout := 60 * time.Second // Define a 60-second inactivity timeout
+func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool, tunnelGone <-chan struct{}) {
+	// One buffer and one timer for the flow, not one of each per packet.
+	// Backpack.
+	packet := make([]byte, 2, 2048)
+	idle := time.NewTimer(udpIdleTimeout)
+	defer idle.Stop()
 
 	for {
 		select {
@@ -244,10 +265,11 @@ func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 				continue
 			}
 
-			binary.BigEndian.PutUint16(header, uint16(packetSize)) // Store the packet size at 2 bytes
+			udp.touch()
+			binary.BigEndian.PutUint16(packet[:2], uint16(packetSize)) // Store the packet size at 2 bytes
 
 			// Prepend the header to the data
-			packet := append(header, data...)
+			packet = append(packet[:2], data...)
 
 			totalWritten := 0
 			for totalWritten < len(packet) { // Use the total packet length (header + data)
@@ -265,8 +287,17 @@ func udpToTCP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 				usage.AddOrUpdatePort(remotePort, uint64(totalWritten))
 			}
 
-		case <-time.After(inactivityTimeout): // Timeout after 30 seconds of inactivity
-			logger.Debugf("connection with timestamp %d and address %s idle for 60 seconds, closing", udp.timeCreated, udp.clientAddr.String())
+		case <-idle.C:
+			// Traffic from the target counts too: a flow that only receives
+			// was closed every minute. Backpack.
+			if left := udpIdleTimeout - udp.quietFor(); left > 0 {
+				idle.Reset(left)
+				continue
+			}
+			logger.Debugf("connection with timestamp %d and address %s idle for %s, closing", udp.timeCreated, udp.clientAddr.String(), udpIdleTimeout)
+			return
+
+		case <-tunnelGone:
 			return
 		}
 	}
@@ -276,6 +307,8 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 	buf := make([]byte, BufferSize)
 	lenBuf := make([]byte, 2)       // Buffer to store the 2-byte packet length
 	timestampBuf := make([]byte, 4) // Buffer for timestamp (4 bytes)
+
+	var delay queueDelay
 
 	for {
 		// First, read the 4-byte timestamp from the packet
@@ -292,14 +325,11 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 		// 4-byte timestamp header
 		packetTimestamp := int64(binary.BigEndian.Uint32(timestampBuf))
 
-		// Get the current time and calculate the time difference
-		timestamp := time.Now().UnixMilli()
-		lastMillis := timestamp % (10 * 60 * 1000)
+		// How much longer this packet took than the quickest one of the flow.
+		late := delay.of(time.Now().UnixMilli()%stampPeriod - packetTimestamp)
 
-		packetAge := lastMillis - packetTimestamp
-
-		// If the packet age exceeds the threshold (3x RTT), flag the connection as congested
-		if rtt > 0 && packetAge > 3*rtt {
+		// If it waited more than 3x RTT, flag the connection as congested
+		if rtt > 0 && late > 3*rtt {
 			udp.IsCongested.Store(true)
 		}
 
@@ -347,6 +377,12 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 				totalWritten += w
 			}
 
+			// A flow that was moved off for congestion gets nothing more from
+			// the client; what still arrives for it must not keep it open.
+			if !udp.IsCongested.Load() {
+				udp.touch()
+			}
+
 			if sniffer {
 				usage.AddOrUpdatePort(remotePort, uint64(totalWritten))
 			}
@@ -354,4 +390,39 @@ func tcpToUDP(tcp net.Conn, udp *LocalAcceptUDPConn, logger *logrus.Logger, usag
 			logger.Tracef("read %d bytes from TCP, forwarded %d bytes to UDP", packetSize, totalWritten)
 		}
 	}
+}
+
+// stampPeriod is what the kharej's packet timestamps count up to, in
+// milliseconds: ten minutes.
+const stampPeriod = 10 * 60 * 1000
+
+// queueDelay tells how long packets sat on the way from their timestamps. The
+// stamp is the kharej's clock and the comparison this server's, so the raw
+// difference also holds how far apart the two clocks are: an Iran server a
+// second ahead saw every packet as congested and moved each UDP flow to a new
+// tunnel connection, and a new source port at the target, over and over. The
+// smallest difference seen is taken as that offset. Backpack.
+type queueDelay struct {
+	base int64
+	seen bool
+}
+
+// of returns how many milliseconds longer than the quickest packet this one
+// took, given its arrival time less its stamp, either of which may have
+// wrapped.
+func (d *queueDelay) of(diff int64) int64 {
+	if !d.seen {
+		d.base, d.seen = diff, true
+	}
+	late := (diff - d.base) % stampPeriod
+	switch {
+	case late > stampPeriod/2:
+		late -= stampPeriod
+	case late < -stampPeriod/2:
+		late += stampPeriod
+	}
+	if late < 0 {
+		d.base, late = diff, 0
+	}
+	return late
 }
