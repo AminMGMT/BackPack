@@ -132,6 +132,7 @@
 /* A grid item's min-width is auto, so a long figure can widen its own track. */
 .panel .RZ .t4{min-width:0}
 .panel .RZ .t4 .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container pg (max-width:430px){ .panel .RZ .t4 .s{white-space:normal} }   /* a phone: two lines, not "…" */
 
 /* tunnels */
 .panel .sech2{display:flex;align-items:center;gap:11px;margin:22px 0 12px}

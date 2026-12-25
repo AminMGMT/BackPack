@@ -621,3 +621,6 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 @container pg (max-width:860px){ .panel .mg-doors{grid-template-columns:repeat(2,minmax(0,1fr))}
   .panel .mg-door:last-child{grid-column:1/-1} }
 @container pg (max-width:720px){ .panel .mg-two{grid-template-columns:1fr} }
+
+/* a phone: a file path wraps, rather than ending in "…" */
+@container pg (max-width:430px){ .panel .mg-files .nm code{white-space:normal;overflow-wrap:anywhere} }

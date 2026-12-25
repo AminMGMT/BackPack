@@ -118,8 +118,12 @@ func NativeCarriers() []map[string]string {
 
 // SuggestNative fills a blank form for a method: this machine's public IP, a
 // free tunnel pair, a free name and the default port.
-func SuggestNative(kind string) map[string]any {
-	out := map[string]any{"localHost": PublicIPv4()}
+//
+// The address is handed in: looking it up can take half a minute on a server
+// with none of its own, and a form must not sit empty for that. Empty leaves the
+// field for the operator.
+func SuggestNative(kind, publicIP string) map[string]any {
+	out := map[string]any{"localHost": publicIP}
 	if kind == NativeAWG {
 		out["port"] = 25999
 		out["localIp"], out["peerIp"] = "10.254.248.1/32", "10.254.248.2/32"

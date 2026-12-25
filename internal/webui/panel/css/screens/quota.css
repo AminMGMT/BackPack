@@ -1,7 +1,6 @@
 /* quota — a tunnel's traffic limit. */
 .dlg.quota{width:min(600px,100%);height:auto;max-height:90vh}
 .dlg.quota .pane{padding:20px;display:flex;flex-direction:column;gap:18px}
-.dlg.quota .dh .fl{display:grid;place-items:center;background:var(--s2);border:1px solid var(--ln)}
 
 /* the gauge */
 .dlg.quota .qt-hero{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center}

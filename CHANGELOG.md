@@ -94,6 +94,11 @@ Not a release yet: the version and date are set when it is tagged.
   themes, larger figures, meters in the accent colour and a header the page
   blurs under. Opening Logs, Statistics or Edit no longer changes the colours
   of the page behind.
+- **Add tunnel, every transport and carrier.** AmneziaWG and the kernel methods
+  showed an empty form for about twenty seconds on a server without a public
+  address of its own, then put "-" in the address field; they open at once now.
+  Every dialog's icon sits in its box, the transport families make two even
+  rows, and on a phone the menu and the Edit tabs no longer run off the screen.
 
 ## v2.1.0 — 2026-12-19
 

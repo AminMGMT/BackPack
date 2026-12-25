@@ -40,7 +40,7 @@
 @container pg (max-width:720px){
   .panel .dockZ{padding:14px 0 4px}
   .panel .dock{display:flex;width:100%}
-  .panel .dock button{flex:1;justify-content:center;padding:8px 10px}
+  .panel .dock button{flex:1;justify-content:center;padding:8px 7px}
   .panel .dock button:not(.on) span:not(.n){position:absolute;width:1px;height:1px;
     overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .panel .dock button:not(.on) .n{display:none}

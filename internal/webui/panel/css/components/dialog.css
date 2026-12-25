@@ -16,7 +16,8 @@ body.modal #grid{transform:scale(.988)}
 .dlg{position:relative;width:min(580px,100%);max-height:86vh;display:flex;flex-direction:column;
   background:var(--s1);border:1px solid var(--ln2);border-radius:20px;box-shadow:var(--lift);overflow:hidden}
 .dlg .dh{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--ln)}
-.dlg .dh .fl{width:34px;height:34px;border-radius:10px;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu)}
+.dlg .dh .fl{width:34px;height:34px;border-radius:10px;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);
+  display:grid;place-items:center;flex:none;background:var(--s2);border:1px solid var(--ln)}
 .dlg .dh .ttl{flex:1;min-width:0}
 .dlg .dh .ttl input{width:100%;background:transparent;border:0;padding:2px 0;font:inherit;font-size:16px;
   font-weight:600;color:var(--tx);border-bottom:1px dashed transparent;outline:0}
@@ -39,6 +40,13 @@ body.modal #grid{transform:scale(.988)}
 .dlg .tabs .hist{align-self:center;margin-bottom:9px;font-size:11px;color:var(--dim);border:1px solid var(--ln);
   border-radius:8px;padding:5px 9px;background:transparent;cursor:pointer}
 .dlg .tabs .hist:hover{background:var(--sunk);color:var(--tx)}
+@media (max-width:480px){
+  .dlg .tabs{padding-left:8px;padding-right:8px;gap:0}
+  .dlg .tabs button{padding-left:5px;padding-right:5px;font-size:12px}
+  .dlg .tabs button .n{margin-left:4px;padding:1px 4px}
+  /* History stays in reach: the tabs slide under it where they do not fit */
+  .dlg .tabs .hist{padding:5px 7px;position:sticky;right:0;background:var(--s1);flex:none}
+}
 
 .dlg .panes{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
@@ -151,3 +159,6 @@ body.modal #grid{transform:scale(.988)}
 .pickZ .pickI.strong{border-color:color-mix(in srgb,var(--ok) 42%,transparent);
   background:color-mix(in srgb,var(--ok) 9%,var(--sunk))}
 .pickZ .pickI.strong span{color:var(--tx2)}
+
+/* a long note in a dialog's footer wraps inside it */
+.dlg .df .hint{min-width:0;overflow-wrap:anywhere}

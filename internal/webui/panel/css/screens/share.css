@@ -11,4 +11,3 @@
   border:1px solid var(--ln2);background:var(--s1);color:var(--tx);cursor:pointer}
 .dlg.share .sh-host{flex-wrap:wrap}
 .dlg.share .sh-host input{min-width:0;flex:1 1 180px}
-.dlg.share .dh .fl{display:grid;place-items:center;background:var(--s2);border:1px solid var(--ln)}

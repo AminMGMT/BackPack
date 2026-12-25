@@ -814,7 +814,9 @@ export function addView(ctx) {
          The numbers go in as placeholders rather than values, because a value
          would be posted, and a drawer that posts everything it displays is a
          drawer that overrides the preset it is describing. */
+      let defaultsAsk = 0;
       async function showPresetDefaults() {
+        const ask = ++defaultsAsk;
         let d = {};
         try {
           d = await api.tunnelDefaults({
@@ -823,6 +825,7 @@ export function addView(ctx) {
             transport: chosen.transport || '',
           }) || {};
         } catch (e) { return; }
+        if (ask !== defaultsAsk) return;
         root.querySelectorAll('input[name^="tune."]').forEach(inp => {
           const key = inp.name.slice('tune.'.length);
           const v = d[key];
