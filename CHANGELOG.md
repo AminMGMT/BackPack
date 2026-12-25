@@ -75,6 +75,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **Panel: Path analysis is laid out like the Connection Test.** Pick the far
+  end on the left, watch the five measurements fill in on the right, and read
+  one short verdict; the report is copied from under the measurements.
 - **Panel: far less explanatory text.** Every page, pop-up and the Add and Edit
   forms now carry short labels and one-line notes; the warnings that matter
   (no encryption, no undo, root needed) stay.
