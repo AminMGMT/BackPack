@@ -598,7 +598,11 @@ func (s *WsMuxTransport) handleSession(g *wsMuxGen, session *smux.Session) {
 
 	for {
 		// +1 for mux connection counter
-		counter <- struct{}{}
+		select {
+		case counter <- struct{}{}:
+		case <-g.ctx.Done():
+			return
+		}
 
 		select {
 		case <-g.ctx.Done():
@@ -622,7 +626,13 @@ func (s *WsMuxTransport) handleSession(g *wsMuxGen, session *smux.Session) {
 
 			if err := core.SendBinaryString(stream, g.session.Load().SealTarget(incomingConn.target())); err != nil {
 				s.logger.Tracef("failed to send address over stream: %v", err)
-				g.localChannel <- incomingConn
+				// The stream and its slot are given back: kept, the slots ran
+				// out and the session stopped carrying anything. Backpack.
+				stream.Close()
+				<-counter
+				if !requeue(g.localChannel, incomingConn) {
+					atomic.AddInt32(&g.streamCounter, -1)
+				}
 				continue
 			}
 
@@ -640,7 +650,9 @@ func (s *WsMuxTransport) handleSessionError(g *wsMuxGen, incomingConn *LocalTCPC
 
 	atomic.AddInt32(&g.sessionCounter, -1)
 
-	g.localChannel <- *incomingConn
+	if !requeue(g.localChannel, *incomingConn) {
+		atomic.AddInt32(&g.streamCounter, -1)
+	}
 
 	select {
 	case g.reqNewConnChan <- struct{}{}:

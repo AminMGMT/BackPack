@@ -61,6 +61,19 @@ func (c LocalTCPConn) drop() {
 	c.conn.Close()
 }
 
+// requeue puts c back for another session to carry. It reports false, having
+// dropped c, when the queue has filled since: a blocking send here could wait
+// on itself.
+func requeue(queue chan LocalTCPConn, c LocalTCPConn) bool {
+	select {
+	case queue <- c:
+		return true
+	default:
+		c.drop()
+		return false
+	}
+}
+
 // relay carries c over tunnel until either side ends.
 func (c LocalTCPConn) relay(ctx context.Context, proxyProtocol bool, tunnel net.Conn, logger *logrus.Logger, usage *web.Usage, sniffer bool) {
 	if c.udp != nil {

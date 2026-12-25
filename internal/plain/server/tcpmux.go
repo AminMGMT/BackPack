@@ -649,8 +649,13 @@ func (s *TcpMuxTransport) handleSession(g *tcpMuxGen, session *smux.Session) {
 			// Send the target port over the tunnel connection
 			if err := core.SendBinaryString(stream, g.session.Load().SealTarget(incomingConn.target())); err != nil {
 				s.logger.Tracef("failed to send address over stream: %v", err)
-				// Put local connection back to local channel
-				g.localChannel <- incomingConn
+				// The stream and its slot are given back: kept, the slots ran
+				// out and the session stopped carrying anything. Backpack.
+				stream.Close()
+				<-counter
+				if !requeue(g.localChannel, incomingConn) {
+					atomic.AddInt32(&g.streamCounter, -1)
+				}
 				continue
 			}
 
@@ -693,7 +698,9 @@ func (s *TcpMuxTransport) handleSessionError(g *tcpMuxGen, incomingConn *LocalTC
 	atomic.AddInt32(&g.sessionCounter, -1)
 
 	// Put local connection back to local channel
-	g.localChannel <- *incomingConn
+	if !requeue(g.localChannel, *incomingConn) {
+		atomic.AddInt32(&g.streamCounter, -1)
+	}
 
 	// Attempt to request a new connection
 	select {
