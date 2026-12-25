@@ -8,6 +8,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **The panel's Manage page could sit on "Reading this server…" for half a
+  minute**, and Settings with it, on a server behind NAT that cannot reach the
+  address lookup services. Neither waits for that lookup any more.
 - **Forwarded UDP on tcp, tcpmux, ws, wss, wsmux and wssmux used far too much
   memory.** Every UDP flow reserved 2.3 MB the moment its first packet arrived;
   a few hundred users meant most of a gigabyte. It is now about 24 KB.

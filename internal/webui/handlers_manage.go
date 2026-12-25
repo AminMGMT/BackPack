@@ -95,18 +95,13 @@ func filesView() []manageFile {
 func (s *server) handleManage(w http.ResponseWriter, r *http.Request) {
 	hours := schedule.AutoRefreshHours()
 	writeJSON(w, map[string]any{
-		"refresh": refreshView(hours),
-		"proxy":   proxyView(),
-		"files":   filesView(),
-		"root":    os.Geteuid() == 0,
-		"linux":   runtime.GOOS == "linux",
-		"tuning":  manage.CurrentTuning(),
-		"publicIP": func() string {
-			if ip := manage.PublicIPv4(); ip != "-" {
-				return ip
-			}
-			return ""
-		}(),
+		"refresh":  refreshView(hours),
+		"proxy":    proxyView(),
+		"files":    filesView(),
+		"root":     os.Geteuid() == 0,
+		"linux":    runtime.GOOS == "linux",
+		"tuning":   manage.CurrentTuning(),
+		"publicIP": knownPublicIPv4(),
 	})
 }
 

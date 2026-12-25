@@ -186,6 +186,19 @@ func identity() identityInfo {
 	return cur
 }
 
+// knownPublicIPv4 is this server's address as far as it has been worked out, or
+// "" while it has not.
+//
+// It never waits. On a server that holds no public address of its own, finding
+// it means asking outside services one after another, up to half a minute from a
+// blocked network, and a screen must not sit empty for that.
+func knownPublicIPv4() string {
+	if ip := identity().ipv4; ip != "-" {
+		return ip
+	}
+	return ""
+}
+
 func refreshIdentity() {
 	ipv4, ipv4Source := manage.PublicIPv4Detail()
 	next := identityInfo{ipv4: ipv4, ipv4Source: ipv4Source, ipv6: manage.PublicIPv6()}

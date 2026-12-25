@@ -107,11 +107,11 @@ func certSnapshot() certView {
 		v.Mode = "self"
 	}
 
+	v.PublicIP = knownPublicIPv4()
 	host := c.TLSDomain
 	if host == "" {
-		host = manage.PublicIPv4()
+		host = v.PublicIP
 	}
-	v.PublicIP = manage.PublicIPv4()
 	v.CurrentURL = panelURL(c.Scheme(), host, c.Port)
 
 	// Only the self-signed certificate is a file we can read. An ACME one lives
