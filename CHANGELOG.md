@@ -75,6 +75,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **Panel: the Assistant page sets up the AI you use.** Pick your app and copy
+  its own command or file, with the SSH key step first; a web chat that cannot
+  run a local server is given the report to paste.
 - **`backpack --mcp` answers newer assistants.** It speaks the 2025-11-25
   revision of the Model Context Protocol and the 2026-07-28 one, which has no
   handshake; older clients are answered as before.
