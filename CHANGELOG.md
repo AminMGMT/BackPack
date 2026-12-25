@@ -75,6 +75,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Changed
 
+- **`backpack --mcp` answers newer assistants.** It speaks the 2025-11-25
+  revision of the Model Context Protocol and the 2026-07-28 one, which has no
+  handshake; older clients are answered as before.
 - **Panel: Path analysis is laid out like the Connection Test.** Pick the far
   end on the left, watch the five measurements fill in on the right, and read
   one short verdict; the report is copied from under the measurements.
