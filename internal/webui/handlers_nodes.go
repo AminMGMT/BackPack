@@ -542,6 +542,11 @@ func panelHost(r *http.Request) string {
 	if host != "" && !privateHost(host) {
 		return host
 	}
+	// The one already worked out answers at once; looking again can take half
+	// a minute from a blocked network, with the operator watching.
+	if ip := knownPublicIPv4(); ip != "" {
+		return ip
+	}
 	if ip := manage.PublicIPv4(); ip != "" && ip != "-" {
 		return ip
 	}

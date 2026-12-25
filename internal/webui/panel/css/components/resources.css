@@ -1,34 +1,32 @@
-/* CPU, memory, disk and swap.
- * Ported verbatim from the approved preview — the design that was signed
- * off, not a re-drawing of it. Class names are kept so the markup matches.
- */
+/* This server: four numbers, and one chart of what is moving through it. */
+.RZ{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.RZ .t4{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-card);box-shadow:var(--glass-lift);
+  padding:16px 20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.RZ .k{font-size:13px;color:var(--mu)}
+.RZ .v{font-size:32px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+.RZ .v em{font-style:normal;font-size:14px;color:var(--mu);margin-left:2px}
+.RZ .s{font-size:12px;color:var(--dim)}
+.RZ .t4.over .v,.RZ .t4.over .v em{color:var(--wr)}
 
-/* ============================================================
-   R4, worked on. The history stops being a decoration under the
-   number and becomes the tile itself — the same move the tunnel
-   card makes with its rate chart, so the two read as one family.
-   ============================================================ */
+/* The one bright thing on the overview: download above the line, upload below
+   it, both on one scale, so which way the server is busy is read at a glance. */
+.traffic{margin-top:12px;background:var(--s1);border:1px solid var(--ln);border-radius:var(--r-card);
+  box-shadow:var(--glass-lift);padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.traffic .tf-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 24px}
+.traffic .tf-title{font-size:13px;color:var(--mu);margin-right:auto}
+.traffic .tf-side{display:inline-flex;align-items:baseline;gap:8px;font-size:12px;color:var(--mu)}
+.traffic .tf-side i{width:8px;height:8px;border-radius:2px;background:var(--ac);align-self:center}
+.traffic .tf-side.up i{background:var(--mu)}
+.traffic .tf-side b{font-size:28px;font-weight:500;color:var(--tx);font-variant-numeric:tabular-nums;line-height:1}
+.traffic .tf-side em{font-style:normal;font-size:13px;color:var(--mu);margin-left:2px}
+.traffic .tf-plot{height:176px}
+.traffic svg{display:block;width:100%;height:100%;overflow:visible}
+.traffic path{stroke:none}
+.traffic path.grid{stroke:var(--ln);stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
+.traffic path.zero{stroke:var(--ln2)}
+.traffic path.line{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.traffic .dn.line{stroke:var(--ac)}  .traffic .dn.area{fill:var(--ac);fill-opacity:.14}
+.traffic .up.line{stroke:var(--mu)}  .traffic .up.area{fill:var(--mu);fill-opacity:.12}
+.traffic .s{font-size:12px;color:var(--dim)}
 
-
-/* V3 — heartbeat columns */
-.RZ{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);}
-.RZ .t4{background:var(--glass);padding:14px 15px 13px;display:flex;flex-direction:column;gap:9px}
-.RZ .head6{display:flex;align-items:baseline;gap:9px}
-.RZ .k{font-size:11px;color:var(--dim);font-weight:560}
-.RZ .v{font-size:24px;font-weight:600;letter-spacing:-.036em;font-variant-numeric:tabular-nums;line-height:1}
-.RZ .v em{font-style:normal;font-size:12px;color:var(--mu);font-weight:560;margin-left:2px}
-.RZ .trend{margin-left:auto;font-size:10.5px;font-weight:620;padding:2px 7px;border-radius:6px;
-  background:var(--sunk);color:var(--mu)}
-.RZ .trend.up{color:var(--wr);background:color-mix(in srgb,var(--wr) 13%,transparent)}
-.RZ .cols{display:flex;align-items:flex-end;gap:2px;height:40px;position:relative}
-.RZ .cols::before{content:"";position:absolute;left:0;right:0;bottom:32px;height:1px;
-  background:repeating-linear-gradient(90deg,var(--ln2) 0 3px,transparent 3px 7px)}
-.RZ .cols i{flex:1;background:var(--tx2);opacity:.34;border-radius:1.5px;display:block;min-height:2px;
-  transition:height .45s var(--spring)}
-.RZ .cols i.now{opacity:1}
-.RZ .cols i.over{background:var(--wr);opacity:.55}
-.RZ .cols i.now.over{opacity:1}
-.RZ .s{font-size:11px;color:var(--dim)}
-
-@container pg (max-width:900px){ .RZ{grid-template-columns:repeat(2,1fr)} }
-@container pg (max-width:520px){ .RZ{grid-template-columns:1fr} }
+@container pg (max-width:900px){ .RZ{grid-template-columns:repeat(2,minmax(0,1fr))} }

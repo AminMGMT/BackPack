@@ -9,7 +9,7 @@
 
 import { $$, el, esc } from '../lib/dom.js';
 import { NUMERIC } from '../lib/numeric.js';
-import { kindLabel, flag } from '../lib/format.js';
+import { kindLabel, flagMark } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
 import { openScreen } from '../ui/screen.js';
@@ -485,7 +485,7 @@ function pckMarkup(set) {
       `<div class="hint">TCP for web and proxies, UDP for WireGuard and games, or both.</div></div>` : '') +
     `<div class="f"><label>Performance preset</label><div class="sel" data-name="preset">Turbo<span class="sp"></span>${chev}</div>` +
     `<div class="tdesc" id="pckEffective">${set.pckEffective ? 'Runs with ' + esc(set.pckEffective) : ''}</div></div>` +
-    `<div class="drawer"><button class="dhh" data-fn="dr" data-args="this">PCK fine-tune<span class="note">optional</span>` +
+    `<div class="drawer"><button class="dhh" data-fn="dr" data-args="this">PCK fine-tune<span class="note">Optional</span>` +
     `<svg class="cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="db">` +
     `<div class="lead">Empty takes the preset’s value (grey). Changing the preset clears these. Both ends must share the cipher.</div>` +
     `<div class="ftgrid">${ports ? field('pckConns', 'KCP sessions', '1 to 16. Each is its own TCP flow.') : ''}` +
@@ -587,7 +587,7 @@ export async function editView(ctx) {
     pick: '.dlg',
     bind: async (root, close) => {
       const fl = root.querySelector('.dh .fl');
-      if (fl) fl.textContent = flag(t?.peerCountry) || '·';
+      if (fl) fl.innerHTML = flagMark(t);
       const ttl = root.querySelector('.dh .ttl input, .dh .ttl > div');
       if (ttl) { if ('value' in ttl) ttl.value = name; else ttl.textContent = name; }
       const sub = root.querySelector('.dh .ttl small');

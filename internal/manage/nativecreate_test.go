@@ -98,15 +98,15 @@ func TestTheNativeFormIsCheckedBeforeAnythingIsWritten(t *testing.T) {
 }
 
 func TestSuggestNativeGivesAFormEveryFieldItNeeds(t *testing.T) {
-	a := SuggestNative(NativeAWG)
+	a := SuggestNative(NativeAWG, "203.0.113.5")
 	if a["port"] != 25999 || a["localIp"] == "" || a["name"] == "" {
 		t.Errorf("awg = %v", a)
 	}
-	k := SuggestNative("xgre")
+	k := SuggestNative("xgre", "203.0.113.5")
 	if k["mtu"] != 1472 || k["localIp"] == "" || k["peerIp"] == "" {
 		t.Errorf("xgre = %v", k)
 	}
-	if got := SuggestNative("nope"); got["localIp"] != nil {
+	if got := SuggestNative("nope", ""); got["localIp"] != nil {
 		t.Errorf("an unknown method got a pair: %v", got)
 	}
 }

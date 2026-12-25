@@ -39,7 +39,7 @@ export function assistantView(ctx) {
 
     <section class="tl-card as-step">
       <b>If the Iran server cannot be reached from outside — use a tunnel</b>
-      <p class="tl-sub">Add only the kharej server above. The Iran server's monitor then connects to it <em>through one of your tunnels</em> and the assistant asks it the same questions, by adding <code>server: iran</code>. Nothing new is opened to the internet: the link is a loopback port on each side, and the two prove a shared secret to each other. On the Iran server:</p>
+      <p class="tl-sub">Add only the kharej server above. The Iran server's monitor then connects to it <em>Through one of your tunnels</em> and the assistant asks it the same questions, by adding <code>server: iran</code>. Nothing new is opened to the internet: the link is a loopback port on each side, and the two prove a shared secret to each other. On the Iran server:</p>
       <pre>sudo backpack assistant enable --tunnel TUNNEL_NAME</pre>
       <p class="tl-sub">It adds that forwarded port to the tunnel (the tunnel restarts once) and prints one line to run on the kharej server:</p>
       <pre>sudo backpack assistant join 'bpa1.…'</pre>

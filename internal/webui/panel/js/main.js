@@ -22,7 +22,7 @@ function setTheme(t) {
   /* The browser paints the address bar and the notch from this, so it has to
      follow the ground rather than stay at whatever the markup shipped with. */
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'light' ? '#f2f2f2' : '#070707');
+  if (meta) meta.setAttribute('content', t === 'light' ? '#fafafa' : '#141415');
   markAppearance();
 }
 
@@ -294,6 +294,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const at = ['/conntest', '/analysis', '/assistant', '/tunnels', '/terminal', '/manage'].find(p => path.startsWith(p))
       || (path.startsWith('/t/') || path === '/add' ? '/tunnels'
         : PAGES[router.getHome()] && router.getHome() !== '/servers' ? router.getHome() : '/');
+    /* The overview is the page about this machine, so it gets the meters in
+       full; every other page starts sooner under one line of them. */
+    $('#strip')?.classList.toggle('mini', at !== '/');
     document.querySelectorAll('#dock [data-dock]').forEach(b => {
       const on = b.dataset.dock === at;
       b.classList.toggle('on', on);

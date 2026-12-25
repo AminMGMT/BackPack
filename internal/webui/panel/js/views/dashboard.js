@@ -9,7 +9,7 @@
 
 import { $, delegate, esc } from '../lib/dom.js';
 import { isUp, stateLabel, stateTone, serviceDown } from '../lib/tstate.js';
-import { bytes, speed, kindLabel, flag } from '../lib/format.js';
+import { bytes, speed, kindLabel, flagMark } from '../lib/format.js';
 import * as store from '../store.js';
 import * as api from '../api.js';
 import { toast, oops, onFix } from '../ui/toast.js';
@@ -244,7 +244,7 @@ function card(t, idx) {
 <div class="inner">
 ${field(t, idx)}
   <div class="hd">
-    <div class="fl">${flag(t.peerCountry) || flag(t.country) || '·'}</div>
+    <div class="fl">${flagMark(t)}</div>
     <div class="id">
       <b>${esc(t.name)}</b>
       <!-- The address is the fallback, not a dash. A location comes from a
@@ -408,7 +408,8 @@ const ACTION_DONE = {
 /* The traffic limit, in the card's bottom band: what has been used of it, as
  * a figure and a line, and the button that changes it. On the Iran end only —
  * the one a limit is set on. With none set it says so, with the same button. */
-const PEN = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+/* A gauge, not a second pencil: the card's own pencil edits the tunnel. */
+const LIMIT = '<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M4.5 18a9 9 0 1115 0"/></svg>';
 function quotaMeter(t) {
   const used = t.totalBytes || 0, lim = t.quotaLimit || 0;
   const pct = lim ? Math.min(100, (used / lim) * 100) : 0;
@@ -418,7 +419,7 @@ function quotaMeter(t) {
     <span class="qm-bar"><i style="--w:${pct.toFixed(2)}%"></i></span>
     ${lim ? `<span class="qm-pc">${pct >= 99.95 && !t.quotaHit ? '99.9' : pct.toFixed(pct < 10 ? 1 : 0)}%</span>` : ''}
   </span>
-  <button class="qm-ed" data-act="quota" title="${lim ? 'Change the traffic limit' : 'Set a traffic limit'}">${PEN}</button>`;
+  <button class="qm-ed" data-act="quota" title="${lim ? 'Change the traffic limit' : 'Set a traffic limit'}" aria-label="Traffic limit">${LIMIT}</button>`;
 }
 
 /* What decides a card's shape: what is there to draw, not the figures in it.
@@ -450,7 +451,7 @@ function setHTML(el, html) {
 
 function headlineHTML(t) {
   const hasPing = t.ping !== undefined && t.ping >= 0;
-  return `${hasPing ? t.ping : '—'}<em>${hasPing ? 'ms' : 'no ping'}</em>`;
+  return `${hasPing ? t.ping : '—'}<em>${hasPing ? 'ms' : 'No ping'}</em>`;
 }
 /* How steady the path is, from the recent probes of the far end: absent until
    there are enough answers, never a zero standing in for "not measured". */
@@ -465,7 +466,7 @@ function splitAddr(addr) {
 
 function qualHTML(t) {
   const bits = [];
-  if (typeof t.jitterMs === 'number') bits.push(`<span>jitter <b>${t.jitterMs < 10 ? t.jitterMs.toFixed(1) : Math.round(t.jitterMs)}</b> ms</span>`);
+  if (typeof t.jitterMs === 'number') bits.push(`<span>Jitter <b>${t.jitterMs < 10 ? t.jitterMs.toFixed(1) : Math.round(t.jitterMs)}</b> ms</span>`);
   if (typeof t.lossPct === 'number') bits.push(`<span class="${t.lossPct > 2 ? 'bad' : ''}">loss <b>${t.lossPct < 10 ? t.lossPct.toFixed(1) : Math.round(t.lossPct)}</b>%</span>`);
   const r = t.resent;
   if (r && typeof r.percent === 'number') {
@@ -486,7 +487,7 @@ function endsHTML(t, fallbackIP) {
   if (t.iranIP) parts.push(`<span class="ip"><em>Iran</em> ${esc(t.iranIP)}</span>`);
   if (t.kharejIP) parts.push(`<span class="ip"><em>Kharej</em> ${esc(t.kharejIP)}</span>`);
   if (!parts.length) parts.push(`<span class="ip">${esc(fallbackIP || '—')}</span>`);
-  return parts.join('<span class="sep"></span>');
+  return parts.join('<span class="wire"></span>');
 }
 const hcapHTML = t => `${esc(bytes(t.totalBytes || 0))}${t.uptime ? ` · up ${esc(t.uptime)}` : ''}`;
 const totHTML = t => `<i>↓</i>${esc(bytes(t.inBytes || 0))}<i>↑</i>${esc(bytes(t.outBytes || 0))}`;

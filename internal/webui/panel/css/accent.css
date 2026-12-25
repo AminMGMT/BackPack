@@ -66,7 +66,6 @@ body[data-accent]:not([data-accent="signal"]) :focus-visible { outline-color: va
 body[data-accent]:not([data-accent="signal"]) .boot-mark .arc { stroke: var(--ac); }
 
 /* the meter bars on the server strip — load, not status */
-body[data-accent] .RZ .cols i.now { background: var(--ac); opacity: 1; }
 
 /* the rule under a section title */
 body[data-accent] .sectitle .ln { background: var(--ln); }
@@ -80,23 +79,23 @@ body[data-accent="none"] .HH .pal2 .sw0 {
 }
 
 .appear { position: fixed; z-index: 60; width: 232px; padding: 12px;
-          background: var(--s1); border: 1px solid var(--ln2); border-radius: 15px;
+          background: var(--s1); border: 1px solid var(--ln2); border-radius: 14px;
           box-shadow: var(--lift); transform-origin: top right;
           transform: scale(.94) translateY(-6px); opacity: 0; pointer-events: none;
           transition: transform .28s var(--spring), opacity .2s ease; }
 .appear.on { transform: none; opacity: 1; pointer-events: auto; }
-.appear h4 { font-size:12px; font-weight: 600; letter-spacing:0; color: var(--dim); margin-bottom: 8px; }
-.appear h4 + * { margin-bottom: 14px; }
-.appear .seg { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--sunk); }
-.appear .seg button { flex: 1; font: inherit; font-size: 11.5px; font-weight: 600;
-                      padding: 7px 0; border-radius: 8px; border: 0;
+.appear h4 { font-size:12px; font-weight: 500; letter-spacing:0; color: var(--dim); margin-bottom: 8px; }
+.appear h4 + * { margin-bottom: 12px; }
+.appear .seg { display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--sunk); }
+.appear .seg button { flex: 1; font: inherit; font-size: 11.5px; font-weight: 500;
+                      padding: 8px 0; border-radius: 8px; border: 0;
                       background: transparent; color: var(--mu); cursor: pointer; }
 .appear .seg button.on { background: var(--s1); color: var(--tx); }
 .appear .dots { display: flex; gap: 8px; }
 .appear .dots button { width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
                        border: 1px solid var(--ln2); background: var(--c);
                        position: relative; transition: transform .16s var(--spring); }
-.appear .dots button:hover { transform: scale(1.08); }
+.appear .dots button:hover { }
 .appear .dots button.on::after { content: ''; position: absolute; inset: -4px;
                                  border-radius: 50%; border: 1.5px solid var(--tx); }
 .appear .dots button[data-a="none"] {

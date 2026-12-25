@@ -12,15 +12,16 @@ file to show.
 
 Three things, and it helps to know which is which before reading the list:
 
-**The strip** sits above everything and belongs to no screen. It is this machine
-right now: processor, memory, and what is moving this second. It keeps updating
-while a dialog is open.
-
-**Five sections**, chosen from the dock: **Overview**, **Connection test**,
-**Tunnels**, **Terminal**, **Manage**. Only these are pages (Servers is out of
-the dock for now, and its address still works). Each renders into the same slot, and
-switching between them is the only navigation that replaces what you are
+**The dock** sits under the header on every page, in three groups and then
+Manage: **Overview**; **Tunnels**, **Connection test**, **Analysis**;
+**Terminal**, **Assistant**; **Manage**. Only these are pages (Servers is out of
+the dock for now, and its address still works). Each renders into the same slot,
+and switching between them is the only navigation that replaces what you are
 looking at.
+
+**The strip** belongs to no screen. It is this machine right now: processor,
+memory, disk, swap and what is moving this second — in full on the Overview, one
+line on every other page. It keeps updating while a dialog is open.
 
 **Dialogs** — everything else. A dialog opens *over* the section you were on
 and closing it puts you back exactly there, so opening Health check from the
@@ -183,7 +184,10 @@ and the alert feed. The shell stays open while you move between sections.
 Auto Refresh (a 24-hour dial counting down to the next restart on the server's
 clock), the Built-in Proxy (on this server, or wired to a reverse tunnel with the
 kharej's `backpack proxy enable` line; a test that speaks its handshake) and
-File Locations (a search bar that opens), on one page.
+Server tuning and File Locations (a search bar that opens), on one page. Across
+the top are the pages that open over it — Settings, Maintenance, Health check,
+Alerts, Support — and the tools follow under *Tunnels*, *Watch* and *This
+server*.
 
 Below them, two cards for when something is wrong. **Diagnosis** lists what the
 server recorded — a tunnel down or restarted, a stretch of heavy resending, a change
@@ -263,10 +267,12 @@ it.
 همان کار را می‌کند. وجود دارد چون پنل سخت‌ترین بخشِ این محصول برای توصیف با نوشته
 است — نه دستوری برای نقل‌کردن دارد و نه فایلی برای نشان‌دادن.
 
-**شکل پنل سه چیز است.** **نوار بالا** به هیچ صفحه‌ای تعلق ندارد: همین حالای این
-ماشین — پردازنده، حافظه، و آنچه همین ثانیه در حرکت است — و زیر دیالوگ هم به کارش
-ادامه می‌دهد. **پنج بخش** که از dock انتخاب می‌شوند: **Overview**، **Connection test**،
-**Tunnels**، **Terminal** و **Manage**؛ فقط همین‌ها صفحه‌اند (Servers فعلاً از dock بیرون است). **دیالوگ‌ها** بقیهٔ چیزهایند: روی بخشی که در
+**شکل پنل سه چیز است.** **dock** زیر سرصفحه و در همهٔ صفحه‌هاست، در سه گروه و بعد
+Manage: **Overview**؛ **Tunnels**، **Connection test**، **Analysis**؛ **Terminal**،
+**Assistant**؛ و **Manage**. فقط همین‌ها صفحه‌اند (Servers فعلاً از dock بیرون
+است). **نوار وضعیت سرور** به هیچ صفحه‌ای تعلق ندارد: همین حالای این ماشین —
+پردازنده، حافظه، دیسک و آنچه همین ثانیه در حرکت است — روی Overview کامل و در
+بقیهٔ صفحه‌ها یک‌خطی، و زیر دیالوگ هم به کارش ادامه می‌دهد. **دیالوگ‌ها** بقیهٔ چیزهایند: روی بخشی که در
 آن بودی باز می‌شوند و بستن‌شان دقیقاً به همان‌جا برمی‌گرداند — پس بازکردن Health
 check از Overview، موقع بستن تو را روی Tunnels نمی‌اندازد.
 

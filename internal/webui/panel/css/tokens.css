@@ -9,12 +9,13 @@
      and an <svg> with no rule of its own paints solid black with no stroke.
      Anything that genuinely wants a fill declares it on the element, which wins. */
   button,input,select,textarea{font:inherit;color:inherit}
-  svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   /* [hidden] is a UA rule at attribute specificity, so any class rule that sets
      display beats it and the element stays on screen. This settles it once. */
   [hidden]{display:none!important}
 
   *{box-sizing:border-box;margin:0;padding:0}
+  b,strong,th,h1,h2,h3,h4,h5{font-weight:500}
   html{-webkit-text-size-adjust:100%}
   /* The surface the cards are made of: a plain raised step of the ground with
      a hairline. It was a translucent "glass" with a 20px blur and a bright top
@@ -38,22 +39,28 @@
   body{min-height:100dvh;background:var(--bg);color:var(--tx);
        font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;
        -webkit-font-smoothing:antialiased;transition:background .35s ease,color .35s ease}
-  body[data-t="dark"]{background:#070707;color:#fafafa;
-    --bg:#070707;--s1:#111111;--s2:#181818;--s3:#1f1f1f;
-    --ln:rgba(255,255,255,.08);--ln2:rgba(255,255,255,.15);--ln3:rgba(255,255,255,.3);
-    --tx:#fafafa;--tx2:#dcdcdc;--mu:#8e8e8e;--dim:#606060;--faint:#3d3d3d;
-    --sunk:rgba(255,255,255,.05);--lift:0 22px 50px -24px rgba(0,0,0,.95);--spark:#e8e8e8}
-  body[data-t="light"]{background:#f2f2f2;color:#0a0a0a;
-    --bg:#f2f2f2;--s1:#ffffff;--s2:#fafafa;--s3:#f4f4f4;
-    --ln:rgba(0,0,0,.09);--ln2:rgba(0,0,0,.16);--ln3:rgba(0,0,0,.34);
-    --tx:#0a0a0a;--tx2:#2e2e2e;--mu:#6b6b6b;--dim:#949494;--faint:#c4c4c4;
-    --sunk:rgba(0,0,0,.045);--lift:0 22px 46px -26px rgba(0,0,0,.32);--spark:#1a1a1a}
+  body[data-t="dark"]{color:#ededed;
+    --bg:#141415;--s1:#19191b;--s2:#1e1e20;--s3:#262628;
+    --ln:rgba(237,237,237,.08);--ln2:rgba(237,237,237,.14);--ln3:rgba(237,237,237,.3);
+    --tx:#ededed;--tx2:#d4d4d6;--mu:#a1a1a6;--dim:#85858b;--faint:#4a4a4f;
+    --sunk:rgba(237,237,237,.05);--lift:0 18px 44px -24px rgba(0,0,0,.8);--spark:#ededed}
+  body[data-t="light"]{color:#171717;
+    --bg:#fafafa;--s1:#ffffff;--s2:#fafafa;--s3:#f4f4f5;
+    --ln:rgba(23,23,23,.08);--ln2:rgba(23,23,23,.15);--ln3:rgba(23,23,23,.32);
+    --tx:#171717;--tx2:#333333;--mu:#525252;--dim:#737373;--faint:#c4c4c8;
+    --sunk:rgba(23,23,23,.045);--lift:0 8px 24px rgba(0,0,0,.08);--spark:#171717}
   /* The ground of a text field. Two screens defined it for themselves and every
      other screen that used it — Settings, the alerts — got nothing, so their
      fields were transparent. */
-  body[data-t="dark"]{--field:#0c0c0c}
+  body[data-t="dark"]{--field:#0f0f10}
   body[data-t="light"]{--field:#ffffff}
   :root{--ok:#22c55e;--wr:#f59e0b;--er:#ef4444;--spring:cubic-bezier(.22,1,.36,1)}
   /* Status colours toned to sit inside the ground rather than shout over it. */
   body[data-t="dark"]{--ok:#4cc38a;--wr:#e5a33d;--er:#e5484d}
   body[data-t="light"]{--ok:#16a34a;--wr:#b45309;--er:#dc2626}
+
+  /* Corners by size: 4-6 for tags, 10 for controls, 14 for cards, 18 for
+     windows. Depth is a surface step and a hairline; only a layer floating over
+     the page casts a shadow. */
+  :root{--r-card:14px}
+  body[data-t="light"]{--glass-lift:0 1px 2px rgba(0,0,0,.05)}

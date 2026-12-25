@@ -11,6 +11,12 @@ Not a release yet: the version and date are set when it is tagged.
 - **The panel's Manage page could sit on "Reading this server…" for half a
   minute**, and Settings with it, on a server behind NAT that cannot reach the
   address lookup services. Neither waits for that lookup any more.
+- **Panel: plain browser controls, and boxes that touched.** Checkboxes are now
+  the panel's own switch, and port, password and host fields are dressed like the
+  other fields instead of the browser's white box. The quick actions, server
+  facts and Manage pages are separate cards with room between them, and the
+  Add tunnel drawers, the Backup tab and the Assistant steps no longer run into
+  the text above them.
 - **A panel button could act several times.** The Overview, Connection Test,
   Terminal and Manage pages left their click handlers behind when you left them,
   so after a few visits one click ran two or three times: on Manage, *File
@@ -83,6 +89,26 @@ Not a release yet: the version and date are set when it is tagged.
   Manage (3), Web Panel (5) and Update (8) are where they were. The Telegram
   screen stays open after an action, and screens no longer print their heading
   twice.
+- **The panel is tidier.** The sections sit under the header on every page,
+  grouped as the menu groups them. The server meters show in full on the
+  Overview and on one line elsewhere, so a page starts near the top. Manage
+  gathers Settings, Maintenance, Health check, Alerts and Support, with its own
+  tools under *Tunnels*, *Watch* and *This server*. Tunnel cards are all one
+  width, and the traffic limit has its own icon instead of a second pencil.
+- **A quieter, sharper panel.** One graphite ramp in the dark theme and a plain
+  one in the light, with no washes, glows or coloured shadows; two weights of
+  type, corners sized to what they are on, and spacing on one scale. The header
+  and the section menu are as wide as the cards under them. The four server
+  readings are plain figures, and download and upload share one mirrored chart,
+  drawn on one scale. A tunnel card joins its Iran and kharej addresses with a
+  line that is whole while the tunnel is up. Labels are in sentence case, and
+  the sign-in pages match. Worked through with the
+  [unslop](https://github.com/heydamir/unslop) guide.
+- **Add tunnel, every transport and carrier.** AmneziaWG and the kernel methods
+  showed an empty form for about twenty seconds on a server without a public
+  address of its own, then put "-" in the address field; they open at once now.
+  Every dialog's icon sits in its box, the transport families make two even
+  rows, and on a phone the menu and the Edit tabs no longer run off the screen.
 
 ## v2.1.0 — 2026-12-19
 

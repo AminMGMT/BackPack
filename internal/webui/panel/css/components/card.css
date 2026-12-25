@@ -10,15 +10,16 @@
 .c7{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);
     backdrop-filter:var(--glass-blur);
     border:1px solid var(--ln);border-top-color:var(--glass-edge);
-    border-radius:28px;position:relative;overflow:hidden;
+    border-radius:var(--r-card);position:relative;overflow:hidden;
     display:flex;flex-direction:column;min-height:344px;
     box-shadow:var(--glass-lift);
     transition:border-color .3s var(--spring),transform .12s ease-out}
-.c7:hover{border-color:var(--ln2)}
+.c7:hover{border-color:var(--ln2);}
 .c7.warn{border-color:color-mix(in srgb,var(--wr) 34%,transparent)}
 .c7.off{opacity:.78}
+body[data-t="light"] .c7.off{opacity:.92}   /* dimming white reads as a fault */
 .c7 .inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;
-  padding:19px 22px 16px;pointer-events:none;overflow:hidden}
+  padding:20px 24px 16px;pointer-events:none;overflow:hidden}
 /* Only the controls take the pointer; the rest of the content lets the card
    through, so it reads as one surface rather than a panel with a picture on it. */
 .c7 .inner button,.c7 .inner a{pointer-events:auto}
@@ -82,21 +83,21 @@
    a tunnel with no ports and no location must line up with one that has both,
    or a grid of them reads as a pile. Hence the fixed heights. */
 .c7 .headline{height:52px;margin-top:12px;display:flex;align-items:baseline;gap:8px;
-  font-size:46px;font-weight:560;line-height:1;letter-spacing:-.035em;
+  font-size:46px;font-weight:500;line-height:1;
   font-variant-numeric:tabular-nums;color:var(--tx)}
-.c7 .headline em{font-style:normal;font-size:14px;font-weight:560;letter-spacing:0;
+.c7 .headline em{font-style:normal;font-size:14px;font-weight:500;letter-spacing:0;
   color:var(--mu)}
 /* Vibrancy: over a translucent surface, flat grey at normal weight goes soft.
    A little more colour and a little more weight is what keeps it readable. */
-.c7 .hcap{height:17px;margin-top:6px;font-size:11.5px;color:var(--mu);font-weight:520;
+.c7 .hcap{height:17px;margin-top:6px;font-size:11.5px;color:var(--mu);font-weight:500;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The chart's shape, as a two-state control in the card's own idiom. */
-.c7 .vw{display:flex;gap:1px;background:var(--sunk);border-radius:9px;padding:2px;flex:none}
-.c7 .vw button{width:24px;height:20px;border:0;border-radius:7px;background:transparent;
+.c7 .vw{display:flex;gap:1px;background:var(--sunk);border-radius:8px;padding:2px;flex:none}
+.c7 .vw button{width:24px;height:20px;border:0;border-radius:8px;background:transparent;
   color:var(--dim);cursor:pointer;display:grid;place-items:center;
   transition:background .2s ease,color .2s ease}
-.c7 .vw button.on{background:var(--s1);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.c7 .vw button.on{background:var(--s1);color:var(--tx);box-shadow:none}
 .c7 .vw .iB{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;
   stroke-linecap:round;stroke-linejoin:round}
 .c7 .vw button[data-view="bars"] .iB{fill:currentColor;stroke:none}
@@ -105,7 +106,7 @@
  * Opaque, so the chart never runs under the text: what changed on the left,
  * the shape of the window on the right. */
 .c7 .mfoot{position:relative;z-index:1;display:flex;align-items:center;gap:10px;
-  min-height:38px;padding:9px 22px;background:var(--glass-solid);
+  min-height:38px;padding:8px 24px;background:var(--glass-solid);
   border-top:1px solid color-mix(in srgb,var(--tx) 6%,transparent);
   font-size:12px;color:var(--mu)}
 .c7 .mfoot .sp2{flex:1}
@@ -113,8 +114,8 @@
    is not. It used to carry the change since the last reading, which is a
    number that moves every few seconds and told nobody anything. */
 .c7 .relaymark{display:flex;align-items:center;min-width:26px}
-.c7 .mstats{display:flex;align-items:center;gap:7px;font-size:11px;flex:none}
-.c7 .mstats b{color:var(--tx2);font-weight:600;font-variant-numeric:tabular-nums}
+.c7 .mstats{display:flex;align-items:center;gap:8px;font-size:11px;flex:none}
+.c7 .mstats b{color:var(--tx2);font-weight:500;font-variant-numeric:tabular-nums}
 .c7 .mstats i{font-style:normal;opacity:.4}
 @container pg (max-width:520px){ .c7 .mstats{display:none} }
 
@@ -123,7 +124,7 @@
    worth a look — amber from 70%, red from 90% and when the limit is reached. */
 .c7 .qm{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px}
 .c7 .qm-tx{font-size:11.5px;white-space:nowrap;color:var(--dim);font-variant-numeric:tabular-nums}
-.c7 .qm-tx b{color:var(--tx);font-weight:600}
+.c7 .qm-tx b{color:var(--tx);font-weight:500}
 .c7 .qm-tx i{font-style:normal;margin:0 4px;opacity:.5}
 .c7 .qm-tx em{font-style:normal;font-size:14px;color:var(--mu);line-height:1}
 .c7 .qm-bar{height:5px;border-radius:3px;background:var(--sunk);overflow:hidden;min-width:40px;position:relative}
@@ -132,15 +133,15 @@
 .c7 .qm.ok .qm-bar i{background:var(--ac)}
 body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
 .c7 .qm.wr .qm-bar i{background:var(--wr)}
-.c7 .qm.er .qm-bar i{background:var(--er);box-shadow:0 0 8px color-mix(in srgb,var(--er) 55%,transparent)}
+.c7 .qm.er .qm-bar i{background:var(--er);box-shadow:none}
 .c7 .qm.none .qm-bar{background:repeating-linear-gradient(90deg,var(--ln) 0 4px,transparent 4px 8px)}
-.c7 .qm-pc{font-size:10.5px;font-weight:600;color:var(--mu);font-variant-numeric:tabular-nums}
+.c7 .qm-pc{font-size:10.5px;font-weight:500;color:var(--mu);font-variant-numeric:tabular-nums}
 .c7 .qm.wr .qm-pc{color:var(--wr)} .c7 .qm.er .qm-pc{color:var(--er)}
-.c7 .qm-ed{width:28px;height:28px;flex:none;border-radius:9px;border:1px solid var(--ln);background:var(--s2);
+.c7 .qm-ed{width:28px;height:28px;flex:none;border-radius:8px;border:1px solid var(--ln);background:var(--s2);
   color:var(--mu);display:grid;place-items:center;cursor:pointer;transition:background .18s ease,color .18s ease,transform .12s ease}
 .c7 .qm-ed:hover{background:var(--s3);color:var(--tx)}
 .c7 .qm-ed:active{transform:scale(.94)}
-.c7 .qm-ed svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.c7 .qm-ed svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---- the trend, and the window it is measured over ----------------------
  *
@@ -148,9 +149,9 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
  * in the accent colour: the accent is the tunnel's state and nothing else, so
  * a card cannot be allowed to go green because traffic rose while it was down.
  * The arrow carries the direction; the colour stays out of it. */
-.c7 .trend{display:inline-flex;align-items:center;gap:3px;flex:none;
-  font-size:11px;font-weight:620;color:var(--mu);font-variant-numeric:tabular-nums}
-.c7 .trend svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;
+.c7 .trend{display:inline-flex;align-items:center;gap:4px;flex:none;
+  font-size:11px;font-weight:500;color:var(--mu);font-variant-numeric:tabular-nums}
+.c7 .trend svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
 @container pg (max-width:430px){ .c7 .trend{display:none} }
 
@@ -164,85 +165,89 @@ body:not([data-accent]) .c7 .qm.ok .qm-bar i{background:var(--tx2)}
    chips and this is a control, not a label. The menu is a child of the card:
    .inner clips, and a dropdown clipped by its own row is not a dropdown. */
 .c7 .per{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;
-  padding:3px 7px;border:0;border-radius:7px;background:transparent;font:inherit;
-  font-size:10.5px;font-weight:580;color:var(--dim);cursor:pointer;white-space:nowrap;
+  padding:4px 8px;border:0;border-radius:8px;background:transparent;font:inherit;
+  font-size:10.5px;font-weight:500;color:var(--dim);cursor:pointer;white-space:nowrap;
   transition:background .2s ease,color .2s ease}
 .c7 .per:hover{background:var(--sunk);color:var(--tx2)}
-.c7 .per svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:1.6;
+.c7 .per svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
 .c7 .permenu{position:absolute;right:16px;top:92px;z-index:6;min-width:142px;padding:4px;
-  background:var(--s1);border:1px solid var(--ln2);border-radius:13px;box-shadow:var(--lift);
+  background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:var(--lift);
   transform-origin:top right;transform:scale(.94) translateY(-4px);opacity:0;pointer-events:none;
   transition:transform .3s var(--spring),opacity .18s ease}
 .c7 .permenu.on{transform:none;opacity:1;pointer-events:auto}
 .c7 .permenu button{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  width:100%;padding:8px 10px;border:0;background:transparent;border-radius:9px;
+  width:100%;padding:8px 10px;border:0;background:transparent;border-radius:8px;
   font:inherit;font-size:12px;color:var(--tx);text-align:left;cursor:pointer}
 .c7 .permenu button:hover{background:var(--sunk)}
-.c7 .permenu button.on{font-weight:640}
+.c7 .permenu button.on{font-weight:500}
 .c7 .permenu button.on::after{content:'';width:5px;height:5px;border-radius:50%;
   background:var(--mc);flex:none}
 /* What the window is drawn from, said once, so "Past 30 days" on a chart of
    daily totals is not mistaken for a per-second reading. */
-.c7 .permenu i{display:block;padding:7px 10px 5px;font-style:normal;font-size:12px;
-  font-weight:620;letter-spacing:0;color:var(--faint)}
+.c7 .permenu i{display:block;padding:8px 10px 4px;font-style:normal;font-size:12px;
+  font-weight:500;letter-spacing:0;color:var(--faint)}
 .c7 .hd{display:flex;align-items:center;gap:10px}
-.c7 .fl{width:30px;height:30px;border-radius:9px;background:var(--s3);border:1px solid var(--ln);
+.c7 .fl{width:30px;height:30px;border-radius:8px;background:var(--s3);border:1px solid var(--ln);
         display:grid;place-items:center;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu);flex:none}
 .c7 .id{flex:1;min-width:0}
-.c7 .id b{display:block;font-size:14.5px;font-weight:640;letter-spacing:0;overflow:hidden;
+.c7 .id b{display:block;font-size:14.5px;font-weight:500;letter-spacing:0;overflow:hidden;
           text-overflow:ellipsis;white-space:nowrap}
 .c7 .id small{display:block;font-size:11px;color:var(--dim);margin-top:1px;overflow:hidden;
           text-overflow:ellipsis;white-space:nowrap}
-.c7 .stt{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--mu);flex:none}
-.c7 .dot{width:7px;height:7px;border-radius:50%;flex:none;display:block;background:var(--ok);
-         animation:bp 2.6s ease-out infinite}
-.c7 .dot.wr{background:var(--wr);animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--wr) 20%,transparent)}
+.c7 .stt{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--mu);flex:none}
+.c7 .dot{width:7px;height:7px;border-radius:50%;flex:none;display:block;background:var(--ok);}
+.c7 .dot.wr{background:var(--wr);animation:none;box-shadow:none}
 .c7 .dot.off{background:var(--faint);animation:none}
-@keyframes bp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 45%,transparent)}
-  70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
-.c7 .kind{display:flex;gap:6px;height:22px;margin-top:11px;overflow:hidden}
-.c7 .kind span{font-size:12px;font-weight:620;letter-spacing:0;
-  padding:3px 8px;border-radius:6px;background:var(--sunk);color:var(--mu)}
+@keyframes bp{0%{box-shadow:none}
+  70%{box-shadow:none}100%{box-shadow:none}}
+.c7 .kind{display:flex;gap:6px;height:22px;margin-top:12px;overflow:hidden}
+.c7 .kind span{font-size:12px;font-weight:500;letter-spacing:0;
+  padding:4px 8px;border-radius:6px;background:var(--sunk);color:var(--mu)}
 /* min-width:0 so the ports chip can actually give way. A flex item will not
    shrink below its content without it, so a tunnel forwarding several ports
    would push the window control off the row instead of ellipsising itself. */
 /* The preset: the one chip that is a choice rather than a fact about the
    wiring, so it carries the accent where the others are grey. */
-.c7 .kind span.pr{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);flex:none}
-body:not([data-accent]) .c7 .kind span.pr,
-body[data-accent="signal"] .c7 .kind span.pr{background:color-mix(in srgb,var(--tx) 10%,transparent);color:var(--tx2)}
+.c7 .kind span.pr{color:var(--tx2);flex:none}
 .c7 .kind span.q{background:transparent;border:1px solid var(--ln);color:var(--dim);text-transform:none;
-  letter-spacing:0;font-weight:560;min-width:0;max-width:100%;overflow:hidden;
+  letter-spacing:0;font-weight:500;min-width:0;max-width:100%;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 /* The tunnel is up and its far service is not there. Said in words on the card
    because every other reading on it is green and correct — the shape of this
    failure is that nothing else looks wrong. */
-.c7 .nosvc{margin-top:10px;padding:8px 10px;border-radius:9px;font-size:11.5px;line-height:1.5;
+.c7 .nosvc{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
   background:color-mix(in srgb, var(--wr) 12%, transparent);
   border:1px solid color-mix(in srgb, var(--wr) 34%, transparent);
   color:var(--tx2)}
-.c7 .relay{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:620;
-  padding:5px 9px 5px 7px;border-radius:8px;background:var(--sunk);border:1px solid var(--ln);color:var(--tx2)}
-.c7 .relay svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.c7 .qual{display:flex;gap:7px;min-height:16px;margin-top:6px;font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
-.c7 .qual b{font-weight:620;color:var(--tx2)}
+.c7 .relay{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:500;
+  padding:4px 8px 4px 8px;border-radius:8px;background:var(--sunk);border:1px solid var(--ln);color:var(--tx2)}
+.c7 .relay svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.c7 .qual{display:flex;gap:8px;min-height:16px;margin-top:6px;font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+.c7 .qual b{font-weight:500;color:var(--tx2)}
 .c7 .qual .bad,.c7 .qual .bad b{color:var(--wr, #d98a00)}
 .c7 .qual i{font-style:normal;color:var(--faint)}
-.c7 .lines em{font-style:normal;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-right:3px}
-.c7 .lines{flex-wrap:wrap;row-gap:2px;min-height:18px;display:flex;align-items:center;gap:7px;margin-top:10px;
+.c7 .lines em{font-style:normal;color:var(--dim);margin-right:4px}
+.c7 .lines{flex-wrap:wrap;row-gap:2px;min-height:18px;display:flex;align-items:center;gap:8px;margin-top:10px;
   font-size:11.5px;color:var(--dim)}
 .c7 .lines .ip,.c7 .lines .pt{font-variant-numeric:tabular-nums;color:var(--mu)}
 .c7 .lines .sep{width:3px;height:3px;border-radius:50%;background:var(--faint);flex:none}
+/* The link between the two ends: whole and lit while the tunnel is up, broken
+   when it is not. */
+.c7 .lines .wire{position:relative;flex:0 1 32px;min-width:16px;height:6px;
+  background:repeating-linear-gradient(90deg,var(--faint) 0 3px,transparent 3px 6px) center/100% 1px no-repeat}
+.c7.st-online .lines .wire{background:linear-gradient(var(--ok),var(--ok)) center/100% 1px no-repeat}
+.c7.st-online .lines .wire::after{content:'';position:absolute;left:50%;top:0;width:6px;height:6px;
+  margin-left:-3px;border-radius:50%;background:var(--ok)}
 /* The actions, flush with the bottom edge — the band is the end of the card,
    not something sitting near it. */
-.c7 .foot{position:relative;z-index:1;display:flex;align-items:center;gap:9px;
-  min-height:52px;padding:0 18px 0 22px;background:var(--glass-solid);font-size:11.5px;color:var(--mu)}
-.c7 .foot .tot{display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;
-  color:var(--tx2);font-weight:560}
+.c7 .foot{position:relative;z-index:1;display:flex;align-items:center;gap:8px;
+  min-height:52px;padding:0 16px 0 24px;background:var(--glass-solid);font-size:11.5px;color:var(--mu)}
+.c7 .foot .tot{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;
+  color:var(--tx2);font-weight:500}
 .c7 .foot .tot i{font-style:normal;color:var(--dim);font-weight:400}
 .c7 .foot .sp2{flex:1}
-.btn{width:30px;height:30px;border-radius:9px;border:1px solid var(--ln);background:var(--s1);color:var(--mu);
+.btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--ln);background:var(--s1);color:var(--mu);
   cursor:pointer;display:grid;place-items:center;transition:background .25s ease,color .25s ease,transform .12s ease-out}
 .btn:hover{background:var(--sunk);color:var(--tx)} .btn:active{transform:scale(.9)}
 .btn .iA{width:14px;height:14px}
@@ -252,30 +257,29 @@ body[data-accent="signal"] .c7 .kind span.pr{background:color-mix(in srgb,var(--
 
 /* The four service actions, in a sheet off the card's "more" button. */
 .c7 .card-more{position:absolute;right:16px;bottom:56px;z-index:6;min-width:150px;padding:4px;
-  background:var(--s1);border:1px solid var(--ln2);border-radius:13px;box-shadow:var(--lift);
+  background:var(--s1);border:1px solid var(--ln2);border-radius:12px;box-shadow:var(--lift);
   transform-origin:bottom right;transform:scale(.94) translateY(4px);opacity:0;pointer-events:none;
   transition:transform .3s var(--spring),opacity .18s ease}
 .c7 .card-more.on{transform:none;opacity:1;pointer-events:auto}
 .c7 .card-more button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;
-  border:0;background:transparent;border-radius:9px;font:inherit;font-size:12px;color:var(--tx);
+  border:0;background:transparent;border-radius:8px;font:inherit;font-size:12px;color:var(--tx);
   text-align:left;cursor:pointer}
 .c7 .card-more button:hover{background:var(--sunk)}
 .c7 .card-more button span{width:14px;text-align:center;color:var(--dim);font-size:10px}
 .c7 .card-more button span{display:grid;place-items:center}
-.c7 .card-more button span svg{width:14px;height:14px;stroke-width:1.6}
+.c7 .card-more button span svg{width:16px;height:16px;stroke-width:1.5}
 .c7 .card-more .sep2{height:1px;background:var(--ln);margin:4px 0}
 .c7 .card-more button.danger{color:var(--er)}
 .c7 .card-more button.danger span{color:var(--er)}
 
 /* the columns the server tiles draw */
-.RZ .cols i{height:var(--h,20%)}
 
 .emptybox{grid-column:1/-1;border:1px dashed var(--ln2);border-radius:18px;background:var(--s1);
   padding:44px 24px;text-align:center}
-.emptybox b{display:block;font-size:15px;font-weight:600;letter-spacing:0}
+.emptybox b{display:block;font-size:15px;font-weight:500;letter-spacing:0}
 .emptybox span{display:block;font-size:12.5px;color:var(--mu);margin-top:8px;line-height:1.6}
 .emptybox code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
-  background:var(--sunk);border-radius:5px;padding:1px 6px}
+  background:var(--sunk);border-radius:6px;padding:1px 6px}
 
 /* No ping is an absence, not a figure: the dash stays where the number goes,
    in the muted role, so the card does not lead with a big bar of nothing. */

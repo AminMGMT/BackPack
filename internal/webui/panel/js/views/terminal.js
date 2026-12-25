@@ -28,7 +28,7 @@ try { fontSize = Number(localStorage.getItem('bp_term_fs')) || 13; } catch (e) {
 const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
 
 /* The panel's palette, as an xterm theme. The sixteen ANSI colours are tuned
-   per ground, because a yellow that reads on #070707 disappears on #f2f2f2. */
+   per ground, because a yellow that reads on the dark one disappears on the light one. */
 function theme() {
   const light = document.body.dataset.t === 'light';
   const ac = css('--ac') || css('--tx');
@@ -166,7 +166,7 @@ export function terminalView(ctx) {
       </div></div>
     <div class="tm-win">
       <div class="tm-bar"><span class="lights"><i></i><i></i><i></i></span>
-        <span class="ttl"><b>root@${esc(host)}</b><small>login shell</small></span>
+        <span class="ttl"><b>root@${esc(host)}</b><small>Login shell</small></span>
         <span class="led" title="Connection"></span></div>
       <div class="tm-body" id="tmBody">
         <div class="tm-splash" id="tmSplash">

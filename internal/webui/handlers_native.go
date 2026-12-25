@@ -11,7 +11,7 @@ import (
 func (s *server) handleNativeOptions(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"methods": manage.NativeMethods()}
 	if kind := r.URL.Query().Get("kind"); kind != "" {
-		out["defaults"] = manage.SuggestNative(kind)
+		out["defaults"] = manage.SuggestNative(kind, knownPublicIPv4())
 	}
 	writeJSON(w, out)
 }

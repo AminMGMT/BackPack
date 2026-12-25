@@ -331,7 +331,7 @@ export function overview(ctx) {
           <div class="tk-head">
             <div class="tk-tot">
               <span class="tk-num" id="ovTotal">—</span>
-              <span class="tk-cap">carried since this server was set up</span>
+              <span class="tk-cap">Carried since this server was set up</span>
             </div>
             <div class="tk-chips" id="ovChips"></div>
           </div>

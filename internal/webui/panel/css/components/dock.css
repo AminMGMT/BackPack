@@ -13,36 +13,38 @@
  * start of the content rather than as navigation for all of it.
  */
 
-.panel .dockZ{display:flex;justify-content:center;padding:18px 0 6px}
-.panel .dock{display:inline-flex;gap:3px;padding:3px;border-radius:13px;
-  border:1px solid var(--ln);background:var(--s2)}
+/* As wide as the cards under it, the sections sharing the width. Where you are
+   is one step up from the bar with a hairline, nothing more. */
+.panel .dock{display:flex;width:100%;gap:4px;padding:4px;border-radius:14px;
+  border:1px solid var(--ln);background:var(--s1);box-shadow:var(--glass-lift)}
 
-.panel .dock button{font:inherit;display:inline-flex;align-items:center;gap:8px;
-  font-size:12.5px;font-weight:590;letter-spacing:0;
-  padding:8px 14px;border-radius:10px;border:0;background:transparent;color:var(--mu);
-  cursor:pointer;transition:background .2s ease,color .2s ease}
-.panel .dock button:hover{color:var(--tx2)}
-.panel .dock button.on{background:var(--tx);color:var(--bg)}
+.panel .dock button{flex:1 1 auto;font:inherit;display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;font-size:13px;font-weight:500;height:36px;padding:0 12px;border-radius:10px;
+  border:1px solid transparent;background:transparent;color:var(--mu);cursor:pointer;
+  transition:color .15s var(--spring),background-color .15s var(--spring),border-color .15s var(--spring)}
+.panel .dock button:hover{color:var(--tx);background:var(--sunk)}
+.panel .dock button.on{color:var(--tx);background:var(--s3);border-color:var(--ln2)}
 
-.panel .dock svg{width:15px;height:15px;flex:none}
-.panel .dock .n{font-size:10.5px;font-weight:620;padding:1px 7px;border-radius:7px;
-  background:var(--sunk);color:var(--mu);font-variant-numeric:tabular-nums}
-.panel .dock button.on .n{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
+.panel .dock svg{width:16px;height:16px;flex:none}
+.panel .dock .n{font:400 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);
+  font-variant-numeric:tabular-nums}
 .panel .dock .n:empty{display:none}
 
-/* On a narrow screen the two fill the width rather than huddling on the left:
-   a segmented control that reaches both edges is one you can hit with a thumb. */
-/* Four segments do not fit a phone at this size, so the labels go and the
-   icons carry it — with the current one keeping its word, because an icon row
-   with nothing named is a row you have to learn. */
+/* Seven sections do not fit a phone with their names, so the icons carry it,
+   and the current one keeps its word: a row with nothing named is a row you
+   have to learn. */
 @container pg (max-width:720px){
-  .panel .dockZ{padding:14px 0 4px}
-  .panel .dock{display:flex;width:100%}
-  .panel .dock button{flex:1;justify-content:center;padding:8px 10px}
+  .panel .dock{gap:2px}
+  .panel .dock button{font-size:12.5px;height:40px;padding:0 8px}
   .panel .dock button:not(.on) span:not(.n){position:absolute;width:1px;height:1px;
     overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .panel .dock button:not(.on) .n{display:none}
 }
 
-/* Five sections now: the one label shown on a phone stays on one line. */
+/* the one label shown on a phone stays on one line */
 .panel .dock button span{white-space:nowrap}
+
+/* The thin rules between the groups: tunnels, tools, this server. */
+.panel .dock .gap{width:1px;align-self:stretch;margin:8px 4px;background:var(--ln2)}
+@container pg (max-width:720px){ .panel .dock .gap{display:none} }
+.panel .dockZ{padding:12px 0 0}

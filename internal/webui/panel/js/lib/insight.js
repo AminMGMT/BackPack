@@ -12,11 +12,15 @@
 
 import { $, esc, copyText, flashCopied } from './dom.js';
 import { ago } from './format.js';
+import { svg } from './icons.js';
 import * as api from '../api.js';
 import { oops } from '../ui/toast.js';
 
 const TAG = { down: 'down', up: 'recovered', restart: 'restart', resend: 'resending', firewall: 'firewall', stopped: 'stopped' };
 const at = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+/* The evidence, without the line that only says the cause again. */
+const detail = e => (e.evidence || []).filter(x => x !== e.reason);
 
 function findings(data) {
   const events = data?.events;
@@ -29,14 +33,14 @@ function findings(data) {
     <b>${esc(e.summary)}<span class="tag">${esc(TAG[e.kind] || e.kind)}</span></b>
     <span>${esc(at(e.time))}${e.tunnel ? ' · ' + esc(e.tunnel) : ''}</span>
     ${e.reason ? `<span class="why">${esc(e.reason)}</span>` : ''}
-    ${(e.evidence || []).map(x => `<span class="evd">${esc(x)}</span>`).join('')}
+    ${detail(e).map(x => `<span class="evd">${esc(x)}</span>`).join('')}
   </div>`).join('');
 }
 
 const asText = events => (events || []).map(e => [
   `${new Date(e.time).toISOString()}  ${e.tunnel ? '[' + e.tunnel + '] ' : ''}${e.summary}`,
   e.reason ? `    cause: ${e.reason}` : '',
-  ...(e.evidence || []).map(x => `    ${x}`),
+  ...detail(e).map(x => `    ${x}`),
 ].filter(Boolean).join('\n')).join('\n\n');
 
 /* Draws both cards into host and wires them. Returns nothing; the cards read
@@ -44,12 +48,12 @@ const asText = events => (events || []).map(e => [
 export function mountInsight(host) {
   host.innerHTML = `
   <div class="tl-card mg-tool mg-ins" id="mgDiag">
-    <div class="mg-h"><div><b>Diagnosis</b><small id="dgSum">Reading…</small></div></div>
+    <div class="mg-h"><span class="ic">${svg('pulse', 'iA')}</span><div><b>Diagnosis</b><small id="dgSum">Reading…</small></div></div>
     <div class="ins-list" id="dgList"></div>
     <div class="ins-bar"><button type="button" class="tl-btn" id="dgCopy">Copy as text</button><button type="button" class="tl-btn ghost" id="dgClear">Clear</button></div>
   </div>
   <div class="tl-card mg-tool mg-ins" id="mgReport">
-    <div class="mg-h"><div><b>Report</b><small>For whoever helps you — nothing is sent from here</small></div></div>
+    <div class="mg-h"><span class="ic">${svg('logs', 'iA')}</span><div><b>Report</b><small>For whoever helps you — nothing is sent from here</small></div></div>
     <pre class="ins-pre" id="rpText">Open to build it.</pre>
     <label class="ins-mask"><input type="checkbox" id="rpMask" checked> hide tunnel names and the host part of addresses</label>
     <div class="ins-bar"><button type="button" class="tl-btn solid" id="rpBuild">Build the report</button>

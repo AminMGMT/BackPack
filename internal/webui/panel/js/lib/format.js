@@ -53,6 +53,12 @@ export function flag(cc) {
      that renders differently on every system (as two letters in a box on
      Windows) and the loudest thing on a quiet card. The code says the same
      thing in the panel's own type. */
-  if (!cc || cc.length !== 2) return '';
+  if (!/^[a-z]{2}$/i.test(cc || '')) return '';   // it goes into markup
   return cc.toUpperCase();
 }
+
+/* The mark beside a tunnel's name: the far end's flag, and a globe until its
+   country is known. Returns markup — a flag is two letters turned into two
+   symbols, and the globe is ours. */
+const GLOBE = '<svg class="iA" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg>';
+export const flagMark = t => flag(t?.peerCountry) || flag(t?.country) || GLOBE;

@@ -19,9 +19,9 @@ import { svg } from '../lib/icons.js';
 import { groupRow, historySummary } from '../lib/testhistory.js';
 
 const PRESETS = [
-  { v: 'balance', label: 'Balance', note: 'least memory' },
-  { v: 'turbo', label: 'Turbo', note: 'the default' },
-  { v: 'aggressive', label: 'Aggressive', note: 'fast links' },
+  { v: 'balance', label: 'Balance', note: 'Least memory' },
+  { v: 'turbo', label: 'Turbo', note: 'The default' },
+  { v: 'aggressive', label: 'Aggressive', note: 'Fast links' },
 ];
 
 const ACTIVE = ['starting', 'waiting', 'running'];
@@ -137,7 +137,7 @@ function startPane(v) {
       <div class="tl-seg" id="ctScope">${[[false,'All of them'],[true,'Only some']].map(([value,label]) =>
         `<button type="button" data-scope="${value}" class="${pick === value ? 'on' : ''}" aria-pressed="${pick === value}">${label}</button>`).join('')}</div>
       <div class="ct-pick" id="ctPick" ${pick ? '' : 'hidden'}>${(v.transports || []).map(t =>
-        `<label class="ct-chip"><input type="checkbox" data-t="${esc(t.id)}" ${chosen.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}${t.direct ? '<small>direct</small>' : ''}</span></label>`).join('')}
+        `<label class="ct-chip"><input type="checkbox" data-t="${esc(t.id)}" ${chosen.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}${t.direct ? '<small>Direct</small>' : ''}</span></label>`).join('')}
         <div class="tl-note">Tick the ones to test. Nothing ticked tests them all; fewer transports is a much shorter test.</div></div></div>
     ${v.root ? '' : `<div class="tl-note wr">The panel is not running as root, so the direct tunnels, PCK and the IP-spoofing check are left out.</div>`}
     <span class="sp"></span>
@@ -200,7 +200,7 @@ function bestPane(v) {
   if (!b || !b.tr) {
     return `<div class="ct-l-in ct-best none">
       <span class="ct-kick er">Verdict</span>
-      <div class="tl-lede"><b>Nothing held on this path.</b>
+      <div class="tl-lede"><b>Nothing held on this path</b>
         <span>Every transport either never connected or dropped its echoes. The rows that failed are
           in the kharej's table; a different kharej, or its provider's firewall, is the usual answer.</span></div>
       ${foot}</div>`;
@@ -284,7 +284,7 @@ function fillRow(n, r) {
   n.querySelector('.ec').textContent = r.status === 'skipped' ? '—' : `${testing ? r.tried : r.ok}/${total}`;
   n.querySelector('.fg').innerHTML = [
     r.rtt ? `<span><b>${r.rtt}</b> ms</span>` : '',
-    r.gaming && r.status === 'ok' ? `<span>±<b>${r.jitterMs || 0}</b> ms</span><span>worst <b>${r.worstMs || 0}</b> ms</span><span><b>${(r.lossPct || 0).toFixed(1)}</b>% lost</span>` : '',
+    r.gaming && r.status === 'ok' ? `<span>±<b>${r.jitterMs || 0}</b> ms</span><span>Worst <b>${r.worstMs || 0}</b> ms</span><span><b>${(r.lossPct || 0).toFixed(1)}</b>% lost</span>` : '',
     r.mbps ? `<span>↓ ${rate(r.mbps, r.peakMbps)}</span>` : '',
     r.uploadMbps ? `<span>↑ ${rate(r.uploadMbps, r.uploadPeakMbps)}</span>` : '',
   ].join('');
@@ -394,7 +394,7 @@ export function connTestView(ctx) {
     const whole = liveRows.reduce((a, r) => a + (r.total || 60), 0) || 1;
     const pct = Math.round((tried / whole) * 100);
     const head = !showRows
-      ? `<div class="ct-rt"><b>Transports</b><small>${st === 'waiting' || st === 'starting' ? 'standing by' : 'none yet'}</small></div>`
+      ? `<div class="ct-rt"><b>Transports</b><small>${st === 'waiting' || st === 'starting' ? 'Standing by' : 'None yet'}</small></div>`
       : st === 'running'
         ? `<div class="ct-rt"><b>Transports</b><small>${esc(v.kharej || '')}</small><span class="sp"></span><span class="pc">${pct}%</span></div>
            <div class="ct-track"><i style="--w:${pct}%"></i></div>`
