@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"sync"
 
@@ -85,6 +86,19 @@ func (c *WSConn) ReadMessage() (int, []byte, error) {
 		return t, m, err
 	}
 	return c.open(t, m)
+}
+
+// ReadSignal returns the signal of the next control channel message. An empty
+// message carries none and is an error: indexing it ended the process. Backpack.
+func (c *WSConn) ReadSignal() (byte, error) {
+	_, m, err := c.ReadMessage()
+	if err != nil {
+		return 0, err
+	}
+	if len(m) == 0 {
+		return 0, errors.New("empty message on the control channel")
+	}
+	return m[0], nil
 }
 
 // open strips the encryption and splash from a message read whole.
