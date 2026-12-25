@@ -32,8 +32,6 @@
 
 @keyframes pulse7{0%,100%{opacity:.35}50%{opacity:1}}
 
-.np7 .hd7{font-size:12px;font-weight:620;letter-spacing:0;
-  color:var(--dim);margin:15px 2px 8px}
 
 /* One server, as a card.
  *

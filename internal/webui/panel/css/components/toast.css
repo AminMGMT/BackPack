@@ -69,9 +69,6 @@ body[data-t="light"] .cfZ .veilZ{background:rgba(10,10,10,.34)}
 .boxZ .escZ kbd{font:inherit;font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--sunk);
   border:1px solid var(--ln2);color:var(--mu)}
 
-  border:1px solid var(--ln);background:var(--s1);color:var(--tx);cursor:pointer;
-  transition:border-color .2s ease,background .2s ease}
-  margin:26px 0 11px}
 @media (prefers-reduced-motion:reduce){.toastZ.run .life i{animation-duration:.01s}}
 
 /* A toast that carries something to press.

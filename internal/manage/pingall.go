@@ -36,9 +36,6 @@ type PingRow struct {
 	Quality PathQuality
 }
 
-// Answered says the path replied at all.
-func (r PingRow) Answered() bool { return r.Target != "" && r.Quality.Usable() }
-
 // PingAll measures the path to every tunnel's far end. Tunnels that share a
 // target are measured once. probe is a parameter so a test can answer without
 // dialling; ProbePath is what a caller wants.

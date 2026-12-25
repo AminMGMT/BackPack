@@ -31,8 +31,6 @@ body[data-t="light"]{background:#f2f2f2;color:#0a0a0a;
   border-radius:8px;background:var(--sunk);border:1px solid var(--ln);color:var(--tx2)}
 .relay svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .dlg.logs{width:min(760px,100%);max-height:88vh}
-.dlg .bar2{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid var(--ln)}
-.dlg .bar2 .sp{flex:1}
 .dlg .live{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:580;color:var(--mu)}
 .dlg .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:block;animation:lp 2.2s ease-out infinite}
 @keyframes lp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 45%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -58,7 +56,6 @@ body[data-t="light"]{background:#f2f2f2;color:#0a0a0a;
   color:var(--dim);cursor:pointer;display:grid;place-items:center;flex:none}
 .dlg .diag .x2:hover{background:color-mix(in srgb,var(--wr) 14%,transparent);color:var(--wr)}
 .dlg .diag .x2 svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-.dlg .logwrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .dlg .log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0 12px;
   scrollbar-width:thin;scrollbar-color:var(--ln2) transparent}
 .dlg .log::-webkit-scrollbar{width:9px}
@@ -98,17 +95,7 @@ body[data-t="light"]{background:#f2f2f2;color:#0a0a0a;
 /* These live in a dialog, and a dialog is appended to <body> rather than into
    .panel — so scoping them to .panel meant no rule matched and the control
    rendered as two bare browser buttons. */
-.dlg .bar2 .ends{display:flex;gap:2px;background:var(--sunk);border-radius:11px;padding:3px;flex:none}
-.dlg .bar2 .ends button{font:inherit;font-size:12px;font-weight:570;padding:7px 12px;border-radius:8px;
-  border:0;background:transparent;color:var(--mu);cursor:pointer;max-width:170px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  transition:background .22s ease,color .22s ease}
-.dlg .bar2 .ends button.on{background:var(--s1);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 
 /* A phone: the level filter keeps its row and the tools wrap under it
    instead of running off the dialog's edge. */
-@media (max-width:560px){
-  .dlg .bar2{flex-wrap:wrap;row-gap:8px;padding:10px 14px}
-  .dlg .bar2 .segs{flex:1 1 100%!important}
-  .dlg .bar2 .segs button{flex:1}
-}
+

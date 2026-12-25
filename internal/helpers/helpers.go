@@ -92,16 +92,6 @@ func Path(tool string) string {
 	return filepath.Join(root, tool, pins[tool].version+"-"+arch, tool)
 }
 
-// Version is the pinned release of tool.
-func Version(tool string) string { return pins[tool].version }
-
-// Pinned reports tool's release asset and checksum for this architecture.
-func Pinned(tool, goarch string) (repo, version, asset, sha string) {
-	p := pins[tool]
-	f := p.files[goarch]
-	return p.repo, p.version, f.asset, f.sha256
-}
-
 // Source is one way to reach GitHub.
 type Source struct {
 	Name   string

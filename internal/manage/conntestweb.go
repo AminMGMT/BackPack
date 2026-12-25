@@ -89,10 +89,7 @@ func ctSpeedOneTunnel() time.Duration {
 	return time.Duration(2*(ctSpeedAlways+1))*(ctSpeedWarmup+ctSpeedMaximum) + time.Second
 }
 
-// ConnTestName is a tested transport's name as the menus print it: "TCP MUX",
-// "KCP FEC", "Iran→Kharej".
-func ConnTestName(tr string) string { return ctName(tr) }
-
-// ConnTestNameOf is ConnTestName for a row of the given kind: "xDiRvs" for
-// the reverse xdi, "xDi" for the direct one.
+// ConnTestNameOf is a tested transport's name as the menus print it ("TCP MUX",
+// "KCP FEC") for a row of the given kind: "xDiRvs" for the reverse xdi, "xDi"
+// for the direct one.
 func ConnTestNameOf(kind, tr string) string { return ctNameOf(kind, tr) }
