@@ -18,7 +18,7 @@
  *   nothing decorates, and prefers-reduced-motion turns all of it off.
  */
 
-import { $, esc } from '../lib/dom.js';
+import { $, esc, delegate } from '../lib/dom.js';
 import { svg } from '../lib/icons.js';
 import { isUp } from '../lib/tstate.js';
 import { bytes } from '../lib/format.js';
@@ -366,10 +366,7 @@ export function overview(ctx) {
   /* One listener for the page, bound once. Binding them after each paint is
      what made a click open four screens: the old paint added a fresh listener
      to every button it had just made, and nothing removed the last set. */
-  view.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-to]');
-    if (b && view.contains(b)) go(b.dataset.to);
-  });
+  const offClick = delegate(view, 'click', '[data-to]', (ev, b) => go(b.dataset.to));
 
   const paint = () => {
     /* Nothing to paint once this page has been replaced.
@@ -462,7 +459,7 @@ export function overview(ctx) {
     // on the same cadence as a success rather than on every poll.
     finally { asked = false; dayTotalsAt = Date.now(); }
   });
-  ctx.setTeardown(() => { unsub(); stop(); });
+  ctx.setTeardown(() => { unsub(); stop(); offClick(); });
 
   paint();
 }

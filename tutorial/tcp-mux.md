@@ -65,7 +65,7 @@ If you are unsure, run both and watch **Manage → Tunnel Metrics**.
 Images stall while audio keeps playing, and a restart fixes it for a while. That
 is the connection pool being drained by long-lived flows — almost always browser
 QUIC arriving on a forwarded port with UDP forwarding switched on. Turn it off
-(**Manage → Edit → Forward UDP**) unless the tunnel genuinely carries UDP.
+(**Manage → Edit → Forwarded Ports Carry**) unless the tunnel genuinely carries UDP.
 
 ---
 
@@ -86,7 +86,7 @@ QUIC arriving on a forwarded port with UDP forwarding switched on. Turn it off
 **مشکل رایج:** بعضی سایت‌ها نصفه لود می‌شوند و ری‌استارت موقتاً درستش می‌کند —
 یعنی pool اتصال‌ها پر شده، معمولاً به‌خاطر QUIC مرورگر که وقتی UDP forwarding
 روشن باشد وارد تونل می‌شود. اگر واقعاً به UDP نیاز نداری خاموشش کن:
-`Manage → Edit → Forward UDP`.
+`Manage → Edit → Forwarded Ports Carry`.
 
 </div>
 

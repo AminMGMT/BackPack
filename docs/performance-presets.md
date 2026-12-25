@@ -79,7 +79,7 @@ need not run the same version. See [TCP + PCK](tcp-pck.md#on-a-busy-or-lossy-lin
 
 ## Changing it later
 
-**Edit → Change performance preset**, and apply the **same preset on both ends**.
+**Edit → Preset**, and apply the **same preset on both ends**.
 Configs written before presets existed carry no preset field and are left exactly
 as they are.
 
@@ -114,7 +114,7 @@ pool، بافر سوکت، پنجره‌های دریافت و mux، و روی K
 Turbo یا Aggressive، برای انتقال فایل Throughput. انتخابش روی ترنسپورت‌های دیگر
 **با پیام صریح رد می‌شود**، نه اینکه بی‌صدا نادیده گرفته شود.
 
-پریست را بعداً از `Edit → Change performance preset` عوض کن و **روی هر دو طرف
+پریست را بعداً از `Edit → Preset` عوض کن و **روی هر دو طرف
 یکی بگذار**. اگر مقداری را دستی تغییر بدهی تونل «Custom» علامت می‌خورد تا تغییر
 پریست بعدی جواب‌هایت را پاک نکند. [MSS clamp](mss-clamp.md) جزو پریست نیست و
 دست‌نخورده می‌ماند.

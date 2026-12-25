@@ -11,7 +11,7 @@
  * CLI: main menu → 3 Manage.
  */
 
-import { $, esc, copyText, flashCopied } from '../lib/dom.js';
+import { $, esc, copyText, flashCopied, delegate } from '../lib/dom.js';
 import { bytes, ago } from '../lib/format.js';
 import * as api from '../api.js';
 import * as store from '../store.js';
@@ -330,9 +330,7 @@ export function manageView(ctx) {
     } catch (e) { oops(e); b.disabled = false; }
   };
 
-  view.addEventListener('click', async ev => {
-    const b = ev.target.closest('button');
-    if (!b || !view.contains(b)) return;
+  const offClick = delegate(view, 'click', 'button', async (ev, b) => {
     if (b.id === 'tuneOpt' || b.id === 'tuneHC') { tune(b); return; }
     if (b.dataset.copy) {
       const ok = await copyText($(b.dataset.copy, view)?.textContent.trim() || '');
@@ -413,15 +411,12 @@ export function manageView(ctx) {
     } catch (e) { oops(e); b.disabled = false; }
   }
 
-  view.addEventListener('change', ev => {
-    if (ev.target.id === 'arHours') {
-      const h = Number(ev.target.value);
-      if (h > 0) setHours(h);
-    }
+  const offChange = delegate(view, 'change', '#arHours', (ev, box) => {
+    const h = Number(box.value);
+    if (h > 0) setHours(h);
   });
-  view.addEventListener('input', ev => {
-    if (ev.target.id !== 'flQ') return;
-    fileQuery = ev.target.value;
+  const offInput = delegate(view, 'input', '#flQ', (ev, box) => {
+    fileQuery = box.value;
     // Searching is looking: the list opens for it.
     if (fileQuery && !filesOpen) {
       filesOpen = true;
@@ -433,5 +428,5 @@ export function manageView(ctx) {
 
   tick = setInterval(paintClock, 1000);
   load();
-  ctx.setTeardown(() => clearInterval(tick));
+  ctx.setTeardown(() => { clearInterval(tick); offClick(); offChange(); offInput(); });
 }

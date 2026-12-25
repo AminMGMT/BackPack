@@ -42,7 +42,7 @@ func autoRefreshMenu() {
 	tui.PressEnter()
 }
 
-// optimizeMenu is main-menu item 6.
+// optimizeMenu is main-menu item 7.
 func optimizeMenu() {
 	for {
 		tui.Clear()
@@ -116,7 +116,7 @@ func highConcurrencyMenu(st manage.TuningState) {
 	tui.PressEnter()
 }
 
-// uninstallMenu is main-menu item 9.
+// uninstallMenu is main-menu item 10.
 func uninstallMenu() {
 	tui.Clear()
 	tui.Title("Uninstall Backpack")

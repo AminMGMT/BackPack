@@ -289,7 +289,7 @@ installer verifies pinned
 archive hashes and never replaces an existing version directory.
 
 Backpack carries every tunnel over one transport, chosen when you create the
-tunnel and changeable later from **Edit → Change transport**. They all move the
+tunnel and changeable later from **Edit → Transport**. They all move the
 same traffic between the two engines — they differ only in what they put on the
 wire, and therefore in how fast, how reliable, and how hard to detect they are.
 
@@ -631,7 +631,7 @@ once, for routes that throttle each connection or lose packets:
 ## خلاصهٔ فارسی
 
 هر تونل روی **یک ترنسپورت** حمل می‌شود که موقع ساخت انتخاب می‌شود و بعداً از
-`Edit → Change transport` قابل تعویض است (روی هر دو طرف). همه یک ترافیک را
+`Edit → Transport` قابل تعویض است (روی هر دو طرف). همه یک ترافیک را
 جابه‌جا می‌کنند؛ تفاوتشان در چیزی است که روی سیم دیده می‌شود.
 
 **خانوادهٔ TCP:** *TCP* ساده و سریع (نقطهٔ شروع)؛ *TCP Mux* برای سرویس‌هایی با

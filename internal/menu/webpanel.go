@@ -48,20 +48,18 @@ func webPanelMenu() {
 		panelHeader(cfg)
 		fmt.Println()
 
-		idx := tui.ChooseOpt("Web Panel", []tui.Option{
-			{Title: "Panel Port", Desc: fmt.Sprintf("now %d", cfg.Port)},
-			{Title: "New Login Code", Desc: "random 8 digits"},
-			{Title: "Custom Password", Desc: "instead of the login code"},
-			{Title: "Panel Path", Desc: panelPathDesc(cfg)},
-			{Title: "Certificate", Desc: panelCertDesc(cfg)},
-			{Title: "Two-Factor Sign-In", Desc: twoFactorDesc()},
-			{Title: "Restart Panel", Desc: "starts it when stopped"},
-			{Title: "Stop Panel", Desc: "disable the web UI"},
+		idx := tui.ChooseOpt("", []tui.Option{
+			{Title: "New Login Code", Desc: "random 8 digits", Group: "Sign In"},
+			{Title: "Custom Password", Desc: "instead of the login code", Group: "Sign In"},
+			{Title: "Two-Factor Sign-In", Desc: twoFactorDesc(), Group: "Sign In"},
+			{Title: "Panel Port", Desc: fmt.Sprintf("now %d", cfg.Port), Group: "Address"},
+			{Title: "Panel Path", Desc: panelPathDesc(cfg), Group: "Address"},
+			{Title: "Certificate", Desc: panelCertDesc(cfg), Group: "Address"},
+			{Title: "Restart Panel", Desc: "starts it when stopped", Group: "Service"},
+			{Title: "Stop Panel", Desc: "disable the web UI", Group: "Service"},
 		})
 		switch idx {
 		case 0:
-			changePanelPort()
-		case 1:
 			c, err := webui.RegeneratePassword()
 			if err != nil {
 				tui.Error("Failed: " + err.Error())
@@ -69,14 +67,16 @@ func webPanelMenu() {
 				tui.Success("New Login Code: " + c.Password)
 			}
 			tui.PressEnter()
-		case 2:
+		case 1:
 			setCustomPassword()
-		case 3:
-			panelPathMenu(cfg)
-		case 4:
-			panelCertMenu(cfg)
-		case 5:
+		case 2:
 			twoFactorMenu()
+		case 3:
+			changePanelPort()
+		case 4:
+			panelPathMenu(cfg)
+		case 5:
+			panelCertMenu(cfg)
 		case 6:
 			if _, err := webui.EnsureRunning(); err != nil {
 				tui.Error("Failed: " + err.Error())
@@ -126,7 +126,7 @@ func panelPathMenu(cfg webui.Config) {
 	fmt.Printf("  %sAddress%s  %s%s%s\n\n", tui.Gray, tui.Reset,
 		tui.Bold+tui.White, cfg.URL(host), tui.Reset)
 
-	switch tui.ChooseOpt("Panel Path", []tui.Option{
+	switch tui.ChooseOpt("", []tui.Option{
 		{Title: "Keep It", Desc: ""},
 		{Title: "New Random Path", Desc: "the old address stops working"},
 		{Title: "My Own Path", Desc: "letters, digits, - and _"},

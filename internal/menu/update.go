@@ -26,7 +26,7 @@ func updateMenu() {
 		tui.Warn("Channel : " + manage.ChannelLabel())
 		fmt.Println()
 
-		idx := tui.ChooseOpt("Update", []tui.Option{
+		idx := tui.ChooseOpt("", []tui.Option{
 			{Title: "Check For Updates", Desc: "with automatic rollback"},
 			{Title: "Install From A File", Desc: localUpdateDesc()},
 			{Title: "Restore Points", Desc: "go back to a previous version"},

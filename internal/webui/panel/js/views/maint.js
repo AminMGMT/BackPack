@@ -1,6 +1,6 @@
 /* Update, restore points and backup — the machine-level chores.
  *
- * CLI: 4 Backup & Restore, and 8 Update.
+ * CLI: 8 Update, and 9 Backup & Restore.
  */
 
 import { $$, esc, dialogSubtitle } from '../lib/dom.js';

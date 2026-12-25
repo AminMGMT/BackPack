@@ -20,7 +20,7 @@ kharej machine, and sends the replies back to whoever sent them.
   well as TCP on the exposed ports** → Save.
 - **CLI, at setup** — answer *yes* to "Carry UDP as well as TCP on the exposed
   ports", asked right after the exposed ports on the server side.
-- **CLI, afterwards** — Manage → Edit → **Forward UDP**, which restarts the
+- **CLI, afterwards** — Manage → Edit → **Forwarded Ports Carry**, which restarts the
   tunnel for you.
 - **By hand** — add `accept_udp = true` under `[server]` and restart.
 
@@ -84,7 +84,7 @@ If TCP works through the tunnel and UDP does not, check this first.
 Some servers already have something on the UDP side of a port they want to
 forward over TCP. Set it per tunnel:
 
-- **CLI** — Manage → Edit → *Forward UDP*, or answer *no* to the UDP question at
+- **CLI** — Manage → Edit → *Forwarded Ports Carry*, or answer *no* to the UDP question at
   setup
 - **Web panel** — Edit → Fine Tune → the same switch
 - **By hand** — `accept_udp = false` in the `[server]` section
@@ -186,7 +186,7 @@ forward‌های TCP گرسنه می‌مانند — سایت نصفه لود �
 (که کلاً UDP است)، DNS، بازی و ویس.
 
 **روشن کردن:** سر نصب سؤال «Carry UDP as well as TCP…» را `y` بزن؛ روی تونل
-موجود `Manage → Edit → Forward UDP`؛ در پنل وب از Fine Tune؛ یا دستی
+موجود `Manage → Edit → Forwarded Ports Carry`؛ در پنل وب از Fine Tune؛ یا دستی
 `accept_udp = true` زیر `[server]`. فقط سمت سرور (ایران) این تنظیم را دارد.
 
 **بعدش فایروال:** `ufw allow <port>/udp` هم لازم است — قانون TCP شامل UDP
