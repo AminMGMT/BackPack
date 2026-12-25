@@ -104,6 +104,12 @@ body[data-t][data-accent] .panel .ct-steps li.on .n{background:var(--ac);border-
 .panel .ct-l{display:flex;flex-direction:column;min-height:520px}
 .panel .ct-l-in{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
 .panel .ct-l-in > .sp{flex:1;min-height:0}
+/* Connection test's left card is one height through the form, its choices, the
+   wait, the run and the verdict, in one column or two. */
+.panel .ct #ctLeft{height:620px}
+.panel .ct #ctLeft > .ct-l-in{overflow-y:auto;margin:-3px;padding:3px}
+.panel .ct #ctLeft > .ct-l-in > *{flex-shrink:0}
+.panel .ct #ctLeft > .ct-l-in > .ct-go{position:sticky;bottom:0}
 .panel .ct-l-in.fade{animation:ct-in .45s var(--spring) both}
 @keyframes ct-in{from{opacity:0;transform:translateY(8px)}}
 .panel .ct-kick{font-size:12px;font-weight:500;letter-spacing:0;color:var(--dim)}
@@ -320,6 +326,17 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .mg-sq{display:flex;flex-direction:column;gap:12px;min-width:0}
 .panel .mg-sq > .sp{flex:1}
 .panel .mg-sq .tl-actions{margin-top:0}
+/* Manage keeps its shape: each card has one height whatever it is showing, and
+   what does not fit scrolls inside it. */
+.panel #mgGrid > .mg-sq{height:500px}
+.panel .px-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.panel .px-body > *{flex:none}
+.panel .px-body > .sp,.panel .px-body > .px-empty{flex:1}
+.panel .mg-ins{display:flex;flex-direction:column;height:440px}
+.panel .mg-ins > *{flex:none}
+.panel #mgTune .tl-out{height:72px;overflow:auto;margin:0}
+/* A phone's form is taller: room for it, with the button in view. */
+@media (max-width:600px){ .panel #mgGrid > .mg-sq{height:620px} }
 .panel .mg-h{display:flex;align-items:center;gap:12px}
 .panel .mg-h .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;
   background:var(--s2);border:1px solid var(--ln);color:var(--ac)}
@@ -414,7 +431,8 @@ body[data-t="light"] .panel .tm-body{background:#fbfbfb}
 .panel .fl-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--spring)}
 .panel .mg-files.open .fl-body{grid-template-rows:1fr}
 .panel .fl-in{overflow:hidden;min-height:0;padding:0 6px;opacity:0;transition:opacity .3s ease}
-.panel .mg-files.open .fl-in{opacity:1;padding-bottom:6px}
+/* open, it is one height however many files match the search */
+.panel .mg-files.open .fl-in{opacity:1;padding-bottom:6px;height:min(420px,60vh);overflow-y:auto}
 .panel .fl-g{margin-top:12px}
 .panel .fl-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:12px;align-items:center;
   padding:8px 8px;border-radius:10px;transition:background .15s}
@@ -586,6 +604,19 @@ body[data-t][data-accent] .panel .pa-pick button.on{border-color:var(--ac)}
 .panel .pa-f p{margin:4px 0 0;font-size:12.5px;line-height:1.6;color:var(--mu)}
 .panel .pa-f .pa-do{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--sunk);border:1px solid var(--ln);
   color:var(--tx2)}
+/* Both panes are one height before a run, during it and after, whatever a
+   measurement opens up to say; the inside scrolls. */
+.panel .pa .ct-duo > .tl-card{height:520px}
+.panel .pa #paLeft > .ct-l-in{overflow-y:auto;margin:-3px;padding:3px}
+.panel .pa #paLeft > .ct-l-in > *{flex-shrink:0}
+.panel .pa .ct-duo .ct-list{flex:1 1 0;min-height:0;overflow:auto}
+/* The Assistant's panes are one height whichever app is picked: its steps are
+   long or short, and scroll. */
+.panel .as .ct-duo > .ct-l{height:460px;align-self:start}
+.panel .as .ct-duo > .ct-r{height:720px}
+.panel .as .ct-l > .ct-l-in{overflow-y:auto;margin:-3px;padding:3px}
+.panel .as .ct-l > .ct-l-in > *{flex-shrink:0}
+.panel .as .as-body{flex:1 1 0;min-height:0;overflow-y:auto}
 @container pg (max-width:860px){
   .panel .pa .ct-r{height:auto}
   .panel .pa .ct-list{flex:none}
@@ -629,7 +660,7 @@ body[data-t][data-accent] .panel .pa-pick button.on{border-color:var(--ac)}
 @container pg (max-width:860px){ .panel .as .ct-l{position:static} }
 
 /* Diagnosis and Report, on Manage */
-.panel .mg-ins .ins-list{display:flex;flex-direction:column;gap:12px;max-height:420px;overflow:auto;margin:12px 0}
+.panel .mg-ins .ins-list{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;margin:12px 0}
 .panel .mg-ins .ev{position:relative;padding-left:16px}
 .panel .mg-ins .ev::before{content:"";position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;background:var(--s1);border:1.5px solid var(--ln3)}
 .panel .mg-ins .ev.bad::before{background:var(--er);border-color:var(--er)}
@@ -641,7 +672,7 @@ body[data-t][data-accent] .panel .pa-pick button.on{border-color:var(--ac)}
 .panel .mg-ins .ev .why{color:var(--mu)}
 .panel .mg-ins .ev .evd{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;word-break:break-all}
 .panel .mg-ins .ins-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.panel .mg-ins .ins-pre{margin:12px 0 8px;max-height:260px;overflow:auto;font-size:10.5px;line-height:1.55;white-space:pre-wrap;color:var(--mu)}
+.panel .mg-ins .ins-pre{margin:12px 0 8px;flex:1;min-height:0;overflow:auto;font-size:10.5px;line-height:1.55;white-space:pre-wrap;color:var(--mu)}
 .panel .mg-ins .ins-mask{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--dim);margin-bottom:10px}
 
 /* Manage: the doors to the pages that open over it, then its groups. */

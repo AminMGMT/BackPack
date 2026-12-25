@@ -124,6 +124,21 @@ body.modal #grid{transform:scale(.988)}
   .dlg:has(> .tabs),.dlg:has(> .panes),.dlg.set,.dlg.add{height:calc(100dvh - 56px);max-height:none}
 }
 
+/* The same for every dialog that reads or lists something: it opens at the size
+ * it keeps, whatever arrives, is filtered or is run inside it, and the part in
+ * the middle scrolls. The extra .scrim outranks the screens' own sheets, which
+ * are loaded after this one. */
+.scrim > .dlg.logs,.scrim > .dlg.al2,.scrim > .dlg.quota{height:min(720px,88vh)}
+.scrim > .dlg.met,.scrim > .dlg.hc2{height:min(820px,88vh)}
+.scrim > .dlg.lt8,.scrim > .dlg.share{height:min(560px,88vh)}
+.dlg.lt8 > .body8,.dlg.lt8 > .no8,.dlg.hc2 > .body4{flex:1;min-height:0;overflow-y:auto}
+.dlg.lt8 > .no8:not([hidden]){display:flex;flex-direction:column;justify-content:center}
+.scrim > .dlg > .df{margin-top:auto}
+@media (max-width:600px){
+  .scrim > .dlg.logs,.scrim > .dlg.al2,.scrim > .dlg.quota,.scrim > .dlg.met,.scrim > .dlg.hc2,
+  .scrim > .dlg.lt8,.scrim > .dlg.share{height:calc(100dvh - 56px);max-height:none}
+}
+
 .dlg .df{border-top:1px solid var(--ln);padding:12px 16px;display:flex;align-items:center;gap:10px}
 .dlg .df .note{flex:1;font-size:11px;color:var(--dim);line-height:1.45}
 /* A phone: a footer's sentence beside two buttons was left a few words wide.
