@@ -8,6 +8,9 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **The panel's Manage page could sit on "Reading this server…" for half a
+  minute**, and Settings with it, on a server behind NAT that cannot reach the
+  address lookup services. Neither waits for that lookup any more.
 - **A panel button could act several times.** The Overview, Connection Test,
   Terminal and Manage pages left their click handlers behind when you left them,
   so after a few visits one click ran two or three times: on Manage, *File
