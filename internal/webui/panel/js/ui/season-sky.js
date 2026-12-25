@@ -120,16 +120,6 @@ function fireworks(spark, every, hues) {
   };
 }
 
-const balloons = () => drift({ per: 130, max: 9,
-  make: () => ({ r: rnd(10, 17), vy: -rnd(22, 46), sway: rnd(8, 22), hue: pick(['#e5484d', '#4d9cf0', '#f4c542', '#3fbf6f', '#b07cf0']) }),
-  draw(c, p) {
-    c.globalAlpha = .85; c.fillStyle = p.hue; c.beginPath(); c.ellipse(0, 0, p.r * .82, p.r, 0, 0, 7); c.fill();
-    c.beginPath(); c.moveTo(-3, p.r + 4); c.lineTo(3, p.r + 4); c.lineTo(0, p.r - 2); c.fill();
-    c.strokeStyle = '#a1a1a6'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, p.r + 4);
-    c.quadraticCurveTo(Math.sin(p.age * 2) * 8, p.r + 18, 0, p.r + 34); c.stroke();
-    c.fillStyle = '#fff'; c.globalAlpha = .35; c.beginPath(); c.ellipse(-p.r * .3, -p.r * .35, p.r * .14, p.r * .28, .5, 0, 7); c.fill();
-  } });
-
 const birds = () => drift({ per: 110, max: 11,
   make: () => ({ r: rnd(6, 13), vy: -rnd(8, 26), vx: rnd(22, 55), sway: rnd(4, 14), flap: rnd(4, 7) }),
   draw(c, p, light) {
@@ -180,7 +170,7 @@ const SKY = {
   lunar: s => [paper(['#f0b93a', '#f0b93a', '#d6252f']), fireworks(s, 5, ['#f0b93a', '#ff5a4d'])],
   yalda: () => [stars(), seeds()],
   newyear: s => [stars(), fireworks(s, .8)],
-  birthday: () => [paper(HUES), balloons()],
+  birthday: () => [paper(HUES)],
   freedom: () => [words(), birds()],
   suri: s => [embers(), fireworks(s, 3.5, ['#ffb02e', '#ff6a2b', '#ffd86b'])],
   mehregan: () => [leaves()],

@@ -15,21 +15,8 @@ const lantern = svg(46, 84, `<path stroke="#d9a62e" stroke-width="1.500" d="M23 
   <rect x="14" y="54" width="18" height="6" rx="1.500" fill="#d9a62e"/><path stroke="#d6252f" stroke-width="1.600" d="M19 60v16M23 60v22M27 60v16"/>`, 'sn-lant');
 const moon = (size, fill = '#f7e8b0') => svg(size, size, `<g transform="scale(${size / 60})"><circle cx="30" cy="30" r="26" fill="${fill}"/>
   <g fill="#0000" stroke="#c9b977" stroke-opacity=".55" stroke-width="1.5"><circle cx="21" cy="22" r="5"/><circle cx="38" cy="38" r="7"/><circle cx="39" cy="18" r="3"/><circle cx="20" cy="40" r="2.5"/></g></g>`);
-const deer = x => `<g transform="translate(${x} 0)"><path fill="#b98a5a" d="M4 32c2-7 8-10 16-10l6-9h7l3 5-6 2-3 10c-1 4-4 6-8 6H10z"/>
-  <path stroke="#b98a5a" stroke-width="2.6" stroke-linecap="round" fill="none" d="M11 34l-7 10M17 35l-2 11M24 35l6 9M28 32l9 6"/>
-  <path stroke="#e3c49a" stroke-width="1.8" fill="none" stroke-linecap="round" d="M28 13l-3-9m1 4-5-2m10 6 2-10m-1 4 6-3"/><circle cx="37" cy="17.500" r="2" fill="#e5484d"/></g>`;
-const sleigh = svg(210, 62, `<path fill="#c92f37" d="M6 20c8 0 8 12 18 12h24l5-13h8l-6 24c-1 4-4 6-8 6H22C12 49 6 40 6 30z"/>
-  <path fill="none" stroke="#e8b93e" stroke-width="2.5" stroke-linecap="round" d="M14 56h42c7 0 10-3 10-9M24 49v7M46 49v7"/>
-  <circle cx="34" cy="17" r="8" fill="#d6353b"/><circle cx="36" cy="9" r="5" fill="#f0c3a0"/><path fill="#f7f7f5" d="M31 11c1 7 9 8 11 1z"/><path fill="#d6353b" d="M31 7c1-7 9-7 12-1l4 5-8-3z"/><circle cx="47" cy="12" r="2.5" fill="#f7f7f5"/>
-  <path fill="#7a5230" d="M14 20c0-9 12-11 14-2z"/>
-  <path stroke="#e8b93e" stroke-width="1" fill="none" d="M52 30 96 26M96 28l58-2"/>${deer(86)}${deer(152)}`);
-const witch = svg(96, 66, `<g fill="#6b579c" stroke="#b7a6dd" stroke-width="1"><path d="M6 46l66-9 3 3-65 11z"/><path d="M70 34l24-4-6 8 7 4-9 1 5 8-22-9z"/>
-  <path d="M34 45c0-13 8-22 18-20l8 16-10 3 6 10-9 1-6-10z"/><circle cx="50" cy="20" r="7"/><path d="M36 16l29-1-9-4L50 1l-4 11z"/><path d="M46 27 24 31l13 5-15 7 20-2z"/></g>`);
 const eyes = () => [[3, 38], [95, 55], [2, 74], [96, 84]].map(([l, t], i) =>
   `<span class="sn-peek" style="left:${l}%;top:${t}%;animation-delay:${i * 1.7}s"><i></i><i></i></span>`).join('');
-const dragon = `<div class="sn-dragon">${Array.from({ length: 16 }, (_, i) =>
-  `<i style="animation-delay:${-i * .11}s;--s:${15 + i}px"></i>`).join('')}${svg(56, 48, `<path fill="#d6252f" stroke="#f0b93a" stroke-width="2" d="M6 24C6 10 20 6 32 10l20 6-12 5 14 6-20 4c-4 9-22 10-28-7z"/>
-  <path stroke="#f0b93a" stroke-width="2.5" fill="none" stroke-linecap="round" d="M16 11 8 2M26 9l0-8M40 30c6 4 9 9 8 14M44 14c4-4 8-4 11-2"/><circle cx="22" cy="19" r="4.5" fill="#fff"/><circle cx="21" cy="19" r="2.2" fill="#111"/>`, 'sn-head')}</div>`;
 const pom = size => `<svg viewBox="0 0 48 52" width="${size}" height="${size * 52 / 48}" aria-hidden="true"><path fill="#b5213a" d="M24 9c14 0 21 9 21 21S35 50 24 50 3 42 3 30 10 9 24 9z"/>
   <path fill="#b5213a" d="M17 11l-1-9 4 4 4-5 4 5 4-4-1 9z"/><path stroke="#fff4" stroke-width="3" fill="none" stroke-linecap="round" d="M11 24c2-5 6-8 10-9"/></svg>`;
 const sun = `<div class="sn-sun">${svg(96, 96, `<g class="sn-rays" stroke="#f0b93a" stroke-width="3" stroke-linecap="round">${Array.from({ length: 16 }, (_, i) =>
@@ -46,16 +33,16 @@ function left(ms, persian) {
 }
 
 export const DRESS = {
-  christmas: { top: () => `${lights()}<div class="sn-fly sn-sleigh">${sleigh}</div>`, mark: hat },
+  christmas: { top: lights, mark: hat },
   halloween: {
     top: () => `${web}<div class="sn-web-r">${web}</div>${spider}${ghost}<div class="sn-moon">${moon(74, '#f3d98b')}</div>
-      <div class="sn-fly sn-witch">${witch}</div>${eyes()}`,
+      ${eyes()}`,
   },
   nowruz: {
     chip: (s, now) => { const ms = tahvil(s.year + 621) - now; return ms > 0 ? `تا تحویل سال: ${left(ms, true)}` : ''; },
   },
   lunar: {
-    top: () => `<div class="sn-hang l">${lantern}${lantern}</div><div class="sn-hang r">${lantern}${lantern}</div><div class="sn-fly">${dragon}</div>`,
+    top: () => `<div class="sn-hang l">${lantern}${lantern}</div><div class="sn-hang r">${lantern}${lantern}</div>`,
   },
   yalda: { top: () => `<div class="sn-moon">${moon(84)}</div><div class="sn-corner r">${pom(40)}</div>` },
   newyear: {

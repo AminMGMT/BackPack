@@ -66,19 +66,10 @@
 @keyframes sn-swing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 /* ---- shared pieces of the drawings ---------------------------------------- */
 .sn-top svg,.sn-mark svg{stroke:none;stroke-width:1;fill:#000;stroke-linecap:butt;stroke-linejoin:miter}
-/* things that cross the sky now and then */
-.sn-fly{position:absolute;left:0;top:14vh;animation:sn-cross 26s linear infinite}
-.sn-sleigh{animation-name:sn-cross}
-.sn-witch{top:22vh;animation:sn-cross-back 22s linear infinite}
 .HH{position:relative}
 .sn-moon{position:absolute;left:28px;top:130px;line-height:0;opacity:.9;filter:drop-shadow(0 0 18px #f3d98b55)}
 .sn-peek{position:fixed;display:flex;gap:6px;animation:sn-peek 7s linear infinite;opacity:0}
 .sn-peek i{width:7px;height:5px;border-radius:50%;background:#ffb02e}
-/* the dragon: a tail of rings that ripples behind its head */
-.sn-dragon{display:flex;align-items:center}
-.sn-dragon i{width:var(--s);height:var(--s);margin-right:-8px;border-radius:50%;background:#d6252f;border:2px solid #f0b93a;
-  box-sizing:border-box;animation:sn-wave 1.6s ease-in-out infinite}
-.sn-dragon .sn-head{margin-left:2px;animation:sn-wave 1.6s ease-in-out infinite;animation-delay:-1.76s}
 
 .sn-count{position:fixed;inset:0;display:grid;place-items:center;font-size:36vh;font-weight:500;color:var(--ac);
   font-variant-numeric:tabular-nums;opacity:.85}
@@ -97,16 +88,11 @@
   .sn-peek{display:none}
 }
 @media (max-width:640px){
-  .sn-fly{transform-origin:left;scale:.6}
   .card .sn-hello{display:inline-flex}
 }
 
-@keyframes sn-cross{0%{transform:translate(-460px,0)}25%{transform:translate(40vw,-28px)}50%,100%{transform:translate(calc(100vw + 120px),8px)}}
-@keyframes sn-cross-back{0%{transform:translate(calc(100vw + 120px),0)}25%{transform:translate(45vw,46px)}50%,100%{transform:translate(-160px,-10px)}}
 @keyframes sn-peek{0%,62%,100%{opacity:0}66%,78%{opacity:1}72%{opacity:0}}
-@keyframes sn-wave{0%,100%{transform:translateY(-11px)}50%{transform:translateY(11px)}}
 @keyframes sn-turn{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){
   .sn-top *{animation:none!important;transition:none!important}
-  .sn-fly{display:none}
 }
