@@ -8,6 +8,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A panel button could act several times.** The Overview, Connection Test,
+  Terminal and Manage pages left their click handlers behind when you left them,
+  so after a few visits one click ran two or three times: on Manage, *File
+  Locations* did nothing at all, and *Wire it up* could edit a tunnel twice.
 - **Panel dialogs could show made-up data as if it were this server's.**
   Settings, Maintenance, the live log, history, undo and metrics were drawn with
   example content and only replaced it when their reads succeeded. While GitHub
