@@ -45,10 +45,39 @@ button, a, input, select, textarea, [role="button"], [role="menuitem"] {
    the preview's sample content does not. See openScreen. */
 
 .scrim .dlg > *{transition:opacity .28s ease}
-.priming::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-12px 0 0 -12px;
-  border-radius:50%;border:2px solid var(--ln2);border-top-color:var(--tx);animation:priming-spin .8s linear infinite}
-@keyframes priming-spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){ .priming::after{animation-duration:2.4s} }
+.priming > :not(.dh):not(.packing){opacity:0;pointer-events:none}
+
+/* The mark, packing: three parcels drop in, the bag gives a little as each one
+   lands, and the cursor of its prompt blinks. See ui/loader.js. */
+.packing{display:flex;flex-direction:column;align-items:center;color:var(--ac);pointer-events:none}
+/* a card of its own behind the mark, so it never runs into what is around it */
+.pk-card{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:150px;padding:14px 30px 16px;
+  background:var(--s2);border:1px solid var(--ln2);border-radius:18px;box-shadow:var(--lift)}
+.packing span{font-size:12.5px;color:var(--mu)}
+.priming > .packing{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%)}
+.packing.over-page{position:fixed;inset:0;z-index:75;justify-content:center}
+#view.unread{visibility:hidden}
+.pk{width:52px;height:74px;overflow:visible;fill:currentColor;stroke:none}
+.pk .pk-handle{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round}
+.pk-drop{opacity:0;animation:pk-drop 1.35s cubic-bezier(.5,0,.9,.6) infinite}
+.pk-drop:nth-of-type(2){animation-delay:.45s}
+.pk-drop:nth-of-type(3){animation-delay:.9s}
+.pk-bag{transform-origin:50px 86px;animation:pk-catch .45s ease-out .45s infinite}
+.pk-cur{opacity:0;animation:pk-blink .9s steps(1) infinite}
+@keyframes pk-drop{
+  0%{transform:translateY(-4px);opacity:0}
+  8%{opacity:1}
+  33%{transform:translateY(38px);opacity:1}
+  34%,100%{transform:translateY(38px);opacity:0}
+}
+@keyframes pk-catch{0%{transform:scale(1.06,.93)}40%{transform:scale(.98,1.03)}75%,100%{transform:none}}
+@keyframes pk-blink{0%,50%{opacity:0}50.01%,100%{opacity:1}}
+/* without movement: the mark stands still and only the cursor blinks, slowly */
+@media (prefers-reduced-motion:reduce){
+  .pk-drop{display:none}
+  .pk-bag{animation:none}
+  .pk-cur{animation-duration:2s !important;animation-iteration-count:infinite !important}
+}
 
 /* A dialog's subtitle on a phone: two lines at most, not four. */
 @media (max-width:560px){

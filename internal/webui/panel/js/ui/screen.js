@@ -10,6 +10,7 @@
  */
 
 import * as router from '../router.js';
+import { packing, answered } from './loader.js';
 import { $, el, copyText, flashCopied } from '../lib/dom.js';
 
 const tplCache = new Map();
@@ -71,7 +72,8 @@ export async function openScreen(name, { pick = '.dlg', bind } = {}) {
      refused to draw them. */
   node.hidden = false;
 
-  if (bind) node.classList.add('priming');
+  const wait = bind ? packing() : null;
+  if (wait) { node.classList.add('priming'); node.append(wait); }
   const scrim = el('div', { class: 'scrim' }, el('div', { class: 'veil' }));
   scrim.append(node);
   document.body.append(scrim);
@@ -115,10 +117,9 @@ export async function openScreen(name, { pick = '.dlg', bind } = {}) {
      the bind has put the real values in. A bind that hangs does not keep it
      blank for ever. */
   if (bind) {
-    node.classList.add('priming');
-    const shown = () => node.classList.remove('priming');
+    const shown = () => { node.classList.remove('priming'); wait.remove(); };
     const cap = setTimeout(shown, 6000);
-    try { await bind(node, close); } finally { clearTimeout(cap); shown(); }
+    try { await bind(node, close); await answered(); } finally { clearTimeout(cap); shown(); }
   }
   return node;
 }
