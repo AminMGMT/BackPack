@@ -64,6 +64,23 @@ func kernelFromLink(l ShareLink) (config.KernelConfig, error) {
 	return kernel.Resolve(c)
 }
 
+// sameKernelLink reports whether the kernel would see two tunnels as one
+// device: it keeps one IPIP link for a pair of addresses, whether or not it is
+// wrapped in GUE, and one SIT link likewise.
+func sameKernelLink(a, b config.KernelConfig) bool {
+	family := func(method string) string {
+		switch method {
+		case "ipip", "gue-ipip":
+			return "ipip"
+		case "sit":
+			return "sit"
+		}
+		return ""
+	}
+	return family(a.Method) != "" && family(a.Method) == family(b.Method) &&
+		a.LocalAddr == b.LocalAddr && a.RemoteAddr == b.RemoteAddr
+}
+
 // kernelClash is why c cannot stand beside the tunnels already here, or nil.
 // The wizard asks before it prints a setup link for a tunnel that would then be
 // refused.
@@ -91,6 +108,10 @@ func kernelClash(c config.KernelConfig) error {
 		}
 		if other.Interface == c.Interface || kernelAddressConflict(c, other) {
 			return fmt.Errorf("kernel interface or local address already belongs to tunnel %q", t.Name)
+		}
+		if sameKernelLink(c, other) {
+			return fmt.Errorf("tunnel %q is already a %s link between these two servers, and the kernel "+
+				"allows only one — use fou-gre here, or remove that tunnel first", t.Name, other.Method)
 		}
 		if other.Port > 0 && c.Port == other.Port && other.LocalAddr == c.LocalAddr {
 			return fmt.Errorf("kernel port already belongs to tunnel %q", t.Name)

@@ -271,7 +271,7 @@ func tunnelHealthy(t core.Tunnel, pairs [][2]string) bool {
 	// See directHealthy for why the reverse phrasing below cannot answer for
 	// them. An unanswerable check reports healthy, because restarting
 	// something whose state cannot be seen would mean restarting it forever.
-	if tunnelspec.IsDirectKind(t) {
+	if engineJudged(t) {
 		healthy, known := directHealthy(t)
 		return healthy || !known
 	}

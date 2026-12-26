@@ -71,3 +71,21 @@ func TestATakenInterfaceNameGetsANumber(t *testing.T) {
 		t.Errorf("a full-length name became %s", got)
 	}
 }
+
+func TestOneIPIPLinkBetweenTwoServers(t *testing.T) {
+	a := config.KernelConfig{Method: "gue-ipip", LocalAddr: "192.0.2.1", RemoteAddr: "192.0.2.2"}
+	b := a
+	b.Method = "ipip"
+	if !sameKernelLink(a, b) {
+		t.Error("ipip beside gue-ipip to the same server was allowed")
+	}
+	b.RemoteAddr = "192.0.2.3"
+	if sameKernelLink(a, b) {
+		t.Error("another server was taken for the same link")
+	}
+	b = a
+	b.Method, a.Method = "fou-gre", "fou-gre"
+	if sameKernelLink(a, b) {
+		t.Error("GRE links are told apart by their key")
+	}
+}
