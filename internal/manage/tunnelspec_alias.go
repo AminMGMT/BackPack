@@ -65,6 +65,8 @@ var (
 	presetOptionsFor     = tunnelspec.PresetOptionsFor
 	presetLabel          = tunnelspec.PresetValueLabel
 	ApplyPreset          = tunnelspec.ApplyPreset
+	ReapplyPreset        = tunnelspec.ReapplyPreset
+	PlainMux             = tunnelspec.PlainMux
 	applyKCPPreset       = tunnelspec.ApplyKCPPreset
 	PresetLabel          = tunnelspec.PresetLabel
 	PresetValueLabel     = tunnelspec.PresetValueLabel

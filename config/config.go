@@ -327,8 +327,8 @@ type ServerConfig struct {
 	// MuxSession is how many multiplexed sessions the tunnel keeps open. Only the
 	// mux transports read it; a preset fills it in.
 	MuxSession int `toml:"mux_session"`
-	// MuxVersion is the smux protocol version. Negotiated with the peer, so the
-	// two ends may differ and the lower wins.
+	// MuxVersion is the smux protocol version. On tcpmux, wsmux and wssmux both
+	// ends must name the same one; elsewhere it is negotiated and the lower wins.
 	MuxVersion int `toml:"mux_version"`
 	// MaxFrameSize caps one smux frame, in bytes. Filled from a preset.
 	MaxFrameSize int `toml:"mux_framesize"`
@@ -564,8 +564,8 @@ type ClientConfig struct {
 	// MuxSession is how many multiplexed sessions the tunnel keeps open. Only the
 	// mux transports read it; a preset fills it in.
 	MuxSession int `toml:"mux_session"`
-	// MuxVersion is the smux protocol version. Negotiated with the peer, so the
-	// two ends may differ and the lower wins.
+	// MuxVersion is the smux protocol version. On tcpmux, wsmux and wssmux both
+	// ends must name the same one; elsewhere it is negotiated and the lower wins.
 	MuxVersion int `toml:"mux_version"`
 	// MaxFrameSize caps one smux frame, in bytes. Filled from a preset.
 	MaxFrameSize int `toml:"mux_framesize"`

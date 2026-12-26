@@ -217,8 +217,8 @@ func switchTransport(s *TunnelSpec, transport string) error {
 		s.MuxCon = 8
 		s.MuxVersion = 2
 		s.MuxFrameSize = 32768
-		s.MuxRecvBuffer = 4194304
-		s.MuxStreamBuffer = 65536
+		s.MuxStreamBuffer = 2 * 1024 * 1024
+		s.MuxRecvBuffer = s.MuxCon * s.MuxStreamBuffer
 	}
 	// TLS transports need a certificate on the server side.
 	if s.Role == "server" && needsTLS(transport) && (s.TLSCert == "" || !fileExists(s.TLSCert)) {
@@ -435,7 +435,7 @@ func ChangePreset(name, preset string) error {
 		return fmt.Errorf("the %s preset applies to the udp+kcp+fec transport only, not %q",
 			presetLabel(preset), s.Transport)
 	}
-	ApplyPreset(&s, preset)
+	ReapplyPreset(&s, preset)
 	return applySpec(s)
 }
 

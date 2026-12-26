@@ -923,7 +923,7 @@ func (e TunnelEdit) editTuning(s *TunnelSpec, shown FineTune) (bool, error) {
 			return false, fmt.Errorf("the %s preset applies to the udp+kcp+fec transport only, not %q",
 				presetLabel(p), s.Transport)
 		}
-		ApplyPreset(s, p)
+		ReapplyPreset(s, p)
 		changed = true
 	}
 	if e.Tune != nil {
