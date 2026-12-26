@@ -117,4 +117,4 @@ amd64 و `aarch64` یعنی arm64. بهترین راه این است که `insta
 
 ---
 
-*Last verified against Backpack v2.1.0.*
+*Last verified against Backpack v2.2.0.*

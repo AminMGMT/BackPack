@@ -1,6 +1,6 @@
 # Setting up Vision
 
-Last verified against Backpack v2.1.0, 2026-11-28.
+Last verified against Backpack v2.2.0, 2026-11-28.
 
 Vision shows a real site's TLS handshake to anyone who looks at the tunnel
 port. It needs no certificate and no domain of your own. It runs the Xray

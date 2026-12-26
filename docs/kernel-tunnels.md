@@ -98,4 +98,4 @@ Ported in part from [dr-hoseyn/BackPack](https://github.com/dr-hoseyn/BackPack).
 
 ---
 
-*Last verified against Backpack v2.1.0.*
+*Last verified against Backpack v2.2.0.*

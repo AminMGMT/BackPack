@@ -136,4 +136,4 @@ that does the same job — is in
 
 ---
 
-*Last verified against Backpack v2.1.0.*
+*Last verified against Backpack v2.2.0.*
