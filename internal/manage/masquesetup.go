@@ -101,6 +101,11 @@ func setupMasque(side directSide) {
 		a.Cert = strings.TrimSpace(tui.PromptDefault("Certificate File (PEM, Full Chain)", "/etc/letsencrypt/live/"+a.Domain+"/fullchain.pem"))
 		a.Key = strings.TrimSpace(tui.PromptDefault("Private Key File (PEM)", "/etc/letsencrypt/live/"+a.Domain+"/privkey.pem"))
 		a.Port = tui.PromptDefault("UDP Port", "443")
+		if udpHeld(":" + a.Port) {
+			tui.Error("UDP port " + a.Port + " is already in use on this server. Pick another.")
+			tui.PressEnter()
+			return
+		}
 		a.Target = freeMasqueTarget()
 		if raw := tui.Prompt("Forwarded Ports (Blank For TUN): "); strings.TrimSpace(raw) != "" {
 			a.Ports = raw

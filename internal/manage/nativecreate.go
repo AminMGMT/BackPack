@@ -137,6 +137,9 @@ func SuggestNative(kind, publicIP string) map[string]any {
 	out["localIp"], out["peerIp"] = suggestKernelPair(m.InnerV6Only)
 	out["name"] = freeNativeName("kernel-" + m.Name)
 	out["mtu"] = 1380
+	if m.UDPPort {
+		out["port"] = suggestKernelPort()
+	}
 	if m.Name == "xgre" {
 		out["mtu"] = 1472
 	}
@@ -205,7 +208,9 @@ func (n NewNativeTunnel) kernelConfigOf() (config.KernelConfig, error) {
 	c.LocalIP = orDefault(strings.TrimSpace(n.LocalIP), local)
 	c.PeerIP = orDefault(strings.TrimSpace(n.PeerIP), peer)
 	if m.UDPPort {
-		c.Port = n.Port
+		if c.Port = n.Port; c.Port == 0 {
+			c.Port = suggestKernelPort()
+		}
 	}
 	c.MTU = n.MTU
 	if c.MTU == 0 {

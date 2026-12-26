@@ -25,7 +25,7 @@ export function nativeFields(kind, m, d = {}) {
   }
   if (isAWG(kind) || (m && m.udpPort)) {
     f.push({ key: 'port', label: 'UDP port', type: 'number', value: d.port || '',
-             hint: isAWG(kind) ? 'Allow this UDP port.' : 'Blank takes 5555.' });
+             hint: isAWG(kind) ? 'Allow this UDP port.' : 'Blank takes a free one.' });
   }
   f.push({ key: 'localIp', label: 'This end’s tunnel IP', value: d.localIp || '' },
          { key: 'peerIp', label: 'Kharej tunnel address', value: d.peerIp || '' });

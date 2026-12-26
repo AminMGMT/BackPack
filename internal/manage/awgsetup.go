@@ -104,6 +104,9 @@ func installAWG(name string, c config.AWGConfig) (LinkApplied, error) {
 	if fileExists(app.ConfigPath(name)) {
 		return LinkApplied{}, fmt.Errorf("tunnel %q already exists", name)
 	}
+	if busy := busyForwardPorts(c.Ports, c.PeerAddress); len(busy) > 0 {
+		return LinkApplied{}, fmt.Errorf("already in use on this server: %s — pick other ports", strings.Join(busy, ", "))
+	}
 	for _, t := range List() {
 		v, err := LoadTunnelConfig(t.Name)
 		if err == nil && v.AWG.Enabled() && (v.AWG.Interface == c.Interface || v.AWG.PrivateKey == c.PrivateKey) {
@@ -207,6 +210,11 @@ func setupAWG(side directSide) {
 	host := strings.Trim(strings.TrimSpace(tui.PromptDefault("Iran Literal Public IP", PublicIPv4())), "[]")
 	freePort, freeLocal, freePeer := suggestAWG(awgConfigs())
 	port := tui.PromptDefault("Public UDP Port", strconv.Itoa(freePort))
+	if udpHeld(":" + port) {
+		tui.Error("UDP port " + port + " is already in use on this server. Pick another.")
+		tui.PressEnter()
+		return
+	}
 	name := uniqueName(tui.PromptDefault("Tunnel Name", "awg-iran-"+port))
 	local := tui.PromptDefault("Iran Tunnel Host Prefix", freeLocal)
 	peer := tui.PromptDefault("Kharej Tunnel Host Prefix", freePeer)
@@ -221,6 +229,11 @@ func setupAWG(side directSide) {
 	sum := sha256.Sum256([]byte(name))
 	c.Interface = tui.PromptDefault("Exclusive Interface Name", fmt.Sprintf("bpawg%x", sum[:4]))
 	c.Ports = parsePorts(tui.Prompt("Forwarded Ports (Optional; Bare Targets Reach Kharej's Tunnel IP): "))
+	if busy := busyForwardPorts(c.Ports, peer); len(busy) > 0 {
+		tui.Error("Already in use on this server: " + strings.Join(busy, ", ") + ". Pick other ports.")
+		tui.PressEnter()
+		return
+	}
 	if len(c.Ports) > 0 {
 		c.AcceptUDP = tui.Confirm("Also Carry UDP On Forwarded Ports", false)
 	}

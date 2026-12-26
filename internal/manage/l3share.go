@@ -294,6 +294,16 @@ func busyForwardPorts(specs []string, peer string) []string {
 	return busy
 }
 
+// udpHeld is portHeld for a UDP listener.
+func udpHeld(addr string) bool {
+	conn, err := net.ListenPacket("udp", addr)
+	if err != nil {
+		return errors.Is(err, syscall.EADDRINUSE)
+	}
+	conn.Close()
+	return false
+}
+
 // portHeld reports whether something already listens on addr. Only "address
 // in use" counts: a refusal for any other reason — a privileged port asked for
 // without root, an address not on this machine yet — says nothing about

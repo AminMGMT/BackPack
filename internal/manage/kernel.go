@@ -64,6 +64,64 @@ func kernelFromLink(l ShareLink) (config.KernelConfig, error) {
 	return kernel.Resolve(c)
 }
 
+// kernelClash is why c cannot stand beside the tunnels already here, or nil.
+// The wizard asks before it prints a setup link for a tunnel that would then be
+// refused.
+func kernelClash(c config.KernelConfig) error {
+	if busy := busyForwardPorts(c.Ports, c.PeerIP); len(busy) > 0 {
+		return fmt.Errorf("already in use on this server: %s — pick other ports", strings.Join(busy, ", "))
+	}
+	for _, t := range List() {
+		v, e := LoadTunnelConfig(t.Name)
+		if e != nil {
+			continue
+		}
+		if v.L3.Enabled() && (orDefault(v.L3.Iface, "bp0") == c.Interface || kernelAddressConflict(c, config.KernelConfig{LocalIP: v.L3.LocalIP, PeerIP: hostOnly(v.L3.PeerIP)})) {
+			return fmt.Errorf("kernel interface or subnet conflicts with L3 tunnel %q", t.Name)
+		}
+		if v.AWG.Enabled() && (v.AWG.Interface == c.Interface || kernelAddressConflict(c, config.KernelConfig{LocalIP: v.AWG.Address, PeerIP: hostOnly(v.AWG.PeerAddress)})) {
+			return fmt.Errorf("kernel interface or subnet conflicts with AmneziaWG tunnel %q", t.Name)
+		}
+		if !v.Kernel.Enabled() {
+			continue
+		}
+		other, e := kernel.Resolve(v.Kernel)
+		if e != nil {
+			continue
+		}
+		if other.Interface == c.Interface || kernelAddressConflict(c, other) {
+			return fmt.Errorf("kernel interface or local address already belongs to tunnel %q", t.Name)
+		}
+		if other.Port > 0 && c.Port == other.Port && other.LocalAddr == c.LocalAddr {
+			return fmt.Errorf("kernel port already belongs to tunnel %q", t.Name)
+		}
+	}
+	return nil
+}
+
+// suggestKernelPort is the UDP port a new fou-gre or gue-ipip tunnel is offered:
+// the usual one, moved past those a kernel tunnel or another program here holds.
+func suggestKernelPort() int {
+	used := map[int]bool{}
+	for _, t := range List() {
+		if v, e := LoadTunnelConfig(t.Name); e == nil && v.Kernel.Enabled() {
+			if c, e := kernel.Resolve(v.Kernel); e == nil {
+				used[c.Port] = true
+			}
+		}
+	}
+	return freeKernelPort(used)
+}
+
+func freeKernelPort(used map[int]bool) int {
+	for p := 5555; p < 5655; p++ {
+		if !used[p] && !udpHeld(":"+strconv.Itoa(p)) {
+			return p
+		}
+	}
+	return 5555
+}
+
 func installKernel(name string, input config.KernelConfig) (LinkApplied, error) {
 	if runtime.GOOS != "linux" {
 		return LinkApplied{}, fmt.Errorf("kernel tunnels require Linux")
@@ -82,30 +140,8 @@ func installKernel(name string, input config.KernelConfig) (LinkApplied, error) 
 	if fileExists(app.ConfigPath(name)) {
 		return LinkApplied{}, fmt.Errorf("tunnel %q already exists", name)
 	}
-	for _, t := range List() {
-		v, e := LoadTunnelConfig(t.Name)
-		if e != nil {
-			continue
-		}
-		if v.L3.Enabled() && (orDefault(v.L3.Iface, "bp0") == c.Interface || kernelAddressConflict(c, config.KernelConfig{LocalIP: v.L3.LocalIP, PeerIP: hostOnly(v.L3.PeerIP)})) {
-			return LinkApplied{}, fmt.Errorf("kernel interface or subnet conflicts with L3 tunnel %q", t.Name)
-		}
-		if v.AWG.Enabled() && (v.AWG.Interface == c.Interface || kernelAddressConflict(c, config.KernelConfig{LocalIP: v.AWG.Address, PeerIP: hostOnly(v.AWG.PeerAddress)})) {
-			return LinkApplied{}, fmt.Errorf("kernel interface or subnet conflicts with AmneziaWG tunnel %q", t.Name)
-		}
-		if !v.Kernel.Enabled() {
-			continue
-		}
-		other, e := kernel.Resolve(v.Kernel)
-		if e != nil {
-			continue
-		}
-		if other.Interface == c.Interface || kernelAddressConflict(c, other) {
-			return LinkApplied{}, fmt.Errorf("kernel interface or local address already belongs to tunnel %q", t.Name)
-		}
-		if other.Port > 0 && c.Port == other.Port && other.LocalAddr == c.LocalAddr {
-			return LinkApplied{}, fmt.Errorf("kernel port already belongs to tunnel %q", t.Name)
-		}
+	if err = kernelClash(c); err != nil {
+		return LinkApplied{}, err
 	}
 	if err = os.MkdirAll(app.ConfigDir, 0755); err != nil {
 		return LinkApplied{}, err
@@ -199,7 +235,7 @@ func setupKernel(side directSide) {
 	c.LocalIP = tui.PromptDefault("Iran Tunnel Address With Prefix", localDefault)
 	c.PeerIP = tui.PromptDefault("Kharej Tunnel Address", peerDefault)
 	if m.UDPPort {
-		c.Port = tui.PromptInt("UDP Port (0 = 5555)", 0)
+		c.Port = tui.PromptInt("UDP Port", suggestKernelPort())
 	}
 	mtuDefault := 1380
 	if m.Name == "xgre" {
@@ -215,6 +251,10 @@ func setupKernel(side directSide) {
 	}
 	resolved, err := kernel.Resolve(c)
 	if err != nil {
+		tui.Error(err.Error())
+		return
+	}
+	if err := kernelClash(resolved); err != nil {
 		tui.Error(err.Error())
 		return
 	}

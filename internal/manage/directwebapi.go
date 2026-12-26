@@ -312,6 +312,9 @@ func CreateDirectTunnel(n NewDirectTunnel) (service string, active bool, err err
 				"the web panel's own port is the usual one; pick other ports", strings.Join(busy, ", "))
 		}
 	}
+	if spec.Side == sideIran && spec.Carrier == l3.CarrierMasque && udpHeld(spec.Addr) {
+		return "", false, fmt.Errorf("UDP port %s is already in use on this server — pick another", addrPort(spec.Addr))
+	}
 	if err := pckRunnable(spec.Carrier); err != nil {
 		return "", false, err
 	}
@@ -537,7 +540,7 @@ func (n NewDirectTunnel) spec() (l3Spec, error) {
 		SNIDomain: strings.ToLower(strings.TrimSpace(n.SNIDomain)),
 		Addr:      addr, Token: token,
 		Iface: freeL3Iface(), LocalIP: local, PeerIP: peer,
-		MTU:            defaultL3MTU,
+		MTU:            l3DefaultMTU(carrier),
 		MaxConnections: n.MaxConnections,
 		BandwidthMbps:  n.BandwidthMbps,
 	}
@@ -944,6 +947,9 @@ func EditDirectSettings(name string, e DirectEdit) error {
 	}
 	_, body, err := directEditFiles(name, e)
 	if err != nil {
+		return err
+	}
+	if err := refuseBusyAdditions(name, body); err != nil {
 		return err
 	}
 	if err := tunnelspec.ApplyBody(name, body, "panel edit"); err != nil {

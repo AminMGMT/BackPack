@@ -27,7 +27,8 @@ address for each.
 2. **Tunnel Name**.
 3. **Iran** and **Kharej** underlay IPv4 addresses.
 4. **Tunnel addresses** inside the link; a free pair is suggested.
-5. **UDP Port** for the two UDP methods, **GRE key** for xgre, then **MTU**.
+5. **UDP Port** for the two UDP methods, **GRE key** for xgre, then **MTU**. A
+   second tunnel is offered the next free port; open that one too.
 6. **Forwarded Ports** (optional; not with `sit`), and whether to forward UDP too.
 
 It prints the **Setup Link** before creating anything.

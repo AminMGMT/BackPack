@@ -1,0 +1,36 @@
+package manage
+
+import (
+	"net"
+	"testing"
+)
+
+func TestOnlyAnAddedPortSomethingElseHoldsIsBusy(t *testing.T) {
+	ln, err := net.Listen("tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	_, held, _ := net.SplitHostPort(ln.Addr().String())
+	spec := held + "=2096"
+
+	if got := addedBusyPorts(nil, []string{spec}); len(got) != 1 || got[0] != held {
+		t.Errorf("a held port added: busy = %v", got)
+	}
+	// The tunnel's own listener, under another spelling of the same port.
+	if got := addedBusyPorts([]string{"127.0.0.1:" + held}, []string{spec}); len(got) != 0 {
+		t.Errorf("a port the tunnel already has: busy = %v", got)
+	}
+	if got := forwardedPorts("[server]\nports = [\"443\"]\n[kernel]\nports = [\"80\"]\n"); len(got) != 2 {
+		t.Errorf("forwarded ports = %v", got)
+	}
+}
+
+func TestAPortIsNotAnAddress(t *testing.T) {
+	if _, err := withPeerHost("203.0.113.1:9000", "8080"); err == nil {
+		t.Error("a bare number was taken for an address")
+	}
+	if got, err := withPeerHost("203.0.113.1:9000", "203.0.113.2"); err != nil || got != "203.0.113.2:9000" {
+		t.Errorf("an address was refused: %q %v", got, err)
+	}
+}

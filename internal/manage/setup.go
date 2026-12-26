@@ -816,17 +816,23 @@ func askProxyProtocol(s *TunnelSpec) {
 
 // uniqueName ensures the chosen name is valid and not already taken.
 func uniqueName(name string) string {
+	free := ""
 	for {
 		switch {
 		case !validName(name):
 			tui.Warn(fmt.Sprintf("Invalid Name %q — Letters, Digits, Dots, Dashes (Max 40).", name))
 		case fileExists(app.ConfigPath(name)):
 			tui.Warn(fmt.Sprintf("%q Already Exists.", name))
+			free = freeNativeName(name)
 		default:
 			return name
 		}
 		tui.StopIfInputGone()
-		name = tui.Prompt("Another Name: ")
+		if free == "" {
+			name = tui.Prompt("Another Name: ")
+		} else {
+			name = tui.PromptDefault("Another Name", free)
+		}
 	}
 }
 

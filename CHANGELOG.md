@@ -8,6 +8,21 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A port another program holds is refused, not accepted and left to fail.**
+  The tunnel port of a new tunnel (menu and panel), the UDP port of MASQUE and
+  AmneziaWG, a forwarded port added by an edit, the forwarded ports of a new
+  AmneziaWG or kernel tunnel, and the Built-in Proxy's port in the menu.
+- **A second fou-gre or gue-ipip tunnel was refused after every question was
+  answered,** with its setup link already printed. A free UDP port is now
+  suggested, and anything that would be refused is said before the link.
+- **A tunnel that was up could be reported as not connected** right after it was
+  made, most often AmneziaWG: its state was written only every 30 seconds. A
+  change is now written at once.
+- **A tunnel name already taken** now comes with a free one to accept.
+- **A bare number typed as the other server's address** was saved; it is now
+  refused.
+- **MASQUE started every time with a warning about its MTU.** New MASQUE tunnels
+  use 1320. Its summary also called the listening end "Dials".
 - **Applying a MASQUE setup link on the kharej said it was waiting for Iran to
   dial in.** For MASQUE it is the other way round, and it now says so.
 - **A second AmneziaWG tunnel on one server never started.** It was offered the
