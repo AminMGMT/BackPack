@@ -44,9 +44,9 @@ func TestSetEncryptionFallsBackToNone(t *testing.T) {
 		t.Fatal("kcp kept an encryption it does not carry")
 	}
 	s = Spec{Role: "server", Transport: "ws"}
-	s.SetEncryption("shadow")
+	s.SetEncryption(config.EncScrap)
 	if s.Encryption.Encrypted() {
-		t.Fatal("ws kept shadow, which it does not carry")
+		t.Fatal("ws kept scrap, which it does not carry")
 	}
 	naive := Spec{Transport: "tcp", NaiveServer: config.NaiveServerConfig{Listen: "0.0.0.0:443"}}
 	naive.SetEncryption(config.EncScrap)

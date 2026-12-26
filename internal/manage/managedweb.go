@@ -150,7 +150,7 @@ func managedFromPanel(s *TunnelSpec, f managedForm, probe visionSetupProbe) erro
 	}
 
 	// Each helper keeps the encryption it can carry inside it, and no splash.
-	n.Encryption.Splash, n.Encryption.ShadowSNI = false, ""
+	n.Encryption.Splash = false
 	n.SetEncryption(n.Encryption.EncryptionMode())
 	if err := validateManagedSpec(n); err != nil {
 		return fmt.Errorf("HTTPS configuration: %w", err)

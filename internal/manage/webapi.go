@@ -137,11 +137,10 @@ type FineTune struct {
 	ZeroCopy bool `json:"zeroCopy"` // plain TCP only
 
 	// Encryption is the stream transports' encryption mode ("none",
-	// "stealth", ...), Splash and ShadowSNI its other two keys. Both ends must
+	// "stealth", ...), Splash its other key. Both ends must
 	// carry the same. See config.EncryptionConfig.
 	Encryption string `json:"encryption"`
 	Splash     bool   `json:"splash"`
-	ShadowSNI  string `json:"shadowSni"`
 	// Covers is Chameleon's list, comma separated (config: chameleon).
 	Covers string `json:"covers"`
 	// Speed is tcp and tcpmux's speed ("none" or "stripe"), StripeConns the
@@ -281,7 +280,6 @@ func tuneOf(s TunnelSpec) FineTune {
 		ZeroCopy:        s.ZeroCopy,
 		Encryption:      s.Encryption.EncryptionMode(),
 		Splash:          s.Encryption.Splash,
-		ShadowSNI:       s.Encryption.ShadowSNI,
 		Covers:          strings.Join(s.Encryption.Chameleon, ", "),
 		Speed:           s.Speed.SpeedMode(),
 		StripeConns:     s.Speed.StripeConns,
@@ -320,9 +318,6 @@ func (f FineTune) apply(s *TunnelSpec) {
 		s.ZeroCopy = f.ZeroCopy && s.Transport == "tcp"
 	}
 	// The encryption, among what the transport carries; anything else is none.
-	if f.has("shadowSni") {
-		s.Encryption.ShadowSNI = strings.TrimSpace(f.ShadowSNI)
-	}
 	if f.has("splash") {
 		s.Encryption.Splash = f.Splash
 	}

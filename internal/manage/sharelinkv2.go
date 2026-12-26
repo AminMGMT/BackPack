@@ -58,7 +58,8 @@ var shareFieldIDs = []string{
 }
 
 // shareWords are the values a link repeats, each written as its index. Never
-// reordered, only added to.
+// reordered, only added to: "shadow" belonged to an encryption that was never
+// built, and holds its place.
 var shareWords = []string{
 	"reverse", "direct", "iran", "kharej",
 	"tcp", "tcpmux", "stealth", "pck", "ws", "wss", "wsmux", "wssmux", "kcp", "quic", "udp",

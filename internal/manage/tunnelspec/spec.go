@@ -79,7 +79,7 @@ type Spec struct {
 	// see PortProtocol.
 	UDPOnly bool
 	// Encryption is what wraps the tunnel's connections on the stream
-	// transports (encryption, splash, shadow_sni); both ends carry the same.
+	// transports (encryption, splash, chameleon); both ends carry the same.
 	// See config.EncryptionConfig.
 	Encryption config.EncryptionConfig
 	// Speed is how tcp and tcpmux speed themselves up (speed,
@@ -578,9 +578,6 @@ func (s Spec) writeEncryption(p func(string, ...any)) {
 	}
 	if e.Splash {
 		p("splash = true\n")
-	}
-	if e.ShadowSNI != "" && e.EncryptionMode() == config.EncShadow {
-		p("shadow_sni = %q\n", e.ShadowSNI)
 	}
 	if len(e.Chameleon) > 0 && e.EncryptionMode() == config.EncChameleon {
 		quoted := make([]string, len(e.Chameleon))

@@ -144,11 +144,13 @@ type ShareLink struct {
 	// zero on both meaning off.
 	SimpleAuth bool `json:"sa,omitempty"`
 	MuxVer     int  `json:"mv,omitempty"`
-	// Enc, Splash and ShadowSNI are the stream transports' encryption
+	// Enc and Splash are the stream transports' encryption
 	// (config.EncryptionConfig): a kharej without the same cannot meet the
 	// server. Empty Enc is none.
-	Enc       string `json:"en,omitempty"`
-	Splash    bool   `json:"spl,omitempty"`
+	Enc    string `json:"en,omitempty"`
+	Splash bool   `json:"spl,omitempty"`
+	// ShadowSNI belonged to an encryption that was never built. Nothing sets
+	// it; it stays so its id in shareFieldIDs keeps the later ids' numbers.
 	ShadowSNI string `json:"ssn,omitempty"`
 	// Covers is Chameleon's list (config.EncryptionConfig.Chameleon), comma
 	// separated: which covers, and the ports of those on one of their own.
@@ -426,7 +428,6 @@ type PeerForm struct {
 	// The encryption the link names; see ShareLink.Enc.
 	Encryption string `json:"encryption,omitempty"`
 	Splash     bool   `json:"splash,omitempty"`
-	ShadowSNI  string `json:"shadowSni,omitempty"`
 	Covers     string `json:"covers,omitempty"`
 	// The speed the link names; see ShareLink.Speed.
 	Speed       string `json:"speed,omitempty"`
@@ -515,7 +516,7 @@ func MirrorForPeer(l ShareLink) PeerForm {
 		if l.MuxVer > 0 {
 			paired = append(paired, "muxVersion")
 		}
-		f.Encryption, f.Splash, f.ShadowSNI, f.Covers = l.Enc, l.Splash, l.ShadowSNI, l.Covers
+		f.Encryption, f.Splash, f.Covers = l.Enc, l.Splash, l.Covers
 		if l.Covers != "" {
 			paired = append(paired, "covers")
 		}
@@ -524,9 +525,6 @@ func MirrorForPeer(l ShareLink) PeerForm {
 		}
 		if l.Splash {
 			paired = append(paired, "splash")
-		}
-		if l.ShadowSNI != "" {
-			paired = append(paired, "shadowSni")
 		}
 		f.Speed, f.StripeConns = l.Speed, l.Stripes
 		if l.Speed != "" {
@@ -1087,9 +1085,6 @@ func (l *ShareLink) setEncryption(e config.EncryptionConfig) {
 		l.Enc = e.EncryptionMode()
 	}
 	l.Splash = e.Splash
-	if e.EncryptionMode() == config.EncShadow {
-		l.ShadowSNI = e.ShadowSNI
-	}
 	if e.EncryptionMode() == config.EncChameleon {
 		l.Covers = strings.Join(e.Chameleon, ",")
 	}
@@ -1109,7 +1104,7 @@ func (l ShareLink) speedOf() config.SpeedConfig {
 
 // encryptionOf is the link's encryption as a config value.
 func (l ShareLink) encryptionOf() config.EncryptionConfig {
-	return config.EncryptionConfig{Encryption: l.Enc, Splash: l.Splash, ShadowSNI: l.ShadowSNI, Chameleon: splitCovers(l.Covers)}
+	return config.EncryptionConfig{Encryption: l.Enc, Splash: l.Splash, Chameleon: splitCovers(l.Covers)}
 }
 
 // splitCovers is a comma-separated Chameleon list as the config has it.
