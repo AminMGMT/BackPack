@@ -6,7 +6,6 @@ import (
 
 	"github.com/backpack/backpack/internal/app"
 	"github.com/backpack/backpack/internal/manage/core"
-	"github.com/backpack/backpack/internal/manage/tunnelspec"
 	"github.com/backpack/backpack/internal/metrics"
 )
 
@@ -115,7 +114,7 @@ func tunnelHealthWith(t core.Tunnel, pairs [][2]string) Health {
 		// unlike in the watchdog, a check that cannot see the tunnel says so
 		// rather than showing green — a light that is on because nothing
 		// looked is worse than one that admits it does not know.
-		if tunnelspec.IsDirectKind(t) {
+		if engineJudged(t) {
 			connected, known := directHealthy(t)
 			h.Connected = connected && known
 			h.Detail = directStateDetail(t, connected, known)

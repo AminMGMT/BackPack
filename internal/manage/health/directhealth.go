@@ -5,6 +5,7 @@ import (
 
 	"github.com/backpack/backpack/internal/app"
 	"github.com/backpack/backpack/internal/manage/core"
+	"github.com/backpack/backpack/internal/manage/tunnelspec"
 )
 
 // Is a direct tunnel up?
@@ -26,12 +27,22 @@ import (
 // a tunnel which has never once been healthy is not treated as having dropped.
 // That is a guard against exactly this mistake, not a reason to leave it.
 
+// linkKind reports the two kinds whose link is the kernel's or WireGuard's:
+// no socket in the table speaks for them, and only their engine knows whether
+// the other end answers.
+func linkKind(t core.Tunnel) bool {
+	return t.Transport == "awg" || strings.HasPrefix(t.Transport, "kernel/")
+}
+
+// engineJudged is every tunnel whose state is asked of its engine alone.
+func engineJudged(t core.Tunnel) bool { return tunnelspec.IsDirectKind(t) || linkKind(t) }
+
 // directHealthy reports whether one of the two direct kinds is up, and whether
 // the question could be answered at all. known is false when nothing
 // observable can settle it, which callers should read as "leave it alone"
 // rather than "it is broken".
 func directHealthy(t core.Tunnel) (healthy, known bool) {
-	if strings.HasPrefix(t.Transport, "l3/") {
+	if strings.HasPrefix(t.Transport, "l3/") || linkKind(t) {
 		// Every layer-3 carrier is a raw socket: pck, sni, xdi and spoof do not
 		// go through the kernel's stack at all, so the socket table cannot
 		// answer for them.
@@ -66,7 +77,7 @@ func directStateDetail(t core.Tunnel, connected, known bool) string {
 	if connected {
 		return "peer connected"
 	}
-	if t.Role == "kharej" {
+	if t.Role == "kharej" || (t.Transport == "awg" && t.Role == "client") {
 		return "running, but the Iran server has not connected yet"
 	}
 	return "running, but not connected to the kharej server"
