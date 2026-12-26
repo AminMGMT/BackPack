@@ -26,7 +26,8 @@ func runKernelTunnel(cfg *config.Config, ctx context.Context, path string) {
 	// every screen called both of them connected.
 	metrics.ClearPeer()
 	defer metrics.ClearPeer()
-	stop := startMetrics(context.WithoutCancel(ctx), path, "kernel-"+c.Method, c.Role)
+	in, out := metrics.LinkCounters(c.Interface)
+	stop := startMetricsWithTraffic(context.WithoutCancel(ctx), path, "kernel-"+c.Method, c.Role, in, out)
 	defer stop()
 	watch := linkWatcher(ctx, c)
 	defer watch(false)

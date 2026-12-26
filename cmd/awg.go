@@ -31,7 +31,8 @@ func runAWGTunnel(cfg *config.Config, ctx context.Context, path string) {
 	}
 	metrics.ClearPeer()
 	defer metrics.ClearPeer()
-	stop := startMetrics(context.WithoutCancel(ctx), path, "awg", role)
+	in, out := metrics.LinkCounters(cfg.AWG.Interface)
+	stop := startMetricsWithTraffic(context.WithoutCancel(ctx), path, "awg", role, in, out)
 	defer stop()
 	forwarder, err := awgForwarder(cfg.AWG)
 	if err != nil {
