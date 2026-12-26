@@ -8,6 +8,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A direct MASQUE tunnel that had been idle stopped working:** every
+  connection was refused until something on the kharej side happened to send.
+  The new keys of a routine rekey reached the Iran server only with traffic.
+  The dialling side now sends a probe after every handshake.
 - **`xdi` and the other KCP tunnels could stop carrying anything for minutes on
   a busy server,** with nothing logged. Once the measured round trip had grown,
   the send pacing slowed to match it, which lengthened the round trip again. The

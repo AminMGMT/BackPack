@@ -65,6 +65,10 @@ func (t *Tunnel) handshakeLoop(ctx context.Context, end func()) {
 				continue
 			}
 			failingSince = time.Time{}
+			// The other end goes on sending under the old keys until it has
+			// seen the new ones used, and this end drops those after
+			// previousGrace. A quiet tunnel sends nothing by itself.
+			t.peerAnswersProbe(ctx)
 		}
 		select {
 		case <-ctx.Done():
