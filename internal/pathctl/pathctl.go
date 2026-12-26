@@ -165,6 +165,9 @@ const (
 	// over: see paceRate.
 	paceSpanMul = 4
 	paceSpanAdd = 100 * time.Millisecond
+	// paceSpanMax is the longest round trip the pace is computed over, whatever
+	// the lowest one reads.
+	paceSpanMax = time.Second
 
 	// marginSlacks is how many slacks the retransmission timer waits beyond
 	// the smoothed round trip. The window control lets the round trip stretch
@@ -439,7 +442,14 @@ func paceRate(in ctlInput, window int64, mtu int) uint32 {
 	// tunnel carried nothing for 27 s, with every session's timer at its limit.
 	// A round trip over paceSpanMul times the lowest plus paceSpanAdd is not
 	// read as longer for this purpose; the window is what limits the rate then.
-	cur := in.cur
+	//
+	// The bound from the lowest round trip is not enough by itself: that low is
+	// of the last baseWindow only, so a stall longer than that raises it to the
+	// stall, and the bound with it. A tunnel on a busy server went to round
+	// trips of two minutes and a pace of 30 KB/s a session, and carried nothing
+	// for minutes at a time. Hence the fixed bound as well: a window is never
+	// held in the pacer for longer than paceSpanMax.
+	cur := min(in.cur, paceSpanMax)
 	if in.base > 0 {
 		cur = min(cur, paceSpanMul*in.base+paceSpanAdd)
 	}
