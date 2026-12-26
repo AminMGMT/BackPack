@@ -250,6 +250,21 @@ func ApplyPreset(s *Spec, preset string) {
 	ApplyKCPPreset(s, preset)
 }
 
+// ReapplyPreset puts a preset on a tunnel that already exists. The plain engine
+// has no handshake to settle the mux version, so changing it on one server would
+// cut the tunnel off from the other: it keeps the version it runs, which is 1
+// where the config names none.
+func ReapplyPreset(s *Spec, preset string) {
+	version := s.MuxVersion
+	ApplyPreset(s, preset)
+	if PlainMux(s.Transport) {
+		s.MuxVersion = 1
+		if version == 2 {
+			s.MuxVersion = 2
+		}
+	}
+}
+
 // ApplyKCPPreset fills the KCP-only knobs. They are written to the config only
 // for the KCP transport, but filling them unconditionally keeps a later
 // transport change (tcp -> kcp) from landing on zero values.
@@ -393,6 +408,10 @@ func onPlainEngine(transport string) bool {
 	return false
 }
 
+// PlainMux reports whether a transport multiplexes on the plain engine, where
+// both servers have to be told the same mux version.
+func PlainMux(transport string) bool { return onPlainEngine(transport) && isMux(transport) }
+
 // applyPlainDefaults is Turbo on the plain engine: its own defaults, which are what that engine is tuned around. Socket
 // buffers and MSS stay the kernel's unless asked.
 //
@@ -413,10 +432,15 @@ func applyPlainDefaults(s *Spec) {
 	s.SoSndBuf = 0
 	s.MSS = 0
 	s.MuxCon = 8
-	s.MuxVersion = 1
+	// Version 2 gives each stream its own window. In version 1 one user who
+	// stopped reading filled the session's buffer and held everyone on it. The
+	// session buffer holds a full window for every stream a session takes, so a
+	// session of stopped users holds nobody else up. The stream buffer bounds one
+	// connection: 2 MB is about 160 Mbit/s at 100 ms.
+	s.MuxVersion = 2
 	s.MuxFrameSize = 32768
-	s.MuxRecvBuffer = 4194304
-	s.MuxStreamBuffer = 65536
+	s.MuxStreamBuffer = 2 * 1024 * 1024
+	s.MuxRecvBuffer = s.MuxCon * s.MuxStreamBuffer
 }
 
 // applyPlainPreset is the three presets on the plain engine, around Turbo's

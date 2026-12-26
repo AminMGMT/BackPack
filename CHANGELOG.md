@@ -8,6 +8,16 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **On `tcpmux`, `wsmux` and `wssmux`, users who had stopped reading held up
+  others.** A paused video or a sleeping phone filled the buffer of the mux
+  connection it shared, and the other connections on it got nothing. New tunnels
+  on these transports run mux version 2, where each connection has its own
+  window. **A tunnel made before keeps its version;** to move one, set on both
+  servers `mux_version = 2`, `mux_streambuffer = 2097152` and
+  `mux_recievebuffer = 16777216`. Update both servers before making a new one:
+  an older kharej takes version 2 from the setup link with a 64 KB window, which
+  caps each upload (about 5 Mbit/s at 100 ms). One connection on its own now
+  moves at most 2 MB per round trip.
 - **On `wsmux`, a user who was waiting for the tunnel to open another connection
   could be left with no answer at all,** while the pool was being grown under
   load. The Iran server sends them the moment the new connection is up, and the

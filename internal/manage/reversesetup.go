@@ -501,8 +501,12 @@ func reverseClientFromLink(link ShareLink, host string) TunnelSpec {
 	if link.PeerAuth {
 		s.PeerAuth = network.PeerAuthRequired
 	}
+	// A link that names no version comes from a tunnel whose config has none,
+	// which the plain engine runs as 1.
 	if link.MuxVer > 0 {
 		s.MuxVersion = link.MuxVer
+	} else if PlainMux(s.Transport) {
+		s.MuxVersion = 1
 	}
 	s.Encryption = link.encryptionOf()
 	if _, _, ok := experimentalBase(link.Tr); ok {
