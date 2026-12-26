@@ -71,6 +71,10 @@ func newSplash(c net.Conn) net.Conn { return &splashConn{Conn: c} }
 // NetConn is the connection under splash.
 func (c *splashConn) NetConn() net.Conn { return c.Conn }
 
+// HalfCloseOn: the stream ends where the socket under it does, so ending one
+// direction there ends it here.
+func (c *splashConn) HalfCloseOn() net.Conn { return c.Conn }
+
 // maxSplashData is the most data one framed record carries.
 const maxSplashData = 16 * 1024
 

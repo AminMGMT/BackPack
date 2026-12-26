@@ -66,6 +66,15 @@ type stream struct {
 	chWriteClosed   chan struct{}
 	writeClosedOnce sync.Once // Ensures chWriteClosed is closed only once
 
+	// peerHalf is set by the empty data frame a CloseWrite puts before its
+	// FIN: the other end has only stopped sending. A FIN on its own is the
+	// whole stream closing, which is all an older peer ever means by it.
+	peerHalf atomic.Bool
+	// chPeerGone closes when the other end, having stopped sending, will take
+	// nothing more either.
+	chPeerGone   chan struct{}
+	peerGoneOnce sync.Once
+
 	// read/write deadline
 	readDeadline  atomic.Value
 	writeDeadline atomic.Value
@@ -198,6 +207,7 @@ func newStream(id uint32, frameSize int, sess *Session) *stream {
 	s.sess = sess
 	s.die = make(chan struct{})
 	s.chFinEvent = make(chan struct{})
+	s.chPeerGone = make(chan struct{})
 	s.chWriteClosed = make(chan struct{})                             // half-close support
 	s.peerWindow = initialPeerWindow                                  // set to initial window size
 	s.windowUpdateThreshold = uint32(sess.config.MaxStreamBuffer / 2) // cache threshold
@@ -544,6 +554,8 @@ func (s *stream) checkWriteClosed() error {
 		return io.ErrClosedPipe
 	case <-s.die: // full close
 		return io.ErrClosedPipe
+	case <-s.chPeerGone:
+		return io.ErrClosedPipe
 	default:
 		return nil
 	}
@@ -707,6 +719,8 @@ func (s *stream) writeV2(b []byte) (n int, err error) {
 			return sent, io.ErrClosedPipe
 		case <-s.die:
 			return sent, io.ErrClosedPipe
+		case <-s.chPeerGone:
+			return sent, io.ErrClosedPipe
 		case <-deadline:
 			return sent, ErrTimeout
 		case <-s.sess.chSocketWriteError:
@@ -732,16 +746,33 @@ func (s *stream) CloseWrite() error {
 		return io.ErrClosedPipe
 	}
 
-	// send FIN to notify the peer that we are done writing
-	f := newFrame(byte(s.sess.config.Version), cmdFIN, s.id)
-
 	timer := time.NewTimer(openCloseTimeout)
 	defer timer.Stop()
 
+	// An empty data frame first, which an older peer skips: it says the FIN
+	// behind it ends only what this end sends.
+	mark := newFrame(byte(s.sess.config.Version), cmdPSH, s.id)
+	if _, err := s.sess.writeFrameInternal(mark, timer.C, s.dataClass()); err != nil {
+		return err
+	}
+	f := newFrame(byte(s.sess.config.Version), cmdFIN, s.id)
 	_, err := s.sess.writeFrameInternal(f, timer.C, s.dataClass())
-	s.tryHalfCloseCleanup()
 	return err
 }
+
+// PreservesDirectionalEOF marks a stream whose CloseWrite leaves the other
+// direction open.
+func (s *stream) PreservesDirectionalEOF() {}
+
+// HalfClosed reports whether the end of the stream means only that the other
+// end has stopped sending.
+func (s *stream) HalfClosed() bool { return s.peerHalf.Load() }
+
+// PeerClosed closes when the other end has gone altogether after a half-close,
+// or the session has.
+func (s *stream) PeerClosed() <-chan struct{} { return s.chPeerGone }
+
+func (s *stream) peerGone() { s.peerGoneOnce.Do(func() { close(s.chPeerGone) }) }
 
 // Close implements net.Conn
 // Close fully closes the stream (both read and write sides).
@@ -810,7 +841,10 @@ func (s *stream) SetDeadline(t time.Time) error {
 }
 
 // session closes
-func (s *stream) sessionClose() { s.dieOnce.Do(func() { close(s.die) }) }
+func (s *stream) sessionClose() {
+	s.dieOnce.Do(func() { close(s.die) })
+	s.peerGone()
+}
 
 // LocalAddr satisfies net.Conn interface
 func (s *stream) LocalAddr() net.Addr {
@@ -882,31 +916,20 @@ func (s *stream) update(consumed uint32, window uint32) {
 
 // mark this stream has been closed in protocol, i.e. receive EOF
 func (s *stream) fin() {
+	first := false
 	s.finEventOnce.Do(func() {
 		close(s.chFinEvent)
+		first = true
 	})
-	s.tryHalfCloseCleanup()
+	// Close sends a FIN whether or not one went before it.
+	if !first {
+		s.peerGone()
+	}
 }
 
-// tryHalfCloseCleanup removes stream after both sides have sent FIN.
-func (s *stream) tryHalfCloseCleanup() {
-	select {
-	case <-s.chFinEvent:
-	default:
-		return
-	}
-
-	select {
-	case <-s.chWriteClosed:
-	default:
-		return
-	}
-
-	s.dieOnce.Do(func() {
-		close(s.die)
-	})
-	s.sess.streamClosed(s.id)
-}
+// The stream stays in the session until Close, even with both directions
+// ended: removing it on the second FIN threw away whatever had arrived and not
+// been read yet.
 
 // stopTimer stops the supplied timer and drains its channel if needed.
 func stopTimer(t *time.Timer) {

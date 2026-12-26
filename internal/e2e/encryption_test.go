@@ -264,6 +264,17 @@ func startEncryptedPair(t *testing.T, bin, transport, serverExtra, clientExtra s
 // startEncryptedPairTo is startEncryptedPair forwarding to backend.
 func startEncryptedPairTo(t *testing.T, bin, transport, backend, serverExtra, clientExtra string) (entry, tunnel string) {
 	t.Helper()
+	return startPairOf(t, bin, bin, transport, backend, serverExtra, clientExtra)
+}
+
+// startMixedPair is a tunnel whose two ends may be different builds.
+func startMixedPair(t *testing.T, serverBin, clientBin, transport, backend, extra string) (entry, tunnel string) {
+	t.Helper()
+	return startPairOf(t, serverBin, clientBin, transport, backend, extra, extra)
+}
+
+func startPairOf(t *testing.T, serverBin, clientBin, transport, backend, serverExtra, clientExtra string) (entry, tunnel string) {
+	t.Helper()
 	dir := t.TempDir()
 	tunnelPort, entryPort := freePort(t), freePort(t)
 	token := "encryption-token-0123456789abcd"
@@ -285,9 +296,9 @@ log_level = "error"
 skip_optz = true
 retry_interval = 1
 %s`, tunnelPort, transport, token, clientExtra))
-	startEngine(t, bin, srv)
+	startEngine(t, serverBin, srv)
 	time.Sleep(700 * time.Millisecond)
-	startEngine(t, bin, cli)
+	startEngine(t, clientBin, cli)
 	return net.JoinHostPort("127.0.0.1", fmt.Sprint(entryPort)), net.JoinHostPort("127.0.0.1", fmt.Sprint(tunnelPort))
 }
 

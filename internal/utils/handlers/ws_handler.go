@@ -18,21 +18,28 @@ func WSConnectionHandler(ctx context.Context, wsConn *websocket.Conn, tcpConn ne
 	// Two independent copies, for the reason given in TCPConnectionHandler: a
 	// ReadMessage on an idle websocket blocks exactly as long as an idle TCP
 	// Read does, and cancellation has to be able to interrupt it.
-	done := make(chan struct{}, 2)
+	ends := NewWSEnds(wsConn)
+	forward, backward := make(chan struct{}), make(chan struct{})
 	go func() {
-		transferWebSocketToTCP(wsConn, tcpConn, logger, usage, remotePort, sniffer)
-		done <- struct{}{}
+		defer close(forward)
+		transferWebSocketToTCP(ends, wsConn, tcpConn, logger, usage, remotePort, sniffer)
 	}()
 	go func() {
-		transferTCPToWebSocket(tcpConn, wsConn, logger, usage, remotePort, sniffer)
-		done <- struct{}{}
+		defer close(backward)
+		transferTCPToWebSocket(ends, tcpConn, wsConn, logger, usage, remotePort, sniffer)
 	}()
 
-	awaitRelay(ctx, done, wsConn, tcpConn)
+	// Every way out of a direction but a half-close closes both.
+	stop := context.AfterFunc(ctx, func() { wsConn.Close(); tcpConn.Close() })
+	defer stop()
+	<-forward
+	<-backward
+	wsConn.Close()
+	tcpConn.Close()
 }
 
 // transferWebSocketToTCP transfers data from a WebSocket connection to a TCP connection
-func transferWebSocketToTCP(wsConn *websocket.Conn, tcpConn net.Conn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
+func transferWebSocketToTCP(ends *WSEnds, wsConn *websocket.Conn, tcpConn net.Conn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
 	// Each message is copied through the pooled relay buffer rather than read
 	// whole: ReadMessage allocated a buffer the size of every message, which
 	// on a busy tunnel was a fifth of the relay's CPU in the collector.
@@ -49,6 +56,7 @@ func transferWebSocketToTCP(wsConn *websocket.Conn, tcpConn net.Conn, logger *lo
 			} else {
 				logger.Trace("unable to read from the WebSocket connection: ", err)
 			}
+			ends.PeerEnded(tcpConn, err)
 			wsConn.Close()
 			tcpConn.Close()
 			return
@@ -78,7 +86,7 @@ func transferWebSocketToTCP(wsConn *websocket.Conn, tcpConn net.Conn, logger *lo
 }
 
 // transferTCPToWebSocket transfers data from a TCP connection to a WebSocket connection
-func transferTCPToWebSocket(tcpConn net.Conn, wsConn *websocket.Conn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
+func transferTCPToWebSocket(ends *WSEnds, tcpConn net.Conn, wsConn *websocket.Conn, logger *logrus.Logger, usage *web.Usage, remotePort int, sniffer bool) {
 	// The same pooled 64 KiB buffer the TCP relay copies through, for the same
 	// two reasons (see relaybuf.go): a relay's cost is syscalls, and 16 KiB took
 	// four times as many of them per gigabyte as 64 KiB does; and allocating it
@@ -115,6 +123,9 @@ func transferTCPToWebSocket(tcpConn net.Conn, wsConn *websocket.Conn, logger *lo
 				logger.Trace("TCP reader stream closed or EOF received")
 			} else {
 				logger.Trace("unable to read from the TCP connection: ", readErr)
+			}
+			if ends.SendEnd(tcpConn, readErr) {
+				return
 			}
 			tcpConn.Close()
 			wsConn.Close()
