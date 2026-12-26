@@ -77,4 +77,4 @@ clamp می‌کند.
 
 ---
 
-*Last verified against Backpack v2.1.0.*
+*Last verified against Backpack v2.2.0.*

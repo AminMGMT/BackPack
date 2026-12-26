@@ -63,4 +63,4 @@ Change a tunnel's transport any time from **Edit → Transport**.
 
 ---
 
-*Last verified against Backpack v2.1.0.*
+*Last verified against Backpack v2.2.0.*

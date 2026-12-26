@@ -375,4 +375,4 @@ them both ends have to agree on. This says what exists.
 
 ---
 
-*Generated from `config/` on 2026-12-26. Last verified against Backpack v2.1.0.*
+*Generated from `config/` on 2026-12-26. Last verified against Backpack v2.2.0.*

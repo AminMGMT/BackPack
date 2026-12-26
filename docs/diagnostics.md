@@ -60,4 +60,4 @@ The [Assistant](assistant.md) lets an AI read the same things for you.
 
 ---
 
-*Last verified against Backpack v2.1.0.*
+*Last verified against Backpack v2.2.0.*
