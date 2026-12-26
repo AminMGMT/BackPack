@@ -21,6 +21,9 @@ Not a release yet: the version and date are set when it is tagged.
 - **IPIP beside GUE-IPIP to the same server was accepted and failed for ever**
   ("File exists"): the kernel keeps one such link for a pair of addresses. It is
   now refused, and SIT likewise.
+- **AmneziaWG and kernel tunnels recorded no traffic at all,** so their cards
+  and reports showed zero and a traffic limit on them was never reached. It is
+  now read from the tunnel's interface.
 - **A kharej shared by two Iran servers accepted the second AmneziaWG link**
   with the first one's tunnel addresses. It is now refused, with a free pair to
   use. Its default name and interface, the same on both Iran servers, no longer collide
