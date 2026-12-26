@@ -47,32 +47,6 @@ func TCPConnectionHandler(ctx context.Context, proxyProtocol bool, from net.Conn
 	AwaitDirections(ctx, forward, backward, from, to)
 }
 
-// awaitRelay waits for a two-directional copy to finish, or for the context to
-// end, and leaves nothing of it running either way.
-//
-// Closing is the only thing that interrupts a blocked Read, so both ends are
-// closed on the way out whichever case wins. Waiting for the second copy
-// afterwards is what makes that a guarantee rather than a hope: the caller
-// releases its connection quota when this returns, so no copy from this
-// connection may still be running at that point.
-func awaitRelay(ctx context.Context, done <-chan struct{}, ends ...io.Closer) {
-	finished := 0
-	select {
-	case <-ctx.Done():
-	case <-done:
-		finished = 1
-	}
-
-	for _, end := range ends {
-		end.Close()
-	}
-
-	for finished < 2 {
-		<-done
-		finished++
-	}
-}
-
 // transferData moves one direction of a forwarded connection.
 //
 // It prefers the zero-copy path, which needs a real socket at each end: the
