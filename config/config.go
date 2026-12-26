@@ -459,7 +459,7 @@ type ServerConfig struct {
 	// Embedded so the pck_* keys sit at the top level too. Only used when
 	// transport = "pck".
 	PckConfig
-	// Embedded so encryption, splash and shadow_sni sit at the top level too.
+	// Embedded so encryption, splash and chameleon sit at the top level too.
 	// Used by the stream transports only.
 	EncryptionConfig
 	// Embedded so speed and stripe_conns sit at the top level too. Used by
@@ -698,7 +698,7 @@ type ClientConfig struct {
 	// Embedded so the pck_* keys sit at the top level too. Only used when
 	// transport = "pck".
 	PckConfig
-	// Embedded so encryption, splash and shadow_sni sit at the top level too.
+	// Embedded so encryption, splash and chameleon sit at the top level too.
 	// Used by the stream transports only.
 	EncryptionConfig
 	// Embedded so speed and stripe_conns sit at the top level too. Used by

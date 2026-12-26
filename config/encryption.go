@@ -16,18 +16,14 @@ import (
 // Off by default. Any mode but "none" changes the wire, so a tunnel that sets
 // one no longer speaks to an end without the same setting.
 type EncryptionConfig struct {
-	// Encryption is "none" (or empty), "stealth", "stealth+", "shadow",
-	// "scrap", "sudoku", "ledger", "tide" or "chameleon". See EncryptionModes
+	// Encryption is "none" (or empty), "stealth", "stealth+", "scrap",
+	// "sudoku", "ledger", "tide" or "chameleon". See EncryptionModes
 	// for which transport carries which.
 	Encryption string `toml:"encryption"`
 	// Splash pads the first records of every connection to random sizes, so
 	// the handshake of whatever runs inside the tunnel cannot be read off the
 	// record lengths. Needs encrypted traffic: wss, wssmux, or an encryption.
 	Splash bool `toml:"splash"`
-	// ShadowSNI is the real site whose TLS handshake "shadow" borrows: the
-	// kharej names it in its ClientHello, the Iran server relays the handshake
-	// to it, so a probe sees that site's own certificate.
-	ShadowSNI string `toml:"shadow_sni"`
 	// Chameleon is the covers "chameleon" picks among, each a cover alone
 	// (on the tunnel port) or cover:port (on a port of its own): see
 	// ChameleonCovers. Empty is every cover on the tunnel port.
@@ -39,7 +35,6 @@ const (
 	EncNone        = "none"
 	EncStealth     = "stealth"
 	EncStealthPlus = "stealth+"
-	EncShadow      = "shadow"
 	EncScrap       = "scrap"
 	// EncSudoku is Stealth with the whole stream written as printable ASCII
 	// (internal/plain/core/sudoku.go): experimental.
@@ -72,7 +67,7 @@ func (e EncryptionConfig) Encrypted() bool { return e.EncryptionMode() != EncNon
 // transport.
 func ValidEncryption(v string) bool {
 	switch v {
-	case "", EncNone, EncStealth, EncStealthPlus, EncShadow, EncScrap, EncSudoku, EncLedger, EncTide, EncChameleon:
+	case "", EncNone, EncStealth, EncStealthPlus, EncScrap, EncSudoku, EncLedger, EncTide, EncChameleon:
 		return true
 	}
 	return false

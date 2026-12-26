@@ -319,7 +319,7 @@ func setupManagedCarrierWithProbe(s *TunnelSpec, chosen, public, host string, pr
 	}
 	tui.StopIfInputGone()
 	// Each helper keeps the encryption it can carry inside it, and no splash.
-	n.Encryption.Splash, n.Encryption.ShadowSNI = false, ""
+	n.Encryption.Splash = false
 	n.SetEncryption(n.Encryption.EncryptionMode())
 	if err := validateManagedSpec(n); err != nil {
 		tui.Error("HTTPS configuration: " + err.Error())

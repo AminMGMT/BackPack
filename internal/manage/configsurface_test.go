@@ -57,7 +57,6 @@ var configSurfaceExceptions = map[string]string{
 	"preset": "a label recording which profile the values came from; the engine reads the values",
 	// wss and wssmux run on the plain engine, whose wss always
 	// sends the raw token; the key stays so files that set it still load.
-	"shadow_sni": "the shadow encryption it configures is not built yet (plan.md Phase 5.6)",
 }
 
 var tomlTagRe = regexp.MustCompile(`^\s*([A-Z][A-Za-z0-9_]*)\s+[^\x60]+\x60toml:"([a-z_0-9]+)"`)

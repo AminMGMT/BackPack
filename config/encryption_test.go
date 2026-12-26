@@ -35,12 +35,12 @@ func TestEncryptionModeReadsEmptyAsNone(t *testing.T) {
 	if !e.Encrypted() {
 		t.Fatal("stealth reads as not encrypted")
 	}
-	for _, v := range []string{"", "none", "stealth", "stealth+", "shadow", "scrap"} {
+	for _, v := range []string{"", "none", "stealth", "stealth+", "scrap"} {
 		if !ValidEncryption(v) {
 			t.Errorf("%q refused", v)
 		}
 	}
-	if ValidEncryption("aes") {
+	if ValidEncryption("aes") || ValidEncryption("shadow") {
 		t.Error("an unknown mode was accepted")
 	}
 }

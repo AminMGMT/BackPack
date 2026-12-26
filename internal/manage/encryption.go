@@ -19,7 +19,6 @@ var encryptionOptions = []struct {
 	{config.EncNone, tui.Option{Title: "None", Desc: "plain wire — fastest"}},
 	{config.EncStealth, tui.Option{Title: "Stealth", Desc: "encrypted, no fingerprint, silent to probes"}},
 	{config.EncStealthPlus, tui.Option{Title: "Stealth+", Desc: "Stealth that also hides packet sizes and timing"}},
-	{config.EncShadow, tui.Option{Title: "Shadow", Desc: "looks like TLS to a real site"}},
 	{config.EncScrap, tui.Option{Title: "Scrap", Desc: "looks like plain HTTP"}},
 	{config.EncSudoku, tui.Option{Title: "Sudoku", Desc: "Stealth written as plain text — experimental"}},
 	{config.EncLedger, tui.Option{Title: "Ledger", Desc: "a log agent's uploads — experimental"}},

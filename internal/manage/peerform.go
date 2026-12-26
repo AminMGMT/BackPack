@@ -54,8 +54,8 @@ func (f PeerForm) ToNewTunnel() NewTunnel {
 		tune.sent["muxVersion"] = true
 	}
 	if f.Encryption != "" || f.Splash {
-		tune.Encryption, tune.Splash, tune.ShadowSNI, tune.Covers = f.Encryption, f.Splash, f.ShadowSNI, f.Covers
-		tune.sent["encryption"], tune.sent["splash"], tune.sent["shadowSni"], tune.sent["covers"] = true, true, true, true
+		tune.Encryption, tune.Splash, tune.Covers = f.Encryption, f.Splash, f.Covers
+		tune.sent["encryption"], tune.sent["splash"], tune.sent["covers"] = true, true, true
 	}
 	if f.Speed != "" {
 		tune.Speed, tune.StripeConns = f.Speed, f.StripeConns
