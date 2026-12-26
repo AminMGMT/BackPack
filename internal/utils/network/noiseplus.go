@@ -100,6 +100,10 @@ func newMaskConn(raw net.Conn, token string) *maskConn {
 // NetConn is the connection under the mask.
 func (c *maskConn) NetConn() net.Conn { return c.Conn }
 
+// HalfCloseOn: the stream ends where the socket under it does, so ending one
+// direction there ends it here.
+func (c *maskConn) HalfCloseOn() net.Conn { return c.Conn }
+
 func (c *maskConn) Write(p []byte) (int, error) {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
@@ -215,6 +219,10 @@ type plusConn struct {
 
 // NetConn is the socket under the record layer and the mask.
 func (c *plusConn) NetConn() net.Conn { return c.Conn }
+
+// HalfCloseOn: the stream ends where the socket under it does, so ending one
+// direction there ends it here.
+func (c *plusConn) HalfCloseOn() net.Conn { return c.Conn }
 
 func (c *plusConn) Write(p []byte) (int, error) {
 	c.writeMu.Lock()

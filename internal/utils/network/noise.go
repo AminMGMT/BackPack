@@ -297,6 +297,10 @@ type noiseConn struct {
 // socket options, never for reading or writing.
 func (c *noiseConn) NetConn() net.Conn { return c.Conn }
 
+// HalfCloseOn: the stream ends where the socket under it does, so ending one
+// direction there ends it here.
+func (c *noiseConn) HalfCloseOn() net.Conn { return c.Conn }
+
 func (c *noiseConn) Write(p []byte) (int, error) {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()

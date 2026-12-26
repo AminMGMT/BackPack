@@ -224,6 +224,10 @@ type chunkConn struct {
 // NetConn is the socket under the chunks.
 func (c *chunkConn) NetConn() net.Conn { return c.Conn }
 
+// HalfCloseOn: the stream ends where the socket under it does, so ending one
+// direction there ends it here.
+func (c *chunkConn) HalfCloseOn() net.Conn { return c.Conn }
+
 func (c *chunkConn) Write(p []byte) (int, error) {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()

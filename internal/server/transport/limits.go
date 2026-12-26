@@ -336,3 +336,7 @@ func (c *releasingConn) Close() error {
 	c.once.Do(c.release)
 	return c.Conn.Close()
 }
+
+// UnderlyingConn exposes what is wrapped for directional EOF. Without it a
+// tunnel with a limit lost half-close on every transport, plain tcp included.
+func (c *releasingConn) UnderlyingConn() net.Conn { return c.Conn }

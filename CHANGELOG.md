@@ -8,6 +8,13 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **A connection that ended its sending and waited for the answer got none**
+  (netcat piping an HTTP/1.0 request, `rsync`, a database dump) on every
+  reverse transport but `quic` and `tcp` without encryption. All of them carry
+  a half-close now. Both servers need this version; with only one updated,
+  connections close as they did. A tunnel with `max_connections` or
+  `bandwidth_mbps` had lost it on plain `tcp` too. `tcp` with
+  `speed = "stripe"` still closes both directions.
 - **A direct MASQUE tunnel that had been idle stopped working:** every
   connection was refused until something on the kharej side happened to send.
   The new keys of a routine rekey reached the Iran server only with traffic.

@@ -459,6 +459,12 @@ func (s *Session) recvLoop() {
 
 		case cmdPSH: // data frame
 			if hdr.Length() == 0 {
+				// The mark CloseWrite puts before its FIN.
+				s.streamLock.Lock()
+				if st := s.streams[sid]; st != nil {
+					st.peerHalf.Store(true)
+				}
+				s.streamLock.Unlock()
 				continue
 			}
 

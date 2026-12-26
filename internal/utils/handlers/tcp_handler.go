@@ -34,47 +34,17 @@ func TCPConnectionHandler(ctx context.Context, proxyProtocol bool, from net.Conn
 	// nobody is using is never. A tunnel could shut down or reload and leave
 	// the previous generation's forwarded connections open behind it, holding
 	// their descriptors and their goroutines for as long as the process ran.
-	done := make(chan struct{}, 2)
+	forward, backward := make(chan struct{}), make(chan struct{})
 	go func() {
+		defer close(forward)
 		transferData(from, to, logger, usage, remotePort, sniffer)
-		done <- struct{}{}
 	}()
 	go func() {
+		defer close(backward)
 		transferData(to, from, logger, usage, remotePort, sniffer)
-		done <- struct{}{}
 	}()
 
-	if halfCloser(from) != nil && halfCloser(to) != nil {
-		awaitDirectionalRelay(ctx, done, from, to)
-	} else {
-		awaitRelay(ctx, done, from, to)
-	}
-}
-
-// awaitRelay waits for a two-directional copy to finish, or for the context to
-// end, and leaves nothing of it running either way.
-//
-// Closing is the only thing that interrupts a blocked Read, so both ends are
-// closed on the way out whichever case wins. Waiting for the second copy
-// afterwards is what makes that a guarantee rather than a hope: the caller
-// releases its connection quota when this returns, so no copy from this
-// connection may still be running at that point.
-func awaitRelay(ctx context.Context, done <-chan struct{}, ends ...io.Closer) {
-	finished := 0
-	select {
-	case <-ctx.Done():
-	case <-done:
-		finished = 1
-	}
-
-	for _, end := range ends {
-		end.Close()
-	}
-
-	for finished < 2 {
-		<-done
-		finished++
-	}
+	AwaitDirections(ctx, forward, backward, from, to)
 }
 
 // transferData moves one direction of a forwarded connection.
@@ -232,29 +202,45 @@ func relayConn(c net.Conn) net.Conn {
 	return nil
 }
 
-// TCP and QUIC both carry directional EOF without changing the tunnel wire.
-// Other transports retain their existing full-close behavior.
+// halfCloser is what ends one direction of c by itself, or nil where only the
+// whole connection can be closed.
 func halfCloser(c net.Conn) interface{ CloseWrite() error } {
-	switch conn := relayConn(c).(type) {
-	case *net.TCPConn:
-		return conn
-	case *network.QUICStreamConn:
-		return conn
-	case interface {
-		CloseWrite() error
-		PreservesDirectionalEOF()
-	}:
-		return conn
-	default:
-		return nil
+	for range 8 {
+		switch conn := relayConn(c).(type) {
+		case *net.TCPConn:
+			return conn
+		case *network.QUICStreamConn:
+			return conn
+		case interface {
+			CloseWrite() error
+			PreservesDirectionalEOF()
+		}:
+			return conn
+		case interface{ HalfCloseOn() net.Conn }:
+			// A record layer whose stream ends where the socket under it does.
+			c = conn.HalfCloseOn()
+		default:
+			return nil
+		}
 	}
+	return nil
+}
+
+// endsByHalves reports whether end of stream from c means only that the other
+// side has stopped sending. A mux stream says so itself: a peer too old to
+// half-close ends a stream only by closing it.
+func endsByHalves(c net.Conn) bool {
+	if h, ok := relayConn(c).(interface{ HalfClosed() bool }); ok {
+		return h.HalfClosed()
+	}
+	return halfCloser(c) != nil
 }
 
 // FinishDirection ends the direction from → to after reading from failed with
 // err: at the end of the stream it half-closes to, where both connections carry
 // a directional EOF, and otherwise closes both.
 func FinishDirection(from, to net.Conn, err error) {
-	if (err == nil || errors.Is(err, io.EOF)) && halfCloser(from) != nil {
+	if (err == nil || errors.Is(err, io.EOF)) && endsByHalves(from) {
 		if conn := halfCloser(to); conn != nil && conn.CloseWrite() == nil {
 			return
 		}
@@ -262,20 +248,50 @@ func FinishDirection(from, to net.Conn, err error) {
 	from.Close()
 	to.Close()
 }
-func awaitDirectionalRelay(ctx context.Context, done <-chan struct{}, from, to net.Conn) {
-	finished := 0
-	for finished < 2 {
-		select {
-		case <-done:
-			finished++
-		case <-ctx.Done():
-			from.Close()
-			to.Close()
-			for finished < 2 {
-				<-done
-				finished++
+
+// peerClosed closes when the far end of c will take nothing more. Nil, which
+// never fires, for a connection that shows that by failing on its own.
+func peerClosed(c net.Conn) <-chan struct{} {
+	if p, ok := relayConn(c).(interface{ PeerClosed() <-chan struct{} }); ok {
+		return p.PeerClosed()
+	}
+	return nil
+}
+
+// AwaitDirections waits for the two copies of a relay — forward reading from,
+// backward reading to — and closes both connections once neither has anything
+// left to do, or the context ends. A direction that cannot half-close has
+// already closed both, which ends the other.
+func AwaitDirections(ctx context.Context, forward, backward <-chan struct{}, from, to net.Conn) {
+	cancelled := ctx.Done()
+	goneFrom, goneTo := peerClosed(from), peerClosed(to)
+	shut := func() {
+		from.Close()
+		to.Close()
+		cancelled, goneFrom, goneTo = nil, nil, nil
+	}
+	// last delivers what a peer that has left had already sent, then closes.
+	last := func(delivery <-chan struct{}) {
+		if delivery != nil {
+			select {
+			case <-delivery:
+			case <-ctx.Done():
 			}
-			return
+		}
+		shut()
+	}
+	for forward != nil || backward != nil {
+		select {
+		case <-forward:
+			forward = nil
+		case <-backward:
+			backward = nil
+		case <-goneFrom:
+			last(forward)
+		case <-goneTo:
+			last(backward)
+		case <-cancelled:
+			shut()
 		}
 	}
 	from.Close()
