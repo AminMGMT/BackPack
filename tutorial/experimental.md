@@ -29,7 +29,8 @@ want.
 Everything is asked as for TCP Mux. The differences:
 
 - **Tunnel Port** is suggested as 8080 for Ledger, Tide and Chameleon, where a
-  log collector would listen.
+  log collector would listen. Type another one if something already listens
+  there.
 - **Encryption is not asked:** the transport *is* its encryption.
 - **Chameleon** asks **Give Each Cover A Port Of Its Own**. Say yes and it
   suggests three free ports for Sudoku, Entropy and Stealth+ (Ledger stays on

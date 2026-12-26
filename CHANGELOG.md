@@ -8,6 +8,11 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **Applying a MASQUE setup link on the kharej said it was waiting for Iran to
+  dial in.** For MASQUE it is the other way round, and it now says so.
+- **A second AmneziaWG tunnel on one server never started.** It was offered the
+  first one's UDP port and tunnel addresses; the menu and the panel now suggest
+  free ones.
 - **Panel: seasonal touches sat too close to the header, and some were hard to
   see.** The decorations now keep clear of the header and the phone menu, and the
   faint ones show.

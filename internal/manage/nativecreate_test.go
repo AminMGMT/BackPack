@@ -1,6 +1,7 @@
 package manage
 
 import (
+	"github.com/backpack/backpack/config"
 	"strings"
 	"testing"
 )
@@ -108,5 +109,19 @@ func TestSuggestNativeGivesAFormEveryFieldItNeeds(t *testing.T) {
 	}
 	if got := SuggestNative("nope", ""); got["localIp"] != nil {
 		t.Errorf("an unknown method got a pair: %v", got)
+	}
+}
+
+// A second AmneziaWG tunnel offered the first one's addresses never started:
+// its peer route was already taken.
+func TestASecondAWGTunnelIsOfferedItsOwnPortAndAddresses(t *testing.T) {
+	port, local, peer := suggestAWG(nil)
+	if port != 25999 || local != "10.254.248.1/32" || peer != "10.254.248.2/32" {
+		t.Fatalf("first tunnel: %d %s %s", port, local, peer)
+	}
+	first := config.AWGConfig{ListenPort: port, Address: local, PeerAddress: peer}
+	port, local, peer = suggestAWG([]config.AWGConfig{first})
+	if port != 26000 || local != "10.254.249.1/32" || peer != "10.254.249.2/32" {
+		t.Fatalf("second tunnel: %d %s %s", port, local, peer)
 	}
 }

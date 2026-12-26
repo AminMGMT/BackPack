@@ -125,9 +125,9 @@ func NativeCarriers() []map[string]string {
 func SuggestNative(kind, publicIP string) map[string]any {
 	out := map[string]any{"localHost": publicIP}
 	if kind == NativeAWG {
-		out["port"] = 25999
-		out["localIp"], out["peerIp"] = "10.254.248.1/32", "10.254.248.2/32"
-		out["name"] = freeNativeName("awg-iran-25999")
+		port, local, peer := suggestAWG(awgConfigs())
+		out["port"], out["localIp"], out["peerIp"] = port, local, peer
+		out["name"] = freeNativeName("awg-iran-" + strconv.Itoa(port))
 		return out
 	}
 	m, ok := kernel.Lookup(kind)
@@ -161,15 +161,16 @@ func (n NewNativeTunnel) awgConfigOf() (host string, c config.AWGConfig, err err
 	if net.ParseIP(host) == nil {
 		return "", c, fmt.Errorf("AmneziaWG needs this server's literal public IP, not a name")
 	}
+	freePort, freeLocal, freePeer := suggestAWG(awgConfigs())
 	port := n.Port
 	if port == 0 {
-		port = 25999
+		port = freePort
 	}
 	if port < 1 || port > 65535 {
 		return "", c, fmt.Errorf("the UDP port must be 1 to 65535")
 	}
-	local := orDefault(strings.TrimSpace(n.LocalIP), "10.254.248.1/32")
-	peer := orDefault(strings.TrimSpace(n.PeerIP), "10.254.248.2/32")
+	local := orDefault(strings.TrimSpace(n.LocalIP), freeLocal)
+	peer := orDefault(strings.TrimSpace(n.PeerIP), freePeer)
 	a, b, err := amneziawg.NewPair(net.JoinHostPort(host, strconv.Itoa(port)), local, peer)
 	if err != nil {
 		return "", c, err
