@@ -127,6 +127,11 @@ Not a release yet: the version and date are set when it is tagged.
 - **Panel: cards and dialogs keep their size.** Manage, Connection test, Path
   analysis, the Assistant and every dialog that reads or lists something no
   longer grow or shrink as answers arrive or choices change; the inside scrolls.
+- **Panel on a phone: the Tunnels page no longer keeps the browser busy** (#129).
+  The glow pulsing round each online tunnel's dot was painted again on every
+  frame. With 16 tunnels on a slowed-down processor it was nearly all of the
+  work the page did: 5 seconds in every 15, against 0.2 without it. The dots are
+  still now.
 - **Documentation for what had none.** The READMEs list every transport and
   feature, with new tutorials for HTTPS, the experimental transports, MASQUE,
   kernel tunnels and AmneziaWG, and new pages for setup links, the Connection
