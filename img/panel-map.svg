@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 570" width="960" height="570" role="img" aria-labelledby="t d">
   <title id="t">The Backpack web panel's navigation</title>
-  <desc id="d">A strip across the top belongs to no screen. Below it a dock selects one of three sections: Overview at #/, Servers at #/servers, and Tunnels at #/tunnels. Seven per-tunnel dialogs — live log, metrics, history, link test, speed test, edit and undo — and seven installation dialogs — add tunnel, settings, alerts, health check, maintenance, support and star — open over whichever section was showing, and closing one returns to that section.</desc>
+  <desc id="d">A strip across the top belongs to no screen. Below it a dock selects one of seven pages: Overview; Tunnels, Connection test and Analysis; Terminal and Assistant; Manage. Eight per-tunnel dialogs (live log, metrics, history, link test, setup link, traffic quota, edit and undo) and seven installation dialogs (add tunnel, settings, alerts, health check, maintenance, support and star) open over the page that was showing, and closing one returns to it.</desc>
 
   <style>
     :root { color-scheme: light dark; }
@@ -24,76 +24,67 @@
     }
   </style>
 
-  <rect class="bg" x="0" y="0" width="960" height="540"/>
+  <rect class="bg" x="0" y="0" width="960" height="570"/>
 
   <!-- the strip -->
   <rect class="strip" x="40" y="26" width="880" height="44" rx="8"/>
-  <text class="lbl" x="60" y="54">Strip — this machine, right now</text>
-  <text class="note" x="600" y="54">belongs to no screen; keeps running under a dialog</text>
+  <text class="lbl" x="60" y="54">Strip: this machine, right now</text>
+  <text class="note" x="560" y="54">belongs to no screen; keeps running under a dialog</text>
 
   <!-- the dock -->
-  <text class="head" x="40" y="108">THE DOCK — THREE SECTIONS, ONE AT A TIME</text>
+  <text class="head" x="40" y="108">THE DOCK: ONE PAGE AT A TIME</text>
+  <rect class="sect" x="40" y="122" width="108" height="56" rx="10"/>
+  <text class="lbl" x="54" y="144">Overview</text><text class="sub" x="54" y="162">#/</text>
+  <rect class="sect" x="168" y="122" width="100" height="56" rx="10"/>
+  <text class="lbl" x="182" y="144">Tunnels</text><text class="sub" x="182" y="162">#/tunnels</text>
+  <rect class="sect" x="276" y="122" width="132" height="56" rx="10"/>
+  <text class="lbl" x="290" y="144">Connection test</text><text class="sub" x="290" y="162">#/conntest</text>
+  <rect class="sect" x="416" y="122" width="100" height="56" rx="10"/>
+  <text class="lbl" x="430" y="144">Analysis</text><text class="sub" x="430" y="162">#/analysis</text>
+  <rect class="sect" x="536" y="122" width="100" height="56" rx="10"/>
+  <text class="lbl" x="550" y="144">Terminal</text><text class="sub" x="550" y="162">#/terminal</text>
+  <rect class="sect" x="644" y="122" width="108" height="56" rx="10"/>
+  <text class="lbl" x="658" y="144">Assistant</text><text class="sub" x="658" y="162">#/assistant</text>
+  <rect class="sect" x="772" y="122" width="148" height="56" rx="10"/>
+  <text class="lbl" x="786" y="144">Manage</text><text class="sub" x="786" y="162">#/manage</text>
 
-  <rect class="sect" x="40" y="122" width="280" height="64" rx="10"/>
-  <text class="lbl" x="60" y="148">Overview</text>
-  <text class="sub"  x="60" y="170">#/</text>
-
-  <rect class="sect" x="340" y="122" width="280" height="64" rx="10"/>
-  <text class="lbl" x="360" y="148">Servers</text>
-  <text class="sub"  x="360" y="170">#/servers</text>
-
-  <rect class="sect" x="640" y="122" width="280" height="64" rx="10"/>
-  <text class="lbl" x="660" y="148">Tunnels</text>
-  <text class="sub"  x="660" y="170">#/tunnels</text>
-
-  <!-- the seam between sections and dialogs -->
-  <path class="link" d="M180 186 L180 214 M480 186 L480 214 M780 186 L780 214"/>
-  <path class="link" d="M180 214 L780 214"/>
-  <path class="link" d="M480 214 L480 240"/>
-  <text class="note" x="500" y="234">a dialog opens over the section you were on, and closing returns to it</text>
+  <!-- the seam between pages and dialogs -->
+  <path class="link" d="M480 184 L480 238"/>
+  <text class="note" x="496" y="216">a dialog opens over the page you were on, and closing returns to it</text>
 
   <!-- per-tunnel dialogs -->
-  <text class="head" x="40" y="272">OVER A TUNNEL — #/t/&lt;name&gt;/…</text>
-  <g>
-    <rect class="card" x="40"  y="286" width="200" height="50" rx="8"/>
-    <text class="lbl" x="56" y="308">Live log</text><text class="sub" x="56" y="326">/logs</text>
-
-    <rect class="card" x="256" y="286" width="200" height="50" rx="8"/>
-    <text class="lbl" x="272" y="308">Metrics</text><text class="sub" x="272" y="326">/metrics</text>
-
-    <rect class="card" x="472" y="286" width="200" height="50" rx="8"/>
-    <text class="lbl" x="488" y="308">History</text><text class="sub" x="488" y="326">/history</text>
-
-    <rect class="card" x="688" y="286" width="200" height="50" rx="8"/>
-    <text class="lbl" x="704" y="308">Link test</text><text class="sub" x="704" y="326">/link</text>
-
-    <rect class="card" x="40"  y="346" width="200" height="50" rx="8"/>
-    <text class="lbl" x="56" y="368">Speed test</text><text class="sub" x="56" y="386">/speed</text>
-
-    <rect class="card" x="256" y="346" width="200" height="50" rx="8"/>
-    <text class="lbl" x="272" y="368">Edit</text><text class="sub" x="272" y="386">/edit</text>
-
-    <rect class="card" x="472" y="346" width="200" height="50" rx="8"/>
-    <text class="lbl" x="488" y="368">Undo</text><text class="sub" x="488" y="386">/undo</text>
-  </g>
+  <text class="head" x="40" y="266">OVER A TUNNEL: #/t/&lt;name&gt;/…</text>
+  <rect class="card" x="40" y="280" width="208" height="50" rx="8"/>
+  <text class="lbl" x="54" y="302">Live log</text><text class="sub" x="54" y="320">/logs</text>
+  <rect class="card" x="264" y="280" width="208" height="50" rx="8"/>
+  <text class="lbl" x="278" y="302">Metrics</text><text class="sub" x="278" y="320">/metrics</text>
+  <rect class="card" x="488" y="280" width="208" height="50" rx="8"/>
+  <text class="lbl" x="502" y="302">History</text><text class="sub" x="502" y="320">/history</text>
+  <rect class="card" x="712" y="280" width="208" height="50" rx="8"/>
+  <text class="lbl" x="726" y="302">Link test</text><text class="sub" x="726" y="320">/link</text>
+  <rect class="card" x="40" y="340" width="208" height="50" rx="8"/>
+  <text class="lbl" x="54" y="362">Setup link</text><text class="sub" x="54" y="380">/share</text>
+  <rect class="card" x="264" y="340" width="208" height="50" rx="8"/>
+  <text class="lbl" x="278" y="362">Traffic quota</text><text class="sub" x="278" y="380">/quota</text>
+  <rect class="card" x="488" y="340" width="208" height="50" rx="8"/>
+  <text class="lbl" x="502" y="362">Edit</text><text class="sub" x="502" y="380">/edit</text>
+  <rect class="card" x="712" y="340" width="208" height="50" rx="8"/>
+  <text class="lbl" x="726" y="362">Undo</text><text class="sub" x="726" y="380">/undo</text>
 
   <!-- installation dialogs -->
-  <text class="head" x="40" y="432">OVER THE INSTALLATION</text>
-  <g>
-    <rect class="card" x="40"  y="446" width="160" height="50" rx="8"/>
-    <text class="lbl" x="56" y="468">Add tunnel</text><text class="sub" x="56" y="486">#/add</text>
-
-    <rect class="card" x="216" y="446" width="160" height="50" rx="8"/>
-    <text class="lbl" x="232" y="468">Settings</text><text class="sub" x="232" y="486">#/settings</text>
-
-    <rect class="card" x="392" y="446" width="160" height="50" rx="8"/>
-    <text class="lbl" x="408" y="468">Alerts</text><text class="sub" x="408" y="486">#/alerts</text>
-
-    <rect class="card" x="568" y="446" width="160" height="50" rx="8"/>
-    <text class="lbl" x="584" y="468">Health check</text><text class="sub" x="584" y="486">#/health</text>
-
-    <rect class="card" x="744" y="446" width="176" height="50" rx="8"/>
-    <text class="lbl" x="760" y="468">Maintenance</text><text class="sub" x="760" y="486">#/maintenance</text>
-  </g>
-  <text class="note" x="40" y="518">Plus two static screens: #/support and #/star.</text>
+  <text class="head" x="40" y="430">OVER THE INSTALLATION</text>
+  <rect class="card" x="40" y="444" width="208" height="50" rx="8"/>
+  <text class="lbl" x="54" y="466">Add tunnel</text><text class="sub" x="54" y="484">#/add</text>
+  <rect class="card" x="264" y="444" width="208" height="50" rx="8"/>
+  <text class="lbl" x="278" y="466">Settings</text><text class="sub" x="278" y="484">#/settings</text>
+  <rect class="card" x="488" y="444" width="208" height="50" rx="8"/>
+  <text class="lbl" x="502" y="466">Alerts</text><text class="sub" x="502" y="484">#/alerts</text>
+  <rect class="card" x="712" y="444" width="208" height="50" rx="8"/>
+  <text class="lbl" x="726" y="466">Health check</text><text class="sub" x="726" y="484">#/health</text>
+  <rect class="card" x="40" y="504" width="208" height="50" rx="8"/>
+  <text class="lbl" x="54" y="526">Maintenance</text><text class="sub" x="54" y="544">#/maintenance</text>
+  <rect class="card" x="264" y="504" width="208" height="50" rx="8"/>
+  <text class="lbl" x="278" y="526">Support</text><text class="sub" x="278" y="544">#/support</text>
+  <rect class="card" x="488" y="504" width="208" height="50" rx="8"/>
+  <text class="lbl" x="502" y="526">Star</text><text class="sub" x="502" y="544">#/star</text>
 </svg>

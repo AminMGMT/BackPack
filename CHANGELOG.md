@@ -8,6 +8,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **Panel: seasonal touches sat too close to the header, and some were hard to
+  see.** The decorations now keep clear of the header and the phone menu, and the
+  faint ones show.
+- **The panel map in the docs still showed the old menu.** It is redrawn.
 - **The panel's Manage page could sit on "Reading this server…" for half a
   minute**, and Settings with it, on a server behind NAT that cannot reach the
   address lookup services. Neither waits for that lookup any more.
