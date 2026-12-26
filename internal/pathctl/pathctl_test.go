@@ -263,6 +263,17 @@ func TestOneSessionReadingSecondsDoesNotThrottleThePace(t *testing.T) {
 	}
 }
 
+// The lowest round trip is of the last few seconds only, so a long stall raises
+// it too: the pace must not follow it down, or the stall never ends.
+func TestAStallThatRaisedTheLowestRoundTripDoesNotStopThePace(t *testing.T) {
+	in := ctlInput{sample: true, base: ms(50_000), cur: ms(120_000)}
+	got := paceRate(in, 2048, 1250)
+	want := uint32(paceGain * 2048 * 1250 / paceSpanMax.Seconds())
+	if got != want {
+		t.Fatalf("pace %d after a stall, want %d", got, want)
+	}
+}
+
 func TestTheRetransmitMarginIsTheQueueTheControlAllowsPlusTheReverseOne(t *testing.T) {
 	if m := retransmitMargin(ctlInput{}); m != 0 {
 		t.Fatalf("margin %v with no reading", m)

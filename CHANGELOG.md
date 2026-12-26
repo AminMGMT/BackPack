@@ -8,6 +8,10 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **`xdi` and the other KCP tunnels could stop carrying anything for minutes on
+  a busy server,** with nothing logged. Once the measured round trip had grown,
+  the send pacing slowed to match it, which lengthened the round trip again. The
+  pacing now assumes a round trip of one second at most.
 - **A port another program holds is refused, not accepted and left to fail.**
   The tunnel port of a new tunnel (menu and panel), the UDP port of MASQUE and
   AmneziaWG, a forwarded port added by an edit, the forwarded ports of a new
