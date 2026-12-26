@@ -3,7 +3,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.random() * list.length | 0];
 
 /* A field of things falling (vy > 0) or rising (vy < 0), each drawn about 0,0. */
-function drift({ per, max, make, draw, from }) {
+function drift({ per, max, min = 0, make, draw, from }) {
   let items = [], w = 0, h = 0;
   const spawn = first => {
     const p = { ...make(), x: rnd(0, w), age: rnd(0, 9) };
@@ -11,7 +11,7 @@ function drift({ per, max, make, draw, from }) {
     return p;
   };
   return {
-    size(W, H) { w = W; h = H; items = Array.from({ length: Math.round(Math.min(max, W / per)) }, () => spawn(true)); },
+    size(W, H) { w = W; h = H; items = Array.from({ length: Math.round(Math.min(max, Math.max(min, W / per))) }, () => spawn(true)); },
     step(c, dt, light) {
       items.forEach((p, i) => {
         p.age += dt; p.y += p.vy * dt; p.x += (p.vx || 0) * dt;
@@ -32,8 +32,8 @@ const dot = (c, r) => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
 const snow = () => drift({ per: 11, max: 130, make: () => ({ r: rnd(1, 3.2), vy: rnd(22, 60), sway: rnd(8, 26) }),
   draw(c, p, light) { c.fillStyle = light ? '#8fb1d6' : '#ffffff'; c.globalAlpha = .75; dot(c, p.r); } });
 
-const petals = () => drift({ per: 36, max: 36,
-  make: () => ({ r: rnd(3, 6), vy: rnd(18, 40), sway: rnd(20, 46), spin: rnd(-1.2, 1.2), hue: pick(['#f6a9c0', '#f9c6d3', '#ffffff', '#9ed88a']) }),
+const petals = () => drift({ per: 26, max: 46, min: 18,
+  make: () => ({ r: rnd(4, 7.5), vy: rnd(18, 40), sway: rnd(20, 46), spin: rnd(-1.2, 1.2), hue: pick(['#f6a9c0', '#f9c6d3', '#ffffff', '#9ed88a']) }),
   draw(c, p) { c.fillStyle = p.hue; c.globalAlpha = .8; c.beginPath(); c.ellipse(0, 0, p.r, p.r * .55, 0, 0, 7); c.fill(); } });
 
 const bats = () => drift({ per: 140, max: 9, from: h => rnd(60, h * .7),
@@ -52,12 +52,12 @@ const bats = () => drift({ per: 140, max: 9, from: h => rnd(60, h * .7),
     c.fill(); dot(c, r * .24);
   } });
 
-const paper = hues => drift({ per: 28, max: 50,
-  make: () => ({ r: rnd(2.5, 5), vy: rnd(24, 52), sway: rnd(10, 30), spin: rnd(-3, 3), hue: pick(hues) }),
+const paper = hues => drift({ per: 24, max: 56, min: 20,
+  make: () => ({ r: rnd(3.5, 6.5), vy: rnd(24, 52), sway: rnd(10, 30), spin: rnd(-3, 3), hue: pick(hues) }),
   draw(c, p) { c.fillStyle = p.hue; c.globalAlpha = .85; c.fillRect(-p.r / 2, -p.r, p.r, p.r * 2 * Math.abs(Math.cos(p.age * 2))); } });
 
-const seeds = () => drift({ per: 60, max: 22,
-  make: () => ({ r: rnd(3, 5.5), vy: rnd(14, 34), sway: rnd(6, 18), spin: rnd(-1.5, 1.5) }),
+const seeds = () => drift({ per: 50, max: 26, min: 12,
+  make: () => ({ r: rnd(4, 7), vy: rnd(14, 34), sway: rnd(6, 18), spin: rnd(-1.5, 1.5) }),
   draw(c, p) {
     c.fillStyle = '#d0314d'; c.globalAlpha = .9;
     c.beginPath(); c.moveTo(0, -p.r); c.bezierCurveTo(p.r, -p.r * .4, p.r * .8, p.r, 0, p.r); c.bezierCurveTo(-p.r * .8, p.r, -p.r, -p.r * .4, 0, -p.r); c.fill();
@@ -120,8 +120,8 @@ function fireworks(spark, every, hues) {
   };
 }
 
-const birds = () => drift({ per: 110, max: 11,
-  make: () => ({ r: rnd(6, 13), vy: -rnd(8, 26), vx: rnd(22, 55), sway: rnd(4, 14), flap: rnd(4, 7) }),
+const birds = () => drift({ per: 110, max: 11, min: 6,
+  make: () => ({ r: rnd(8, 15), vy: -rnd(8, 26), vx: rnd(22, 55), sway: rnd(4, 14), flap: rnd(4, 7) }),
   draw(c, p, light) {
     const f = Math.sin(p.age * p.flap) * p.r * .55;
     c.strokeStyle = light ? '#2b5f7d' : '#dff4ff'; c.lineWidth = 2; c.lineCap = 'round'; c.globalAlpha = .8;
@@ -129,12 +129,12 @@ const birds = () => drift({ per: 110, max: 11,
     c.quadraticCurveTo(p.r * .4, -p.r * .5 - f * .3, p.r, -f); c.stroke();
   } });
 
-const words = () => drift({ per: 120, max: 12,
-  make: () => ({ vy: rnd(14, 30), text: pick(['آزادی', 'freedom', 'open', 'دسترسی آزاد', '{ }', 'https://', '1010']), r: rnd(11, 15) }),
-  draw(c, p) { c.font = `${p.r}px system-ui`; c.fillStyle = '#2bb3d6'; c.globalAlpha = .42; c.fillText(p.text, 0, 0); } });
+const words = () => drift({ per: 95, max: 15, min: 7,
+  make: () => ({ vy: rnd(14, 30), text: pick(['آزادی', 'freedom', 'open', 'دسترسی آزاد', '{ }', 'https://', '1010']), r: rnd(13, 19) }),
+  draw(c, p) { c.font = `${p.r}px system-ui`; c.fillStyle = '#2bb3d6'; c.globalAlpha = .72; c.fillText(p.text, 0, 0); } });
 
-const embers = () => drift({ per: 16, max: 80, from: h => h + rnd(0, 40),
-  make: () => ({ r: rnd(.8, 2.4), vy: -rnd(30, 95), sway: rnd(6, 24), hue: pick(['#ffb02e', '#ff6a2b', '#ffd86b']) }),
+const embers = () => drift({ per: 13, max: 90, min: 34, from: h => h + rnd(0, 40),
+  make: () => ({ r: rnd(1.3, 3.4), vy: -rnd(30, 95), sway: rnd(6, 24), hue: pick(['#ffb02e', '#ff6a2b', '#ffd86b']) }),
   draw(c, p) { c.fillStyle = p.hue; c.globalAlpha = .8; dot(c, p.r); } });
 
 const leaves = () => drift({ per: 32, max: 42,
@@ -152,12 +152,12 @@ function rain() {
   return {
     size(w, H) { h = H; cols = Array.from({ length: Math.ceil(w / 34) }, (_, i) => ({ x: i * 34 + 8, y: rnd(-H, H), v: rnd(50, 150), t: Array.from({ length: 12 }, () => pick('01{}<>/$#')) })); },
     step(c, dt, light) {
-      c.font = '12px ui-monospace, Menlo, monospace'; c.fillStyle = light ? '#1a7f37' : '#39d353';
+      c.font = '14px ui-monospace, Menlo, monospace'; c.fillStyle = light ? '#1a7f37' : '#39d353';
       for (const col of cols) {
         col.y += col.v * dt;
         if (col.y - 180 > h) col.y = rnd(-200, 0);
         if (Math.random() < .08) col.t[Math.random() * 12 | 0] = pick('01{}<>/$#');
-        col.t.forEach((ch, i) => { c.globalAlpha = .26 * (1 - i / 12); c.fillText(ch, col.x, col.y - i * 15); });
+        col.t.forEach((ch, i) => { c.globalAlpha = .55 * (1 - i / 12); c.fillText(ch, col.x, col.y - i * 17); });
       }
     },
   };
@@ -172,7 +172,7 @@ const SKY = {
   newyear: s => [stars(), fireworks(s, .8)],
   birthday: () => [paper(HUES)],
   freedom: () => [words(), birds()],
-  suri: s => [embers(), fireworks(s, 3.5, ['#ffb02e', '#ff6a2b', '#ffd86b'])],
+  suri: s => [embers(), fireworks(s, 2.5, ['#ffb02e', '#ff6a2b', '#ffd86b'])],
   mehregan: () => [leaves()],
   programmer: () => [rain()],
 };

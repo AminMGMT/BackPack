@@ -6,7 +6,7 @@ which CLI menu entry does the same job. It exists because the panel is the part
 of Backpack hardest to describe in prose — there is no command to quote and no
 file to show.
 
-<p align="center"><img src="../img/panel-map.svg" alt="The panel's navigation: three sections in a dock — Overview, Servers, Tunnels — with dialogs opening over whichever section you were on." width="100%"></p>
+<p align="center"><img src="../img/panel-map.svg" alt="The panel's navigation: seven pages in a dock, with dialogs opening over whichever page you were on." width="100%"></p>
 
 ## How the panel is shaped
 
@@ -71,17 +71,17 @@ command to carry to the other end and nothing to wait for. See
 
 *CLI: nothing. There is no Backpack state on a managed server to configure.*
 
-### AmneziaWG / kernel… — the Tunnels screen
+### AmneziaWG and kernel tunnels — Add tunnel
 
-The **AmneziaWG / kernel…** button next to *Add tunnel* makes the Iran end of an AmneziaWG
-tunnel or of a kernel one (fou-gre, gue-ipip, ipip, sit, xgre) in two boxes: which kind,
-then that kind's own fields, filled with a free subnet, a free name and this server's public
-IP. AmneziaWG has no kharej address to give (the kharej dials in); a kernel tunnel needs the
-kharej's IPv4; the kinds that carry IPv6 inside have no forwarded ports. The tunnel is
-written and started by the same routine the menu uses, then the panel opens its Share
-screen, where the setup link for the kharej is. Kernel tunnels are not encrypted, and the
-box says so. The kharej end is that link, applied on the other server.
+They are two of the carriers under **Add tunnel → Direct**, offered on the Iran side. Pick
+**AmneziaWG** or **Kernel Tunnel** and the form shows that kind's own fields, filled with a
+free subnet, a free name and this server's public IP. AmneziaWG has no kharej address to give
+(the kharej dials in); a kernel tunnel (fou-gre, gue-ipip, ipip, sit, xgre) needs the kharej's
+IPv4; the kinds that carry IPv6 inside have no forwarded ports. The tunnel is written and
+started by the same routine the menu uses, then the panel opens its Setup link screen, which
+holds the link for the kharej. Kernel tunnels are not encrypted, and the box says so.
 CLI: Setup Iran → Direct → AmneziaWG or a kernel method.
+
 ### Review before saving — the Edit screen
 
 *Save* on a tunnel's Edit screen first asks the server what the edit would change, writing

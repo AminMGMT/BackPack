@@ -21,6 +21,8 @@
   border-bottom:1.5px solid #6d7d74;border-radius:0 0 50% 50%}
 .sn-lights i:nth-child(odd){margin-top:12px}
 .sn-lights i:nth-child(odd)::after{height:4px}
+/* the header stands below the string, not under it */
+body[data-season=christmas] .panel .stickH{padding-top:32px}
 @media (max-width:640px){
   .sn-lights{height:18px}
   .sn-lights i{width:5px;height:8px;margin-top:4px}
@@ -28,6 +30,7 @@
   .sn-lights i::before{left:1px;top:-3px;width:3px;height:3px}
   .sn-lights i::after{left:2px;width:calc(100vw / 18);height:4px}
   .sn-lights i:nth-child(n+19){display:none}
+  body[data-season=christmas] .panel .stickH{padding-top:20px}
 }
 
 /* halloween: webs in the corners, a spider on its thread, a ghost going by */
@@ -89,6 +92,14 @@
 }
 @media (max-width:640px){
   .card .sn-hello{display:inline-flex}
+  /* what hangs from the top belongs to the header here: it scrolls away with
+     it instead of lying over the page */
+  .sn-top{position:absolute}
+  .sn-spider i{height:30px}
+  /* the moon and the sun sit in the header's empty middle; in the corner they
+     read as a lit button on the menu */
+  .sn-moon{left:84px;right:auto;top:20px;opacity:.85;transform:scale(.46);transform-origin:top left}
+  .sn-sun{left:80px;top:14px;opacity:.85;transform:scale(.5);transform-origin:top left}
 }
 
 @keyframes sn-peek{0%,62%,100%{opacity:0}66%,78%{opacity:1}72%{opacity:0}}
