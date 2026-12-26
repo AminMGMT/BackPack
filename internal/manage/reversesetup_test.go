@@ -443,6 +443,44 @@ func TestTheReverseWizardRefusesAPortInUse(t *testing.T) {
 	}
 }
 
+// The tunnel's own port held by another program: the tunnel used to be written,
+// started and left to die in its log.
+func TestABusyTunnelPortIsRefused(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	udp, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer udp.Close()
+	tcpAddr, udpAddr := ln.Addr().String(), udp.LocalAddr().String()
+
+	for _, tc := range []struct {
+		transport, addr string
+		want            bool
+	}{
+		{"tcp", tcpAddr, true}, {"wssmux", tcpAddr, true}, {"pck", tcpAddr, true},
+		{"kcp", udpAddr, true}, {"quic", udpAddr, true},
+		{"xdi", tcpAddr, false}, {"spoof", udpAddr, false},
+	} {
+		if got := tunnelListenHeld(tc.transport, tc.addr); got != tc.want {
+			t.Errorf("%s on %s: held = %v, want %v", tc.transport, tc.addr, got, tc.want)
+		}
+	}
+	_, port, _ := net.SplitHostPort(tcpAddr)
+	s := TunnelSpec{Role: "server", Transport: "tcp", BindAddr: tcpAddr}
+	if got := busyTunnelPort(s); got != port {
+		t.Errorf("busy tunnel port = %q, want %q", got, port)
+	}
+	s.Role = "client"
+	if got := busyTunnelPort(s); got != "" {
+		t.Errorf("a client binds nothing, got %q", got)
+	}
+}
+
 // A name the wizard refuses is asked for again — and once the input is gone
 // (an SSH session that dropped) every answer is the same empty string, so the
 // question used to repeat for ever. It stops instead.

@@ -18,6 +18,7 @@ import (
 	"github.com/backpack/backpack/internal/amneziawg"
 	"github.com/backpack/backpack/internal/app"
 	"github.com/backpack/backpack/internal/tui"
+	"github.com/backpack/backpack/internal/tunnel/kernel"
 	"github.com/backpack/backpack/internal/tunnel/l3"
 )
 
@@ -90,7 +91,62 @@ func awgFromLink(l ShareLink) (config.AWGConfig, error) {
 	if c.PresharedKey != l.Tok || c.Endpoint != net.JoinHostPort(l.Host, l.Port) || c.ListenPort != 0 || c.PeerSetupKey != "" || len(c.Ports) != 0 {
 		return config.AWGConfig{}, fmt.Errorf("AmneziaWG link metadata does not match its peer identity")
 	}
+	// The interface name is this machine's own business: two Iran servers that
+	// named their tunnel alike send the same one.
+	c.Interface = freeAWGIface(c.Interface, awgConfigs())
 	return c, amneziawg.Config(c).Validate()
+}
+
+// freeAWGIface is name, or name with the first number that makes it one no
+// tunnel here uses.
+func freeAWGIface(name string, existing []config.AWGConfig) string {
+	used := map[string]bool{}
+	for _, c := range existing {
+		used[c.Interface] = true
+	}
+	if !used[name] {
+		return name
+	}
+	for i := 2; ; i++ {
+		suffix := strconv.Itoa(i)
+		if n := name[:min(len(name), 15-len(suffix))] + suffix; !used[n] {
+			return n
+		}
+	}
+}
+
+// sharesTunnelAddress reports whether c would put an address on this machine
+// that another tunnel here already has. A second Iran server proposes the same
+// pair as the first one did, and the kharej they share is the only end that can
+// see it: two interfaces come up with one address and the second carries nothing.
+func sharesTunnelAddress(c config.AWGConfig, other config.Config) bool {
+	mine := config.KernelConfig{LocalIP: c.Address, PeerIP: hostOnly(c.PeerAddress)}
+	var theirs config.KernelConfig
+	switch {
+	case other.AWG.Enabled():
+		theirs = config.KernelConfig{LocalIP: other.AWG.Address, PeerIP: hostOnly(other.AWG.PeerAddress)}
+	case other.L3.Enabled():
+		theirs = config.KernelConfig{LocalIP: other.L3.LocalIP, PeerIP: hostOnly(other.L3.PeerIP)}
+	case other.Kernel.Enabled():
+		resolved, err := kernel.Resolve(other.Kernel)
+		if err != nil {
+			return false
+		}
+		theirs = resolved
+	}
+	return kernelAddressConflict(mine, theirs)
+}
+
+// awgAddressTaken says what to do about it, with a pair that is free here.
+func awgAddressTaken(owner string, c config.AWGConfig) error {
+	_, iran, kharej := suggestAWG(awgConfigs())
+	taken := fmt.Sprintf("tunnel %s on this server already uses the tunnel address %s or %s",
+		owner, hostOnly(c.Address), hostOnly(c.PeerAddress))
+	if c.Endpoint == "" { // the Iran end, which chooses them
+		return fmt.Errorf("%s: pick others, for example %s and %s", taken, iran, kharej)
+	}
+	return fmt.Errorf("%s: delete the new tunnel on the Iran server, make it again there with other "+
+		"addresses (for example %s for Iran and %s for kharej) and paste its new link here", taken, iran, kharej)
 }
 
 func installAWG(name string, c config.AWGConfig) (LinkApplied, error) {
@@ -104,10 +160,16 @@ func installAWG(name string, c config.AWGConfig) (LinkApplied, error) {
 	if fileExists(app.ConfigPath(name)) {
 		return LinkApplied{}, fmt.Errorf("tunnel %q already exists", name)
 	}
+	if busy := busyForwardPorts(c.Ports, c.PeerAddress); len(busy) > 0 {
+		return LinkApplied{}, fmt.Errorf("already in use on this server: %s — pick other ports", strings.Join(busy, ", "))
+	}
 	for _, t := range List() {
 		v, err := LoadTunnelConfig(t.Name)
 		if err == nil && v.AWG.Enabled() && (v.AWG.Interface == c.Interface || v.AWG.PrivateKey == c.PrivateKey) {
 			return LinkApplied{}, fmt.Errorf("AmneziaWG identity or interface already belongs to tunnel %q", t.Name)
+		}
+		if err == nil && sharesTunnelAddress(c, v) {
+			return LinkApplied{}, awgAddressTaken(t.Name, c)
 		}
 	}
 	if err := os.MkdirAll(app.ConfigDir, 0755); err != nil {
@@ -133,7 +195,7 @@ func applyAWGLink(l ShareLink, o LinkApplyOptions) (LinkApplied, error) {
 	if err != nil {
 		return LinkApplied{}, err
 	}
-	name := peerName(l)
+	name := freeName(peerName(l))
 	if o.Name != "" {
 		name = o.Name
 	}
@@ -190,7 +252,7 @@ func setupAWG(side directSide) {
 			tui.PressEnter()
 			return
 		}
-		name := tui.PromptDefault("Tunnel Name", peerName(l))
+		name := tui.PromptDefault("Tunnel Name", freeName(peerName(l)))
 		c.Interface = tui.PromptDefault("Exclusive Interface Name", c.Interface)
 		tui.Info("Peer: " + c.Endpoint + " · local " + c.Address + " · peer " + c.PeerAddress)
 		if tui.Confirm("Create This AmneziaWG Tunnel", true) {
@@ -207,6 +269,11 @@ func setupAWG(side directSide) {
 	host := strings.Trim(strings.TrimSpace(tui.PromptDefault("Iran Literal Public IP", PublicIPv4())), "[]")
 	freePort, freeLocal, freePeer := suggestAWG(awgConfigs())
 	port := tui.PromptDefault("Public UDP Port", strconv.Itoa(freePort))
+	if udpHeld(":" + port) {
+		tui.Error("UDP port " + port + " is already in use on this server. Pick another.")
+		tui.PressEnter()
+		return
+	}
 	name := uniqueName(tui.PromptDefault("Tunnel Name", "awg-iran-"+port))
 	local := tui.PromptDefault("Iran Tunnel Host Prefix", freeLocal)
 	peer := tui.PromptDefault("Kharej Tunnel Host Prefix", freePeer)
@@ -221,6 +288,11 @@ func setupAWG(side directSide) {
 	sum := sha256.Sum256([]byte(name))
 	c.Interface = tui.PromptDefault("Exclusive Interface Name", fmt.Sprintf("bpawg%x", sum[:4]))
 	c.Ports = parsePorts(tui.Prompt("Forwarded Ports (Optional; Bare Targets Reach Kharej's Tunnel IP): "))
+	if busy := busyForwardPorts(c.Ports, peer); len(busy) > 0 {
+		tui.Error("Already in use on this server: " + strings.Join(busy, ", ") + ". Pick other ports.")
+		tui.PressEnter()
+		return
+	}
 	if len(c.Ports) > 0 {
 		c.AcceptUDP = tui.Confirm("Also Carry UDP On Forwarded Ports", false)
 	}

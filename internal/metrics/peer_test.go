@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"testing"
+	"time"
 )
 
 // The peer address exists because a datagram listener is one unconnected socket
@@ -90,4 +91,31 @@ func TestPeerReportingIsConcurrencySafe(t *testing.T) {
 		_ = c.Snapshot()
 	}
 	<-done
+}
+
+// A command waiting for a new tunnel read a file written every thirty seconds
+// and gave up after twenty-five: a tunnel that was up was called not connected.
+func TestAChangeOfPeerIsWrittenAtOnce(t *testing.T) {
+	ClearPeer()
+	t.Cleanup(ClearPeer)
+	dir := t.TempDir()
+	c := NewCollector(dir, "t", "awg", "client", nil, nil)
+	done := make(chan struct{})
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		c.Run(done, time.Hour)
+	}()
+	t.Cleanup(func() { close(done); <-ended })
+
+	ReportPeer("203.0.113.9:25999")
+
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if s, err := Read(dir, "t"); err == nil && s.Connected != nil && *s.Connected {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the peer was never written")
+		}
+	}
 }

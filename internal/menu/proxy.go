@@ -4,6 +4,7 @@ package menu
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/backpack/backpack/internal/localproxy"
 	"github.com/backpack/backpack/internal/manage"
@@ -69,9 +70,17 @@ func configureProxy(c localproxy.Config) {
 	}
 
 	// The operator chooses the port; nothing is assumed.
+	current := c.Port
 	c.Port = tui.PromptInt("Port", c.Port)
 	if c.Port <= 0 || c.Port > 65535 {
 		tui.Error("Invalid port (1-65535).")
+		tui.PressEnter()
+		return
+	}
+	// The panel's rule: a port something else holds would leave the service
+	// restarting for ever; the one the proxy already has is its own.
+	if (c.Port != current || !manage.ProxyRunning()) && manage.PortInUse(strconv.Itoa(c.Port)) {
+		tui.Error(fmt.Sprintf("Port %d is already in use.", c.Port))
 		tui.PressEnter()
 		return
 	}

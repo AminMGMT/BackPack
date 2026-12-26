@@ -407,6 +407,11 @@ func applyEdit(t Tunnel, body string) {
 			}
 		}
 	}
+	if err := refuseBusyAdditions(t.Name, body); err != nil {
+		tui.Error(err.Error())
+		tui.PressEnter()
+		return
+	}
 	// What is about to change, before it does.
 	if raw, err := os.ReadFile(app.ConfigPath(t.Name)); err == nil {
 		if err := tunnelspec.Reviewed(raw, []byte(body)); err != nil {
@@ -538,7 +543,8 @@ func withPeerHost(current, in string) (string, error) {
 		host, port = h, p
 	}
 	host = strings.Trim(host, "[]")
-	if host == "" || strings.ContainsAny(host, " /") {
+	// A bare number is a port typed into the address question.
+	if host == "" || strings.ContainsAny(host, " /") || strings.Trim(host, "0123456789") == "" {
 		return "", fmt.Errorf("%q is not an IP or a domain", in)
 	}
 	if port == "" {

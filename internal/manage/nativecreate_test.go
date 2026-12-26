@@ -125,3 +125,12 @@ func TestASecondAWGTunnelIsOfferedItsOwnPortAndAddresses(t *testing.T) {
 		t.Fatalf("second tunnel: %d %s %s", port, local, peer)
 	}
 }
+
+// A second fou-gre tunnel offered port 5555 again was refused after every
+// question had been answered.
+func TestASecondKernelTunnelIsOfferedAnotherPort(t *testing.T) {
+	first := freeKernelPort(nil)
+	if second := freeKernelPort(map[int]bool{first: true}); second == first {
+		t.Fatalf("offered %d twice", first)
+	}
+}

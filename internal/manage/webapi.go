@@ -471,9 +471,8 @@ type NewTunnel struct {
 }
 
 // CreateTunnel builds a tunnel from a filled form and starts it. It returns the
-// service name, and whether that service came up — a tunnel whose port is taken
-// is created and reported as not running, exactly as the CLI reports it, rather
-// than being refused after the config was already written.
+// service name, and whether that service came up. A port something else holds is
+// refused before anything is written, as the CLI refuses it.
 func CreateTunnel(n NewTunnel) (service string, active bool, err error) {
 	// Checked before the form is turned into a configuration, because building
 	// one has side effects — a WSS server generates a certificate — and doing
@@ -597,6 +596,9 @@ func ApplyTunnel(n NewTunnel) (service string, active bool, created bool, err er
 func refuseBusyForwards(s TunnelSpec) error {
 	if s.Role != "server" {
 		return nil
+	}
+	if p := busyTunnelPort(s); p != "" {
+		return fmt.Errorf("port %s is already in use by another program on this server — pick another tunnel port", p)
 	}
 	if busy := reverseBusyPorts(s.Ports, s.BindAddr, s.Transport); len(busy) > 0 {
 		return fmt.Errorf("already in use on this server: %s — the tunnel port or the web "+

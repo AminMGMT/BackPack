@@ -132,14 +132,27 @@ func SnapshotConnected() *bool { return connected.Load() }
 // comes up.
 func ReportPeer(addr string) {
 	peerAddr.Store(&addr)
-	connected.Store(&yes)
+	setConnected(&yes)
 }
 
 // ClearPeer forgets the connected peer, on disconnect or restart, so a stale
 // address is not reported as current.
 func ClearPeer() {
 	peerAddr.Store(nil)
-	connected.Store(&no)
+	setConnected(&no)
+}
+
+// stateChanged wakes the writer when the far end appears or goes: a command
+// waiting for a new tunnel gives up sooner than the writing interval.
+var stateChanged = make(chan struct{}, 1)
+
+func setConnected(v *bool) {
+	if old := connected.Swap(v); old == nil || *old != *v {
+		select {
+		case stateChanged <- struct{}{}:
+		default:
+		}
+	}
 }
 
 // The last hop, published by the client transports. One tunnel runs per
@@ -387,6 +400,8 @@ func (c *Collector) Run(done <-chan struct{}, interval time.Duration) {
 			_ = c.Write()
 			return
 		case <-ticker.C:
+			_ = c.Write()
+		case <-stateChanged:
 			_ = c.Write()
 		}
 	}

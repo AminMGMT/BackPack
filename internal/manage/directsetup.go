@@ -177,9 +177,18 @@ func setupL3(side directSide) {
 			tui.PressEnter()
 			return
 		}
-		port := tui.PromptDefault("Tunnel Port", "9000")
+		offered := "9000"
+		if usesPckPort(carrier) {
+			offered = suggestPckPort(strings.TrimSpace(host))
+		}
+		port := tui.PromptDefault("Tunnel Port", offered)
 		if !validPort(port) {
 			tui.Error("Invalid port.")
+			tui.PressEnter()
+			return
+		}
+		if err := refuseDialledPckPort(carrier, strings.TrimSpace(host), port); err != nil {
+			tui.Error(err.Error())
 			tui.PressEnter()
 			return
 		}
@@ -196,9 +205,18 @@ func setupL3(side directSide) {
 			}
 		}
 	} else {
-		port := tui.PromptDefault("Tunnel Port", "9000")
+		offered := "9000"
+		if usesPckPort(carrier) {
+			offered = suggestPckPort("")
+		}
+		port := tui.PromptDefault("Tunnel Port", offered)
 		if !validPort(port) {
 			tui.Error("Invalid port.")
+			tui.PressEnter()
+			return
+		}
+		if err := refuseTakenPckPort(carrier, port); err != nil {
+			tui.Error(err.Error())
 			tui.PressEnter()
 			return
 		}
@@ -578,6 +596,17 @@ func l3Block(addr string) string {
 // is the cheaper mistake.
 const defaultL3MTU = 1400
 
+// defaultMasqueMTU is lower: MASQUE's QUIC and HTTP/3 framing leaves less of a
+// 1500-byte path, and at 1400 every start warned and lowered the interface.
+const defaultMasqueMTU = 1320
+
+func l3DefaultMTU(carrier string) int {
+	if carrier == l3.CarrierMasque {
+		return defaultMasqueMTU
+	}
+	return defaultL3MTU
+}
+
 // askL3Advanced is what sits behind "fine-tune by hand", matching where the
 // reverse wizard keeps its own. None of it needs answering.
 //
@@ -728,9 +757,14 @@ func summariseL3(cfg l3Spec, link string) {
 	if kernel {
 		greSummaryRows(cfg, row)
 	}
+	// MASQUE turns round: its certificate is on Iran, so Iran listens.
+	dial, listen := "Dials", "Listens On"
+	if cfg.Carrier == l3.CarrierMasque {
+		dial, listen = listen, dial
+	}
 	if cfg.Side == sideIran {
 		if !kernel {
-			row("Dials", cfg.Addr)
+			row(dial, cfg.Addr)
 		}
 		ports := "none (TUN)"
 		if len(cfg.Ports) > 0 {
@@ -739,7 +773,7 @@ func summariseL3(cfg l3Spec, link string) {
 		}
 		row("Forwarded Ports", ports)
 	} else if !kernel {
-		row("Listens On", cfg.Addr)
+		row(listen, cfg.Addr)
 	}
 	if cfg.FECData > 0 && cfg.FECParity > 0 {
 		row("Error Correction", fmt.Sprintf("%d spare per %d", cfg.FECParity, cfg.FECData))
