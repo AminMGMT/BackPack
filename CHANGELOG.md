@@ -8,6 +8,12 @@ Not a release yet: the version and date are set when it is tagged.
 
 ### Fixed
 
+- **On `wsmux`, a user who was waiting for the tunnel to open another connection
+  could be left with no answer at all,** while the pool was being grown under
+  load. The Iran server sends them the moment the new connection is up, and the
+  kharej lost what arrived together with the upgrade response. The same applied
+  to `wssmux` where something between the servers, such as a CDN, joins the two.
+  Only the kharej needs this version.
 - **A connection that ended its sending and waited for the answer got none**
   (netcat piping an HTTP/1.0 request, `rsync`, a database dump) on every
   reverse transport but `quic` and `tcp` without encryption. All of them carry

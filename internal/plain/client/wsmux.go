@@ -246,7 +246,7 @@ func (c *WsMuxTransport) tunnelDialer(g *clientGen) {
 	}
 
 	// Backpack: the tunnel's encryption on the raw stream smux runs on.
-	stream, err := c.config.Layer.Client(tunnelWSConn.NetConn())
+	stream, err := c.config.Layer.Client(network.UnderWebSocket(tunnelWSConn))
 	if err != nil {
 		c.logger.Errorf("tunnel server dialer: %s handshake: %v", c.config.Layer.Mode(), err)
 		return
