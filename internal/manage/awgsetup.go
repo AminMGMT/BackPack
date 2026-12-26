@@ -140,6 +140,39 @@ func applyAWGLink(l ShareLink, o LinkApplyOptions) (LinkApplied, error) {
 	return installAWG(name, c)
 }
 
+// suggestAWG is what a new Iran end is offered: the usual UDP port and host
+// pair, moved past those another AmneziaWG tunnel on this server holds. A
+// second tunnel on the same peer address cannot add its route and never starts.
+func suggestAWG(existing []config.AWGConfig) (port int, local, peer string) {
+	ports, blocks := map[int]bool{}, map[string]bool{}
+	for _, c := range existing {
+		ports[c.ListenPort] = true
+		blocks[l3Block(c.Address)] = true
+		blocks[l3Block(c.PeerAddress)] = true
+	}
+	for port = 25999; ports[port] && port < 65535; port++ {
+	}
+	block := "10.254.248."
+	for i := 0; i < 256; i++ {
+		if b := fmt.Sprintf("10.254.%d.", (248+i)%256); !blocks[b] {
+			block = b
+			break
+		}
+	}
+	return port, block + "1/32", block + "2/32"
+}
+
+// awgConfigs is the AmneziaWG tunnels already on this server.
+func awgConfigs() []config.AWGConfig {
+	var out []config.AWGConfig
+	for _, t := range List() {
+		if v, err := LoadTunnelConfig(t.Name); err == nil && v.AWG.Enabled() {
+			out = append(out, v.AWG)
+		}
+	}
+	return out
+}
+
 func setupAWG(side directSide) {
 	tui.Clear()
 	tui.Title("AmneziaWG — " + sideName(side))
@@ -172,10 +205,11 @@ func setupAWG(side directSide) {
 		return
 	}
 	host := strings.Trim(strings.TrimSpace(tui.PromptDefault("Iran Literal Public IP", PublicIPv4())), "[]")
-	port := tui.PromptDefault("Public UDP Port", "25999")
+	freePort, freeLocal, freePeer := suggestAWG(awgConfigs())
+	port := tui.PromptDefault("Public UDP Port", strconv.Itoa(freePort))
 	name := uniqueName(tui.PromptDefault("Tunnel Name", "awg-iran-"+port))
-	local := tui.PromptDefault("Iran Tunnel Host Prefix", "10.254.248.1/32")
-	peer := tui.PromptDefault("Kharej Tunnel Host Prefix", "10.254.248.2/32")
+	local := tui.PromptDefault("Iran Tunnel Host Prefix", freeLocal)
+	peer := tui.PromptDefault("Kharej Tunnel Host Prefix", freePeer)
 	a, b, err := amneziawg.NewPair(net.JoinHostPort(host, port), local, peer)
 	if err != nil {
 		tui.Error(err.Error())

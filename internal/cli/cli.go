@@ -683,6 +683,12 @@ func linkReport(done manage.LinkApplied) Result {
 			say("  %s Running. The GRE link is up here and carries traffic once the Iran server's end is up too.\n%s", ok, rule)
 			return Result{Out: b.String()}
 		}
+		if done.Transport == string(l3.CarrierMasque) {
+			// MASQUE is the carrier that turns round: the certificate is on
+			// Iran, so this end is the one that dials.
+			say("  %s Running. It is dialling the Iran server.\n%s", ok, rule)
+			return Result{Out: b.String()}
+		}
 		say("  %s Running. It connects as soon as the Iran server dials in.\n%s", ok, rule)
 		return Result{Out: b.String()}
 	}

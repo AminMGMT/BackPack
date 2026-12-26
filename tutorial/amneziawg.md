@@ -22,6 +22,12 @@ servers. Iran needs a literal public IP.
 | Tunnel Name | `awg-iran-<port>` |
 | Iran Tunnel Host Prefix | `10.254.248.1/32` |
 | Kharej Tunnel Host Prefix | `10.254.248.2/32` |
+| Exclusive Interface Name | generated |
+| Forwarded Ports | blank for a plain private link |
+
+A second AmneziaWG tunnel on the same server is offered the next free port and
+addresses. The kharej cannot hold two tunnels with the same addresses: if it
+already has one from another Iran server, type different ones.
 
 The keys and header ranges are generated. Iran prints a **Setup Link** carrying
 the kharej's own identity, never Iran's private key.
