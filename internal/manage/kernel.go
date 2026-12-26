@@ -166,9 +166,17 @@ func applyKernelLink(l ShareLink, o LinkApplyOptions) (LinkApplied, error) {
 	if err != nil {
 		return LinkApplied{}, err
 	}
-	name := peerName(l)
+	name := freeName(peerName(l))
 	if o.Name != "" {
 		name = o.Name
+	}
+	if resolved, err := kernel.Resolve(c); err == nil {
+		if err := kernelClash(resolved); err != nil {
+			// A second Iran server proposes what the first one did, and only
+			// this end can see it: say where it is changed.
+			return LinkApplied{}, fmt.Errorf("%w — if this is a second Iran server, make the tunnel again "+
+				"there with other tunnel addresses and UDP port, and paste its new link here", err)
+		}
 	}
 	return installKernel(name, c)
 }
@@ -188,7 +196,7 @@ func setupKernel(side directSide) {
 			tui.Error(err.Error())
 			return
 		}
-		name := tui.PromptDefault("Tunnel Name", peerName(l))
+		name := tui.PromptDefault("Tunnel Name", freeName(peerName(l)))
 		if tui.Confirm("Create This Kernel Tunnel", true) {
 			if result, e := installKernel(name, c); e != nil {
 				err = e

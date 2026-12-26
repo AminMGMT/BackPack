@@ -3,6 +3,8 @@ package manage
 import (
 	"net"
 	"testing"
+
+	"github.com/backpack/backpack/config"
 )
 
 func TestOnlyAnAddedPortSomethingElseHoldsIsBusy(t *testing.T) {
@@ -42,5 +44,30 @@ func TestTheNextPckPortIsOffered(t *testing.T) {
 	}
 	if got := freePckPort(map[string]bool{"9000": true}, func(p string) bool { return p == "9001" }); got != "9002" {
 		t.Errorf("offered %s past a used and a held port", got)
+	}
+}
+
+func TestASecondIranServersAddressesAreSeen(t *testing.T) {
+	first := config.Config{AWG: config.AWGConfig{Interface: "bpawg1", Address: "10.254.248.2/32", PeerAddress: "10.254.248.1/32"}}
+	same := config.AWGConfig{Address: "10.254.248.2/32", PeerAddress: "10.254.248.1/32"}
+	free := config.AWGConfig{Address: "10.254.249.2/32", PeerAddress: "10.254.249.1/32"}
+	if !sharesTunnelAddress(same, first) {
+		t.Error("the same pair was not seen")
+	}
+	if sharesTunnelAddress(free, first) {
+		t.Error("a free pair was refused")
+	}
+}
+
+func TestATakenInterfaceNameGetsANumber(t *testing.T) {
+	used := []config.AWGConfig{{Interface: "bpawg0123456789"}, {Interface: "bpawg1"}}
+	if got := freeAWGIface("bpawg9", used); got != "bpawg9" {
+		t.Errorf("a free name was changed to %s", got)
+	}
+	if got := freeAWGIface("bpawg1", used); got != "bpawg12" {
+		t.Errorf("taken name became %s", got)
+	}
+	if got := freeAWGIface("bpawg0123456789", used); got != "bpawg0123456782" {
+		t.Errorf("a full-length name became %s", got)
 	}
 }

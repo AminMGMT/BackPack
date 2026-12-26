@@ -16,6 +16,10 @@ Not a release yet: the version and date are set when it is tagged.
   suggested tunnel port was accepted: both wanted 9000 there, and the second
   restarted for ever while saying it was running. The next free port is now
   suggested, and a taken one is refused.
+- **A kharej shared by two Iran servers accepted the second AmneziaWG link**
+  with the first one's tunnel addresses. It is now refused, with a free pair to
+  use. Its default name and interface, the same on both Iran servers, no longer collide
+  either, for AmneziaWG and kernel tunnels.
 - **A second fou-gre or gue-ipip tunnel was refused after every question was
   answered,** with its setup link already printed. A free UDP port is now
   suggested, and anything that would be refused is said before the link.
