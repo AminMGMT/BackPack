@@ -3,6 +3,7 @@ package manage
 import (
 	"fmt"
 	"net"
+	"strconv"
 	"strings"
 
 	"github.com/backpack/backpack/config"
@@ -160,9 +161,14 @@ func setupPckAsking(side directSide, skipPcap bool) {
 			tui.PressEnter()
 			return
 		}
-		port := tui.PromptDefault("Tunnel Port", "9000")
+		port := tui.PromptDefault("Tunnel Port", suggestPckPort(host))
 		if !validPort(port) {
 			tui.Error("Invalid port.")
+			tui.PressEnter()
+			return
+		}
+		if err := refuseDialledPckPort(l3.CarrierPck, host, port); err != nil {
+			tui.Error(err.Error())
 			tui.PressEnter()
 			return
 		}
@@ -194,14 +200,14 @@ func setupPckAsking(side directSide, skipPcap bool) {
 		// link carries it across.
 		cfg.Token = randomToken(64)
 	} else {
-		port := tui.PromptDefault("Tunnel Port", "9000")
+		port := tui.PromptDefault("Tunnel Port", suggestPckPort(""))
 		if !validPort(port) {
 			tui.Error("Invalid port.")
 			tui.PressEnter()
 			return
 		}
 		if other := pckPortOwner(port); other != "" {
-			tui.Error("Tunnel " + other + " on this server already listens for PCK on port " + port +
+			tui.Error("Tunnel " + other + " on this server already listens on port " + port +
 				" — two tunnels cannot share one. Pick another.")
 			tui.PressEnter()
 			return
@@ -328,7 +334,7 @@ func (n NewDirectTunnel) pckSpec(side directSide) (l3Spec, error) {
 
 	if side == sideKharej {
 		if other := pckPortOwner(port); other != "" {
-			return l3Spec{}, fmt.Errorf("tunnel %s on this server already listens for PCK on tunnel port %s: "+
+			return l3Spec{}, fmt.Errorf("tunnel %s on this server already listens on tunnel port %s: "+
 				"two tunnels cannot share a port, so give this one another", other, port)
 		}
 	}
@@ -526,13 +532,19 @@ func editPck(t Tunnel, l config.L3Config) bool {
 	return entries[chosen].run()
 }
 
-// pckPortOwner names the PCK tunnel on this machine that already listens on the
-// tunnel port, or "". Two cannot: the listening side claims the port for itself,
-// and the second would never start.
+// usesPckPort reports whether a carrier claims its tunnel port the way PCK
+// does. SNI is PCK with a ClientHello at the front.
+func usesPckPort(carrier string) bool {
+	return carrier == l3.CarrierPck || carrier == l3.CarrierSNI
+}
+
+// pckPortOwner names the PCK or SNI tunnel on this machine that already listens
+// on the tunnel port, or "". Two cannot: the listening side claims the port for
+// itself, and the second would never start.
 func pckPortOwner(port string) string {
 	for _, t := range List() {
 		cfg, err := LoadTunnelConfig(t.Name)
-		if err != nil || !cfg.L3.Enabled() || cfg.L3.Carrier != l3.CarrierPck {
+		if err != nil || !cfg.L3.Enabled() || !usesPckPort(cfg.L3.Carrier) {
 			continue
 		}
 		if strings.EqualFold(strings.TrimSpace(cfg.L3.Mode), "listen") && addrPort(cfg.L3.Addr) == port {
@@ -540,4 +552,69 @@ func pckPortOwner(port string) string {
 		}
 	}
 	return ""
+}
+
+// refuseDialledPckPort is the same clash seen from the end that dials: a tunnel
+// here already goes to that server on that port, so only one of the two could
+// ever connect.
+func refuseDialledPckPort(carrier, host, port string) error {
+	if !usesPckPort(carrier) {
+		return nil
+	}
+	for _, t := range List() {
+		cfg, err := LoadTunnelConfig(t.Name)
+		if err != nil || !cfg.L3.Enabled() || !usesPckPort(cfg.L3.Carrier) {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(cfg.L3.Mode), "listen") && addrPort(cfg.L3.Addr) == port &&
+			strings.EqualFold(addrHost(cfg.L3.Addr, ""), host) {
+			return fmt.Errorf("tunnel %s on this server already goes to %s on tunnel port %s: "+
+				"give this one another port", t.Name, host, port)
+		}
+	}
+	return nil
+}
+
+// refuseTakenPckPort is asked on the listening end, where a taken port means a
+// tunnel that says it is running and restarts for ever.
+func refuseTakenPckPort(carrier, port string) error {
+	if !usesPckPort(carrier) {
+		return nil
+	}
+	if other := pckPortOwner(port); other != "" {
+		return fmt.Errorf("tunnel %s on this server already listens on tunnel port %s: "+
+			"two tunnels cannot share a port, so give this one another", other, port)
+	}
+	if portHeld(":" + port) {
+		return fmt.Errorf("port %s is already in use by another program on this server — pick another tunnel port", port)
+	}
+	return nil
+}
+
+// suggestPckPort is the tunnel port offered for a new PCK or SNI tunnel: 9000,
+// or the next one still free. With a host it is for the end that dials it, and
+// skips what tunnels here already use towards that server; without one it is
+// for the listening end.
+func suggestPckPort(host string) string {
+	used := map[string]bool{}
+	for _, t := range List() {
+		cfg, err := LoadTunnelConfig(t.Name)
+		if err != nil || !cfg.L3.Enabled() || !usesPckPort(cfg.L3.Carrier) {
+			continue
+		}
+		listens := strings.EqualFold(strings.TrimSpace(cfg.L3.Mode), "listen")
+		if (host == "" && listens) || (host != "" && !listens && strings.EqualFold(addrHost(cfg.L3.Addr, ""), host)) {
+			used[addrPort(cfg.L3.Addr)] = true
+		}
+	}
+	return freePckPort(used, func(p string) bool { return host == "" && portHeld(":"+p) })
+}
+
+func freePckPort(used map[string]bool, held func(string) bool) string {
+	for p := 9000; p < 9100; p++ {
+		if s := strconv.Itoa(p); !used[s] && !held(s) {
+			return s
+		}
+	}
+	return "9000"
 }

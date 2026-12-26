@@ -143,7 +143,7 @@ func TestWizardOrderMatchesReverse(t *testing.T) {
 				// order the reverse wizard asks them in.
 				"askDirectIdentity(side, carrier)",
 				`tui.Prompt("Kharej IP Or Domain: ")`,
-				`tui.PromptDefault("Tunnel Port", "9000")`,
+				`tui.PromptDefault("Tunnel Port", offered)`,
 				`tui.Prompt("Forwarded Ports (Blank For TUN): ")`,
 				"askL3Token(&cfg)",
 				"askPortProtocol(allPortProtocols, config.PortsTCP)",

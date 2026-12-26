@@ -315,6 +315,16 @@ func CreateDirectTunnel(n NewDirectTunnel) (service string, active bool, err err
 	if spec.Side == sideIran && spec.Carrier == l3.CarrierMasque && udpHeld(spec.Addr) {
 		return "", false, fmt.Errorf("UDP port %s is already in use on this server — pick another", addrPort(spec.Addr))
 	}
+	if spec.Side == sideIran {
+		if err := refuseDialledPckPort(spec.Carrier, addrHost(spec.Addr, ""), addrPort(spec.Addr)); err != nil {
+			return "", false, err
+		}
+	}
+	if spec.Side == sideKharej {
+		if err := refuseTakenPckPort(spec.Carrier, addrPort(spec.Addr)); err != nil {
+			return "", false, err
+		}
+	}
 	if err := pckRunnable(spec.Carrier); err != nil {
 		return "", false, err
 	}

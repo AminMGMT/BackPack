@@ -34,3 +34,13 @@ func TestAPortIsNotAnAddress(t *testing.T) {
 		t.Errorf("an address was refused: %q %v", got, err)
 	}
 }
+
+func TestTheNextPckPortIsOffered(t *testing.T) {
+	none := func(string) bool { return false }
+	if got := freePckPort(map[string]bool{}, none); got != "9000" {
+		t.Errorf("first tunnel offered %s", got)
+	}
+	if got := freePckPort(map[string]bool{"9000": true}, func(p string) bool { return p == "9001" }); got != "9002" {
+		t.Errorf("offered %s past a used and a held port", got)
+	}
+}

@@ -12,6 +12,10 @@ Not a release yet: the version and date are set when it is tagged.
   The tunnel port of a new tunnel (menu and panel), the UDP port of MASQUE and
   AmneziaWG, a forwarded port added by an edit, the forwarded ports of a new
   AmneziaWG or kernel tunnel, and the Built-in Proxy's port in the menu.
+- **A second PCK or SNI tunnel to the same server never connected** when the
+  suggested tunnel port was accepted: both wanted 9000 there, and the second
+  restarted for ever while saying it was running. The next free port is now
+  suggested, and a taken one is refused.
 - **A second fou-gre or gue-ipip tunnel was refused after every question was
   answered,** with its setup link already printed. A free UDP port is now
   suggested, and anything that would be refused is said before the link.

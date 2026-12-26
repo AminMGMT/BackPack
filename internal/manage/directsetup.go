@@ -177,9 +177,18 @@ func setupL3(side directSide) {
 			tui.PressEnter()
 			return
 		}
-		port := tui.PromptDefault("Tunnel Port", "9000")
+		offered := "9000"
+		if usesPckPort(carrier) {
+			offered = suggestPckPort(strings.TrimSpace(host))
+		}
+		port := tui.PromptDefault("Tunnel Port", offered)
 		if !validPort(port) {
 			tui.Error("Invalid port.")
+			tui.PressEnter()
+			return
+		}
+		if err := refuseDialledPckPort(carrier, strings.TrimSpace(host), port); err != nil {
+			tui.Error(err.Error())
 			tui.PressEnter()
 			return
 		}
@@ -196,9 +205,18 @@ func setupL3(side directSide) {
 			}
 		}
 	} else {
-		port := tui.PromptDefault("Tunnel Port", "9000")
+		offered := "9000"
+		if usesPckPort(carrier) {
+			offered = suggestPckPort("")
+		}
+		port := tui.PromptDefault("Tunnel Port", offered)
 		if !validPort(port) {
 			tui.Error("Invalid port.")
+			tui.PressEnter()
+			return
+		}
+		if err := refuseTakenPckPort(carrier, port); err != nil {
+			tui.Error(err.Error())
 			tui.PressEnter()
 			return
 		}
