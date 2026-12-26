@@ -10,6 +10,10 @@ import (
 // sends nothing by itself, so without the dialling end saying something after a
 // handshake, an idle tunnel whose users are on the listening side went dead.
 func TestAQuietTunnelTakesItsNewKeysOnBothEnds(t *testing.T) {
+	// Restored after the pair is torn down: cleanups run last first.
+	oldCheck := rekeyCheck
+	rekeyCheck = 50 * time.Millisecond
+	t.Cleanup(func() { rekeyCheck = oldCheck })
 	p := established(t, "ipip", 0)
 	current := func(tun *Tunnel) uint32 {
 		tun.mu.RLock()
@@ -31,9 +35,7 @@ func TestAQuietTunnelTakesItsNewKeysOnBothEnds(t *testing.T) {
 	first := current(p.dialer)
 	agreed(first)
 
-	p.dialer.mu.Lock()
-	p.dialer.current.created = time.Now().Add(-rekeyAfterTime)
-	p.dialer.mu.Unlock()
+	p.dialer.silentRekey.Store(true) // the next handshake, without the two-minute wait
 	next := first
 	for deadline := time.Now().Add(5 * time.Second); next == first && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		next = current(p.dialer)
