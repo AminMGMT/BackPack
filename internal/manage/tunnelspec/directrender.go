@@ -54,6 +54,7 @@ type L3Spec struct {
 	AcceptUDP  bool
 	// UDPOnly forwards the ports over UDP alone; see PortProtocol.
 	UDPOnly        bool
+	ProxyProtocol  bool
 	MaxConnections int
 	BandwidthMbps  int
 
@@ -206,6 +207,9 @@ func (s L3Spec) Render() string {
 		writeKV(&b, "ports", tomlList(s.Ports))
 		writeKV(&b, "accept_udp", fmt.Sprint(s.AcceptUDP))
 		writeKV(&b, "port_protocol", quote(s.PortProtocol()))
+		if s.ProxyProtocol {
+			writeKV(&b, "proxy_protocol", "true")
+		}
 		if s.MaxConnections > 0 || s.BandwidthMbps > 0 {
 			b.WriteString("\n# Caps on the forwarded ports only. Zero means unlimited.\n")
 			writeKV(&b, "max_connections", fmt.Sprint(s.MaxConnections))
@@ -304,6 +308,9 @@ func (s L3Spec) renderPck() string {
 		writeKV(&b, "ports", tomlList(s.Ports))
 		writeKV(&b, "accept_udp", fmt.Sprint(s.AcceptUDP))
 		writeKV(&b, "port_protocol", quote(s.PortProtocol()))
+		if s.ProxyProtocol {
+			writeKV(&b, "proxy_protocol", "true")
+		}
 		if s.MaxConnections > 0 || s.BandwidthMbps > 0 {
 			b.WriteString("\n# Caps on the forwarded ports only. Zero means unlimited.\n")
 			writeKV(&b, "max_connections", fmt.Sprint(s.MaxConnections))
@@ -389,6 +396,9 @@ func (s L3Spec) renderGRE() string {
 		writeKV(&b, "ports", tomlList(s.Ports))
 		writeKV(&b, "accept_udp", fmt.Sprint(s.AcceptUDP))
 		writeKV(&b, "port_protocol", quote(s.PortProtocol()))
+		if s.ProxyProtocol {
+			writeKV(&b, "proxy_protocol", "true")
+		}
 		if s.MaxConnections > 0 || s.BandwidthMbps > 0 {
 			b.WriteString("\n# Caps on the forwarded ports only. Zero means unlimited.\n")
 			writeKV(&b, "max_connections", fmt.Sprint(s.MaxConnections))

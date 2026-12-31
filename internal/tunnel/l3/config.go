@@ -424,6 +424,7 @@ func ConfigFromTable(table config.L3Config) (Config, error) {
 		Ports:          table.Ports,
 		AcceptUDP:      table.ForwardsUDP(),
 		UDPOnly:        !table.ForwardsTCP(),
+		ProxyProtocol:  table.ProxyProtocol,
 		MaxConnections: table.MaxConnections,
 		BandwidthMbps:  table.BandwidthMbps,
 		// Read only by the carrier they belong to; ignored otherwise.

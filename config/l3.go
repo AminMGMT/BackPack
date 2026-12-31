@@ -211,6 +211,11 @@ type L3Config struct {
 	// Empty falls back to accept_udp, as in files written before it.
 	PortProtocol string `toml:"port_protocol"`
 
+	// ProxyProtocol prefixes each forwarded TCP connection with a PROXY
+	// protocol v2 header, so the service behind the tunnel sees the user's real
+	// address rather than the tunnel's. The service must be configured to expect it.
+	ProxyProtocol bool `toml:"proxy_protocol"`
+
 	// MaxConnections and BandwidthMbps cap the forwarded ports above
 	// (0 = unlimited each). They do not apply to routed traffic: the tunnel
 	// carries whatever the kernel puts into the interface, which has no

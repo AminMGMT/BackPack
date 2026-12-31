@@ -865,6 +865,7 @@ func directSettingsFrom(name string, l config.L3Config) DirectSettings {
 		Ports:      strings.Join(l.Ports, ", "),
 
 		AcceptUDP:      l.ForwardsUDP(),
+		ProxyProtocol:  l.ProxyProtocol,
 		PortProtocol:   l3PortProtocol(l),
 		MaxConnections: l.MaxConnections,
 		BandwidthMbps:  l.BandwidthMbps,
@@ -1228,6 +1229,9 @@ func applyDirectEdit(l config.L3Config, e DirectEdit) (config.L3Config, error) {
 		l.AcceptUDP = *e.AcceptUDP
 		l.PortProtocol = ""
 	}
+	if e.ProxyProtocol != nil {
+		l.ProxyProtocol = *e.ProxyProtocol
+	}
 	if e.PortProtocol != nil && *e.PortProtocol != "" {
 		if !config.ValidPortProtocol(*e.PortProtocol) {
 			return l, fmt.Errorf("forwarded ports carry tcp, udp or both, not %q", *e.PortProtocol)
@@ -1331,6 +1335,7 @@ func directSpecFrom(name string, l config.L3Config) l3Spec {
 		Ports:          l.Ports,
 		AcceptUDP:      l.ForwardsUDP(),
 		UDPOnly:        !l.ForwardsTCP(),
+		ProxyProtocol:  l.ProxyProtocol,
 		MaxConnections: l.MaxConnections,
 		BandwidthMbps:  l.BandwidthMbps,
 		Spoof:          l.SpoofConfig,
