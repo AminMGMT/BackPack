@@ -37,6 +37,9 @@ export function nativeFields(kind, m, d = {}) {
     f.push({ key: 'ports', label: 'Forwarded ports (optional)', placeholder: '443, 8080=80',
              hint: 'Users connect to these.' },
            { key: 'acceptUdp', label: 'Carry UDP too', type: 'check', value: false });
+    if (!isAWG(kind)) {
+      f.push({ key: 'proxyProtocol', label: 'Proxy protocol v2 (real client IP, TCP only)', type: 'check', value: false });
+    }
   }
   return f;
 }
@@ -66,6 +69,7 @@ export function nativePayload(kind, v) {
     mtu: num(v.mtu),
     ports: (v.ports || '').trim(),
     acceptUdp: !!v.acceptUdp,
+    proxyProtocol: !isAWG(kind) && !!v.proxyProtocol,
     greKey: num(v.greKey),
   };
 }

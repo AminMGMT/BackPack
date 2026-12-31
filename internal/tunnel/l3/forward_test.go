@@ -500,3 +500,56 @@ func TestForwarderReleasesPortsOnShutdown(t *testing.T) {
 	}
 	listener.Close()
 }
+
+func TestForwarderSendsProxyProtocolV2(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen backend: %v", err)
+	}
+	defer ln.Close()
+
+	got := make(chan []byte, 1)
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		b, _ := io.ReadAll(conn)
+		got <- b
+	}()
+
+	port := freePort(t)
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	forwarder, err := NewForwarder(Config{
+		Ports:         []string{fmt.Sprintf("%s=%s", addr, ln.Addr().String())},
+		PeerIP:        "127.0.0.1",
+		ProxyProtocol: true,
+	}, quietLogger())
+	if err != nil {
+		t.Fatalf("NewForwarder: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() { _ = forwarder.Run(ctx) }()
+
+	client := dialUntilReady(t, addr)
+	if _, err := client.Write([]byte("hello")); err != nil {
+		client.Close()
+		t.Fatalf("write payload: %v", err)
+	}
+	client.Close()
+
+	select {
+	case b := <-got:
+		sig := []byte{0x0d, 0x0a, 0x0d, 0x0a, 0x00, 0x0d, 0x0a, 0x51, 0x55, 0x49, 0x54, 0x0a}
+		if len(b) < 28 || !bytes.HasPrefix(b, sig) {
+			t.Fatalf("missing PROXY protocol v2 signature: got %x", b)
+		}
+		if !bytes.HasSuffix(b, []byte("hello")) {
+			t.Fatalf("payload missing after PROXY header: got %q", string(b))
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for backend data")
+	}
+}

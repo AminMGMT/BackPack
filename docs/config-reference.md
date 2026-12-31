@@ -102,6 +102,7 @@ them both ends have to agree on. This says what exists.
 | `peer_ip` | `string` | PeerIP is the peer's tunnel address, without a prefix. |
 | `port` | `int` | Port is the UDP port for fou-gre and gue-ipip; zero means 5555. |
 | `ports` | `[]string` | Ports lists the Iran-side forwarded ports. |
+| `proxy_protocol` | `bool` | ProxyProtocol prefixes each forwarded TCP connection with a PROXY protocol v2 header, so the service behind the tunnel sees the user's real address rather than the tunnel's. The service must be configured to expect it. |
 | `remote_addr` | `string` | RemoteAddr is the peer's IPv4 underlay address. |
 | `role` | `string` | Role is iran or kharej. It is independent of which end connects. |
 | `token` | `string` | Token is a random shared value of at least 24 characters. It derives the interface name and the GRE key; it does not encrypt anything. |
@@ -235,6 +236,7 @@ them both ends have to agree on. This says what exists.
 | `port_protocol` | `string` | PortProtocol is what the mapped ports carry: "tcp", "udp" or "both". Empty falls back to accept_udp, as in files written before it. |
 | `ports` | `[]string` | Ports are forwarded port mappings served over the tunnel, in the same syntax as the reverse tunnel's: "443", "443=8443", "10000-10009", and "443=10.0.0.1:80\|10.0.0.2:80" for several backends. A target with no host of its own means PeerIP, which is what almost every mapping wants. |
 | `preset` | `string` | Preset is the name of the tuning profile the two keys below came from. It is a label: the engine reads the values, not this. |
+| `proxy_protocol` | `bool` | ProxyProtocol prefixes each forwarded TCP connection with a PROXY protocol v2 header, so the service behind the tunnel sees the user's real address rather than the tunnel's. The service must be configured to expect it. |
 | `qdisc` | `string` | Qdisc is the queueing discipline on the interface, and is the setting that actually decides jitter. Empty takes fq_codel, which drops when packets start waiting instead of letting the queue grow into delay. |
 | `sni_domain` | `string` | SNIDomain is the server name the "sni" carrier puts in that hello. Empty uses the built-in default. It has to be a domain the path already lets through — which one that is depends on the route, so it is the operator's to choose and to test. |
 | `sockbuf` | `int` | SockBuf sizes the carrier's socket buffers in bytes. Zero takes the carrier default of 4 MiB. |
@@ -375,4 +377,4 @@ them both ends have to agree on. This says what exists.
 
 ---
 
-*Generated from `config/` on 2026-12-26. Last verified against Backpack v2.2.0.*
+*Generated from `config/` on 2026-12-31. Last verified against Backpack v2.2.0.*

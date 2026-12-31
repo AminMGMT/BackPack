@@ -689,8 +689,9 @@ type DirectSettings struct {
 	MTU       int    `json:"mtu"`
 	AutoMTU   bool   `json:"autoMtu"`
 	Preset    string `json:"preset"`
-	Ports     string `json:"ports"`
-	AcceptUDP bool   `json:"acceptUdp"`
+	Ports         string `json:"ports"`
+	AcceptUDP     bool   `json:"acceptUdp"`
+	ProxyProtocol bool   `json:"proxyProtocol"`
 	// PortProtocol is what the ports carry: "tcp", "udp" or "both".
 	PortProtocol string `json:"portProtocol"`
 
@@ -756,6 +757,7 @@ type DirectEdit struct {
 	Carrier        *string `json:"carrier"`
 	Ports          *string `json:"ports"`
 	AcceptUDP      *bool   `json:"acceptUdp"`
+	ProxyProtocol  *bool   `json:"proxyProtocol"`
 	PortProtocol   *string `json:"portProtocol"`
 	Preset         *string `json:"preset"`
 	MTU            *int    `json:"mtu"`
@@ -863,6 +865,7 @@ func directSettingsFrom(name string, l config.L3Config) DirectSettings {
 		Ports:      strings.Join(l.Ports, ", "),
 
 		AcceptUDP:      l.ForwardsUDP(),
+		ProxyProtocol:  l.ProxyProtocol,
 		PortProtocol:   l3PortProtocol(l),
 		MaxConnections: l.MaxConnections,
 		BandwidthMbps:  l.BandwidthMbps,
@@ -1226,6 +1229,9 @@ func applyDirectEdit(l config.L3Config, e DirectEdit) (config.L3Config, error) {
 		l.AcceptUDP = *e.AcceptUDP
 		l.PortProtocol = ""
 	}
+	if e.ProxyProtocol != nil {
+		l.ProxyProtocol = *e.ProxyProtocol
+	}
 	if e.PortProtocol != nil && *e.PortProtocol != "" {
 		if !config.ValidPortProtocol(*e.PortProtocol) {
 			return l, fmt.Errorf("forwarded ports carry tcp, udp or both, not %q", *e.PortProtocol)
@@ -1329,6 +1335,7 @@ func directSpecFrom(name string, l config.L3Config) l3Spec {
 		Ports:          l.Ports,
 		AcceptUDP:      l.ForwardsUDP(),
 		UDPOnly:        !l.ForwardsTCP(),
+		ProxyProtocol:  l.ProxyProtocol,
 		MaxConnections: l.MaxConnections,
 		BandwidthMbps:  l.BandwidthMbps,
 		Spoof:          l.SpoofConfig,

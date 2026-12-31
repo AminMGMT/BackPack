@@ -36,6 +36,10 @@ type KernelConfig struct {
 	Ports []string `toml:"ports"`
 	// AcceptUDP enables UDP alongside TCP on forwarded ports.
 	AcceptUDP bool `toml:"accept_udp"`
+	// ProxyProtocol prefixes each forwarded TCP connection with a PROXY
+	// protocol v2 header, so the service behind the tunnel sees the user's real
+	// address rather than the tunnel's. The service must be configured to expect it.
+	ProxyProtocol bool `toml:"proxy_protocol"`
 	// MaxConnections caps simultaneous forwarded connections; zero is unlimited.
 	MaxConnections int `toml:"max_connections"`
 	// BandwidthMbps caps forwarded traffic in Mbit/s; zero is unlimited.

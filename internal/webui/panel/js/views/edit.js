@@ -511,7 +511,10 @@ function directMarkup(set) {
     (ports ? field('ports', 'Forwarded ports', 'Comma separated, optional.') +
       `<div class="f"><label>Forwarded ports carry</label><div class="sel" data-name="portProtocol">TCP` +
       `<span class="sp"></span><svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>` +
-      `</div>` : '') +
+      `</div>` +
+      (set.carrier !== 'awg'
+        ? sw('proxyProtocol', 'Proxy protocol (real client IP)', 'Sends PROXY v2 on forwarded TCP connections. Enable it on the service first.')
+        : '') : '') +
     `<div class="f"><label>Performance preset</label><div class="sel" data-name="preset">Turbo` +
     `<span class="sp"></span><svg class="x" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>` +
     `<div class="two">${field('mtu', 'MTU', gre ? '0 = automatic.' : undefined)}<div></div></div>` +

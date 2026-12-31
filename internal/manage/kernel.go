@@ -276,6 +276,7 @@ func setupKernel(side directSide) {
 		c.Ports = parsePorts(tui.Prompt("Forwarded Ports (Optional): "))
 		if len(c.Ports) > 0 {
 			c.AcceptUDP = tui.Confirm("Also Forward UDP", false)
+			c.ProxyProtocol = tui.Confirm("Send PROXY Protocol v2 (Real Client IP, TCP Only)", false)
 		}
 	}
 	resolved, err := kernel.Resolve(c)
@@ -440,6 +441,7 @@ func editKernel(t Tunnel) {
 		c.Ports = parsePorts(tui.PromptDefault("Forwarded Ports", strings.Join(c.Ports, ", ")))
 		if len(c.Ports) > 0 {
 			c.AcceptUDP = tui.Confirm("Also Forward UDP", c.AcceptUDP)
+			c.ProxyProtocol = tui.Confirm("Send PROXY Protocol v2 (Real Client IP, TCP Only)", c.ProxyProtocol)
 		}
 	}
 	body, err := kernelBody(c)

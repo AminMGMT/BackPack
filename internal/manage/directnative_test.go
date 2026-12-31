@@ -23,15 +23,20 @@ func TestPanelShowsAKernelTunnelWithNothingToChangeItInto(t *testing.T) {
 }
 
 func TestPanelEditsAKernelTunnelsPortsAndLimitsOnly(t *testing.T) {
-	ports, udp, max := "8080=8081", "both", 50
-	body, ok, err := nativeEditBody(nativeKernelConfig(), DirectEdit{Ports: &ports, PortProtocol: &udp, MaxConnections: &max})
+	ports, udp, pp, max := "8080=8081", "both", true, 50
+	body, ok, err := nativeEditBody(nativeKernelConfig(), DirectEdit{Ports: &ports, PortProtocol: &udp, ProxyProtocol: &pp, MaxConnections: &max})
 	if !ok || err != nil {
 		t.Fatalf("ok=%v err=%v", ok, err)
 	}
-	for _, want := range []string{"8080=8081", "accept_udp = true", "max_connections = 50"} {
+	for _, want := range []string{"8080=8081", "accept_udp = true", "proxy_protocol = true", "max_connections = 50"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("edited file lacks %q:\n%s", want, body)
 		}
+	}
+	cfg := nativeKernelConfig()
+	cfg.Kernel.ProxyProtocol = true
+	if s, ok := nativeSettings("k", cfg); !ok || !s.ProxyProtocol {
+		t.Fatalf("expected proxyProtocol=true in settings, got %+v ok=%v", s, ok)
 	}
 	carrier := "gre"
 	if _, _, err := nativeEditBody(nativeKernelConfig(), DirectEdit{Carrier: &carrier}); err == nil {

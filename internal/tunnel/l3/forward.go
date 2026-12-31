@@ -13,6 +13,7 @@ import (
 	"github.com/backpack/backpack/internal/tunnel/limits"
 	"github.com/backpack/backpack/internal/tunnel/paqet"
 	"github.com/backpack/backpack/internal/tunnel/portmap"
+	"github.com/backpack/backpack/internal/utils/handlers"
 	"github.com/sirupsen/logrus"
 )
 
@@ -66,8 +67,9 @@ type Forwarder struct {
 	mappings  []portmap.Mapping
 	acceptUDP bool
 	// tcp is false when the ports carry UDP alone (port_protocol = "udp").
-	tcp bool
-	log *logrus.Logger
+	tcp           bool
+	proxyProtocol bool
+	log           *logrus.Logger
 
 	// limiter is nil unless the config asked for a cap. It covers the
 	// forwarded ports only — routed traffic goes through the interface and
@@ -141,11 +143,12 @@ func NewForwarder(cfg Config, log *logrus.Logger) (*Forwarder, error) {
 		log = logrus.StandardLogger()
 	}
 	return &Forwarder{
-		mappings:  mappings,
-		acceptUDP: cfg.AcceptUDP,
-		tcp:       !cfg.UDPOnly,
-		log:       log,
-		ready:     make(chan struct{}),
+		mappings:      mappings,
+		acceptUDP:     cfg.AcceptUDP,
+		tcp:           !cfg.UDPOnly,
+		proxyProtocol: cfg.ProxyProtocol,
+		log:           log,
+		ready:         make(chan struct{}),
 		limiter: limits.New(limits.Config{
 			MaxConnections: cfg.MaxConnections,
 			BandwidthMbps:  cfg.BandwidthMbps,
@@ -373,6 +376,13 @@ func (f *Forwarder) handleTCP(ctx context.Context, local net.Conn, m portmap.Map
 		f.noteBackend(m, nil)
 	}
 	f.stats.accepted.Add(1)
+
+	if f.proxyProtocol {
+		if err := handlers.WriteProxyProtocol(local, backend); err != nil {
+			f.log.Errorf("l3: proxy protocol header for %s failed: %v", m.Listen, err)
+			return
+		}
+	}
 
 	bridge.Join(ctx, local, backend)
 }
