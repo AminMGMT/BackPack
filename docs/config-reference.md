@@ -102,6 +102,7 @@ them both ends have to agree on. This says what exists.
 | `peer_ip` | `string` | PeerIP is the peer's tunnel address, without a prefix. |
 | `port` | `int` | Port is the UDP port for fou-gre and gue-ipip; zero means 5555. |
 | `ports` | `[]string` | Ports lists the Iran-side forwarded ports. |
+| `proxy_protocol` | `bool` | ProxyProtocol prefixes each forwarded TCP connection with a PROXY protocol v2 header, so the service behind the tunnel sees the user's real address rather than the tunnel's. The service must be configured to expect it. |
 | `remote_addr` | `string` | RemoteAddr is the peer's IPv4 underlay address. |
 | `role` | `string` | Role is iran or kharej. It is independent of which end connects. |
 | `token` | `string` | Token is a random shared value of at least 24 characters. It derives the interface name and the GRE key; it does not encrypt anything. |
@@ -375,4 +376,4 @@ them both ends have to agree on. This says what exists.
 
 ---
 
-*Generated from `config/` on 2026-12-26. Last verified against Backpack v2.2.0.*
+*Generated from `config/` on 2026-12-31. Last verified against Backpack v2.2.0.*

@@ -19,7 +19,11 @@ test('only the methods with a UDP port ask for one, and only xgre asks for a key
 
 test('a method that carries IPv6 inside has no forwarded ports to ask for', () => {
   assert.ok(!keys('sit', { innerV6Only: true }).includes('ports'));
+  assert.ok(!keys('sit', { innerV6Only: true }).includes('proxyProtocol'));
   assert.ok(keys('ipip', {}).includes('ports'));
+  assert.ok(keys('ipip', {}).includes('proxyProtocol'));
+  assert.ok(keys('fou-gre', { udpPort: true }).includes('proxyProtocol'));
+  assert.ok(!keys('awg', null).includes('proxyProtocol'));
 });
 
 test('the server\'s defaults fill the fields', () => {
@@ -39,13 +43,15 @@ test('what cannot work is refused before the server is asked', () => {
 });
 
 test('the request has numbers as numbers and blanks as zero', () => {
-  const p = nativePayload('xgre', { name: ' x1 ', localHost: '1.1.1.1', remoteHost: '2.2.2.2', greKey: '77', mtu: '', acceptUdp: true });
+  const p = nativePayload('xgre', { name: ' x1 ', localHost: '1.1.1.1', remoteHost: '2.2.2.2', greKey: '77', mtu: '', acceptUdp: true, proxyProtocol: true });
   assert.equal(p.name, 'x1');
   assert.equal(p.greKey, 77);
   assert.equal(p.mtu, 0);
   assert.equal(p.port, 0);
   assert.equal(p.acceptUdp, true);
+  assert.equal(p.proxyProtocol, true);
   assert.equal(p.kind, 'xgre');
+  assert.equal(nativePayload('awg', { name: 'a1', proxyProtocol: true }).proxyProtocol, false);
 });
 
 test('the rows are escaped and carry data-nf, not a name the form would post', () => {

@@ -689,8 +689,9 @@ type DirectSettings struct {
 	MTU       int    `json:"mtu"`
 	AutoMTU   bool   `json:"autoMtu"`
 	Preset    string `json:"preset"`
-	Ports     string `json:"ports"`
-	AcceptUDP bool   `json:"acceptUdp"`
+	Ports         string `json:"ports"`
+	AcceptUDP     bool   `json:"acceptUdp"`
+	ProxyProtocol bool   `json:"proxyProtocol"`
 	// PortProtocol is what the ports carry: "tcp", "udp" or "both".
 	PortProtocol string `json:"portProtocol"`
 
@@ -756,6 +757,7 @@ type DirectEdit struct {
 	Carrier        *string `json:"carrier"`
 	Ports          *string `json:"ports"`
 	AcceptUDP      *bool   `json:"acceptUdp"`
+	ProxyProtocol  *bool   `json:"proxyProtocol"`
 	PortProtocol   *string `json:"portProtocol"`
 	Preset         *string `json:"preset"`
 	MTU            *int    `json:"mtu"`

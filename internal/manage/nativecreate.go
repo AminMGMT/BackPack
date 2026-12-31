@@ -49,8 +49,9 @@ type NewNativeTunnel struct {
 	MTU     int    `json:"mtu"`
 	// Ports are the forwarded ports, in the menu's syntax, and AcceptUDP
 	// carries UDP on them as well.
-	Ports     string `json:"ports"`
-	AcceptUDP bool   `json:"acceptUdp"`
+	Ports         string `json:"ports"`
+	AcceptUDP     bool   `json:"acceptUdp"`
+	ProxyProtocol bool   `json:"proxyProtocol"`
 	// GREKey is the 32-bit key of an xgre tunnel; zero derives one.
 	GREKey uint32 `json:"greKey"`
 }
@@ -228,6 +229,7 @@ func (n NewNativeTunnel) kernelConfigOf() (config.KernelConfig, error) {
 			return c, err
 		}
 		c.AcceptUDP = n.AcceptUDP
+		c.ProxyProtocol = n.ProxyProtocol
 	}
 	return kernel.Resolve(c)
 }

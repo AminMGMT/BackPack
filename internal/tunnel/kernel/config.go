@@ -144,7 +144,7 @@ func Resolve(c config.KernelConfig) (config.KernelConfig, error) {
 
 // Forwarder builds the port forwarder for an Iran endpoint, or nil.
 func Forwarder(c config.KernelConfig) (*l3.Forwarder, error) {
-	return l3.NewForwarder(l3.Config{PeerIP: c.PeerIP, Ports: c.Ports, AcceptUDP: c.AcceptUDP, MaxConnections: c.MaxConnections, BandwidthMbps: c.BandwidthMbps}, nil)
+	return l3.NewForwarder(l3.Config{PeerIP: c.PeerIP, Ports: c.Ports, AcceptUDP: c.AcceptUDP, ProxyProtocol: c.ProxyProtocol, MaxConnections: c.MaxConnections, BandwidthMbps: c.BandwidthMbps}, nil)
 }
 
 // Peer returns the configuration the other end should use.
@@ -165,5 +165,6 @@ func Peer(c config.KernelConfig) config.KernelConfig {
 	c.LocalIP, c.PeerIP = netip.PrefixFrom(other, p.Bits()).String(), p.Addr().String()
 	c.Ports = nil
 	c.AcceptUDP = false
+	c.ProxyProtocol = false
 	return c
 }

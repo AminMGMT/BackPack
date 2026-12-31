@@ -153,6 +153,10 @@ type Config struct {
 	// UDPOnly opens no TCP listener on the mapped ports (port_protocol = "udp").
 	UDPOnly bool
 
+	// ProxyProtocol prefixes each forwarded TCP connection with a PROXY
+	// protocol v2 header naming the client's real address.
+	ProxyProtocol bool
+
 	// MaxConnections caps simultaneous forwarded connections (0 = unlimited).
 	// It applies to the forwarder only: the tunnel itself carries whatever the
 	// kernel routes into the interface, which has no connections to count.

@@ -39,7 +39,7 @@ func nativeSettings(name string, cfg config.Config) (DirectSettings, bool) {
 		carrier := ctKernelCaseName(c.Method)
 		return DirectSettings{Name: name, Side: strings.ToLower(c.Role), Carrier: carrier, Addr: fmt.Sprintf("%s ↔ %s", c.LocalAddr, c.RemoteAddr),
 			Iface: c.Interface, LocalIP: c.LocalIP, PeerIP: c.PeerIP, MTU: c.MTU, Ports: strings.Join(c.Ports, ", "),
-			AcceptUDP: c.AcceptUDP, PortProtocol: nativePortProtocol(c.AcceptUDP), HoldsPorts: strings.EqualFold(c.Role, "iran"), Kernel: true,
+			AcceptUDP: c.AcceptUDP, ProxyProtocol: c.ProxyProtocol, PortProtocol: nativePortProtocol(c.AcceptUDP), HoldsPorts: strings.EqualFold(c.Role, "iran"), Kernel: true,
 			MaxConnections: c.MaxConnections, BandwidthMbps: c.BandwidthMbps,
 			Carriers: []map[string]string{{"value": carrier, "label": "Kernel " + strings.ToUpper(c.Method)}}}, true
 	}
@@ -76,11 +76,11 @@ func nativeEditBody(cfg config.Config, e DirectEdit) (string, bool, error) {
 }
 
 // applyKernelEdit applies what the panel may change on a kernel tunnel:
-// forwarded ports, UDP, the limits and the MTU.
+// forwarded ports, UDP, proxy protocol, the limits and the MTU.
 func applyKernelEdit(c config.KernelConfig, e DirectEdit) (config.KernelConfig, error) {
 	if e.Carrier != nil || e.AutoMTU != nil || e.FEC != nil || e.Spoof != nil || e.Stealth != nil || e.Preset != nil ||
 		e.PckConns != nil || e.PckKCPMode != nil || e.PckKCPMTU != nil || e.PckKCPSndWnd != nil || e.PckKCPRcvWnd != nil || e.PckKCPBlock != nil {
-		return c, fmt.Errorf("kernel tunnels edit forwarded ports, UDP, limits and MTU; the method and addresses must match the other end")
+		return c, fmt.Errorf("kernel tunnels edit forwarded ports, UDP, proxy protocol, limits and MTU; the method and addresses must match the other end")
 	}
 	if e.Ports != nil {
 		if !strings.EqualFold(c.Role, "iran") {
@@ -100,6 +100,9 @@ func applyKernelEdit(c config.KernelConfig, e DirectEdit) (config.KernelConfig, 
 	}
 	if e.AcceptUDP != nil {
 		c.AcceptUDP = *e.AcceptUDP
+	}
+	if e.ProxyProtocol != nil {
+		c.ProxyProtocol = *e.ProxyProtocol
 	}
 	if e.MTU != nil {
 		c.MTU = *e.MTU
